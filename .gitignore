@@ -1,0 +1,31 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Banco local e dados
+backend/src/CalculoDespesas.Api/data/
+*.db
+*.db-shm
+*.db-wal
+
+# SPA compilada (gerada pelo build do frontend)
+backend/src/CalculoDespesas.Api/wwwroot/*
+!backend/src/CalculoDespesas.Api/wwwroot/.gitkeep
+
+# Segredos
+.env
+appsettings.*.local.json
+appsettings.Local.json
+appsettings.Production.json
+
+# Node / Angular
+node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Publicacao local
+publicado/
+dados/

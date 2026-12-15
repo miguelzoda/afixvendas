@@ -1,0 +1,211 @@
+/* Afixdata Design System — generated from tokens.json */
+:root, [data-theme="light"] {
+  --cyan-50: #eefcff; /* Fundo de destaque suave e fundo de aviso informativo (state-info-bg). */
+  --cyan-100: #d6f7ff; /* Tom claro de apoio da escala ciano; fundo de bloco de alívio. */
+  --cyan-300: #7ce8ff; /* Tom intermediário da escala ciano; uso raro, só em ilustração de apoio. */
+  --cyan-500: #17d3ff; /* Ciano da marca. Reservado para destaque: um CTA por tela, foco e símbolo. Nunca como cor de texto sobre fundo claro (1,8:1 sobre branco); sobre navy-700 chega a 8,7:1. */
+  --cyan-600: #0eaed4; /* Estado hover do ciano de marca (accent-primary-hover). */
+  --cyan-700: #0b87a8; /* Estado active do ciano e hover de link. Sobre branco dá 4,2:1: abaixo de 4,5:1 para texto corrido, aceito pela origem; prefira text-link. */
+  --navy-50: #e8edf3; /* Tom muito claro de navy; fundo de bloco de apoio. */
+  --navy-100: #c7d3e0; /* Tom claro de navy; divisores sobre fundo claro de apoio. */
+  --navy-300: #5c7392; /* Tom médio de navy; texto de apoio só em tamanho 24px+ ou ícone. */
+  --navy-500: #0b3a66; /* Azul-marinho médio. Texto de link (11,6:1 sobre branco) e fundo de blocos secundários; texto branco sobre ele passa de 11:1. */
+  --navy-700: #002449; /* Navy de marca: fundos escuros, texto de marca, botão primário. Texto branco sobre ele dá 15,6:1. */
+  --navy-900: #001730; /* Navy mais profundo: rodapé e superfícies de maior peso. Texto branco sobre ele dá 18,0:1. */
+  --gray-0: #ffffff; /* Branco puro: cards e superfícies elevadas. */
+  --gray-50: #f5f7fa; /* Fundo da aplicação e do site. */
+  --gray-100: #e9edf2; /* Superfície afundada (sunken), faixas e campos. */
+  --gray-200: #d6dce5; /* Borda sutil entre superfícies. */
+  --gray-300: #b7c0ce; /* Borda padrão de campo e card. */
+  --gray-400: #8d98aa; /* Texto terciário e ícone desativado. Sobre gray-50 dá 2,7:1: abaixo de 4,5:1; usar só em texto de apoio não essencial. */
+  --gray-500: #67728a; /* Borda forte e ícone de apoio (4,8:1 sobre branco). */
+  --gray-600: #4c5770; /* Texto secundário (7,2:1 sobre branco). */
+  --gray-700: #37415a; /* Texto de ênfase média sobre fundo claro. */
+  --gray-800: #232c42; /* Texto forte e superfície escura de interface. */
+  --gray-900: #131b2e; /* Texto principal sobre fundo claro (17,2:1 sobre branco). */
+  --gray-950: #0a1120; /* Preto de marca; sombras e contraste máximo. */
+  --green-50: #e6f6ee; /* Fundo de estado de sucesso. Só para estado de interface, nunca como cor de marca. */
+  --green-500: #1f9d62; /* Sólido de sucesso (ícone, indicador). Sobre branco dá 3,5:1; acompanhe sempre de texto ou ícone. */
+  --green-700: #146b43; /* Texto de sucesso sobre green-50 (5,8:1). */
+  --red-50: #fdeaea; /* Fundo de estado de erro. Só para estado de interface. */
+  --red-500: #e5484d; /* Sólido de erro (ícone, indicador). Sobre branco dá 3,9:1; acompanhe sempre de texto ou ícone. */
+  --red-700: #a52328; /* Texto de erro sobre red-50 (6,3:1). */
+  --amber-50: #fdf3e1; /* Fundo de estado de aviso. Só para estado de interface. */
+  --amber-500: #e0940f; /* Sólido de aviso. Sobre branco dá 2,5:1: não carrega significado sozinho, sempre com texto ou ícone. */
+  --amber-700: #8f5c09; /* Texto de aviso sobre amber-50 (5,2:1). */
+  --surface-app: var(--gray-50); /* Fundo da página e da aplicação. */
+  --surface-card: var(--gray-0); /* Fundo de card, modal e superfície elevada. */
+  --surface-sunken: var(--gray-100); /* Fundo afundado: faixas, áreas de campo. */
+  --surface-inverse: var(--navy-700); /* Superfície escura de interface; texto text-inverse sobre ela. */
+  --surface-brand: var(--navy-700); /* Blocos de marca (hero navy, CTA, rodapé). */
+  --surface-brand-strong: var(--navy-900); /* Superfície navy de maior peso (rodapé). */
+  --border-subtle: var(--gray-200); /* Borda de card e divisor sobre surface-app e surface-card. Decorativa, 1,4:1. */
+  --border-default: var(--gray-300); /* Borda de campo e controle sobre surface-card. 1,8:1: fica abaixo de 3:1, aceito pela origem; o foco e o rótulo carregam o significado. */
+  --border-strong: var(--gray-500); /* Borda de controle ativo e ênfase. 4,8:1 sobre surface-card. */
+  --text-primary: var(--gray-900); /* Texto principal sobre surface-app, surface-card e surface-sunken (14,6:1 ou mais). */
+  --text-secondary: var(--gray-600); /* Texto secundário sobre surface-app, surface-card e surface-sunken (6,2:1 ou mais). */
+  --text-tertiary: var(--gray-400); /* Texto de apoio sobre surface-card e surface-app. 2,9:1 sobre branco e 2,7:1 sobre surface-app: abaixo de 4,5:1, aceito pela origem; não use para informação essencial. */
+  --text-inverse: var(--gray-0); /* Texto sobre surface-inverse, surface-brand e surface-brand-strong (15,6:1 ou mais). */
+  --text-brand: var(--navy-700); /* Texto de marca sobre surface-app e surface-card (14,5:1 ou mais). */
+  --text-link: var(--navy-500); /* Link dentro de texto sobre surface-card, surface-app e surface-sunken (9,9:1 ou mais). Sempre sublinhado. */
+  --text-link-hover: var(--cyan-700); /* Hover de link sobre surface-card (4,2:1) e surface-app (3,9:1): abaixo de 4,5:1 sobre surface-app, aceito pela origem; o sublinhado permanece. */
+  --accent-primary: var(--cyan-500); /* Fundo do botão de destaque e acento de interface; texto navy-700 sobre ele (8,7:1). */
+  --accent-primary-hover: var(--cyan-600); /* Hover do botão accent; texto navy-900 sobre ele. */
+  --accent-primary-active: var(--cyan-700); /* Active do botão accent. */
+  --state-success-bg: var(--green-50); /* Fundo de aviso de sucesso; texto state-success-fg. */
+  --state-success-fg: var(--green-700); /* Texto de sucesso sobre state-success-bg (5,8:1). */
+  --state-success-solid: var(--green-500); /* Ícone ou marcador de sucesso, sempre com texto. */
+  --state-error-bg: var(--red-50); /* Fundo de aviso de erro; texto state-error-fg. */
+  --state-error-fg: var(--red-700); /* Texto de erro sobre state-error-bg (6,3:1). */
+  --state-error-solid: var(--red-500); /* Ícone ou marcador de erro, sempre com texto. */
+  --state-warning-bg: var(--amber-50); /* Fundo de aviso; texto state-warning-fg. */
+  --state-warning-fg: var(--amber-700); /* Texto de aviso sobre state-warning-bg (5,2:1). */
+  --state-warning-solid: var(--amber-500); /* Ícone ou marcador de aviso, sempre com texto. */
+  --state-info-bg: var(--cyan-50); /* Fundo de aviso informativo; texto state-info-fg. */
+  --state-info-fg: var(--navy-500); /* Texto informativo sobre state-info-bg (11,0:1). */
+  --state-info-solid: var(--cyan-500); /* Ícone ou marcador informativo, sempre com texto. */
+  --focus-ring: var(--cyan-500); /* Anel de foco. Sobre navy-700 dá 8,7:1; sobre fundos claros dá 1,8:1, abaixo de 3:1, aceito pela origem: em fundo claro combine com borda de campo. */
+  --border-on-navy: rgba(255,255,255,0.14); /* Divisor sobre superfícies navy. Decorativo. */
+  --border-on-navy-strong: rgba(255,255,255,0.28); /* Borda de controle sobre superfícies navy. */
+  --surface-on-navy: rgba(255,255,255,0.06); /* Card translúcido sobre navy-700 ou navy-900. */
+  --text-on-navy: #ffffff; /* Texto principal sobre navy-700 e navy-900 (15,6:1 ou mais). */
+  --text-on-navy-secondary: rgba(255,255,255,0.72); /* Texto secundário sobre navy-700 e navy-900 (8,6:1 ou mais). */
+  --text-on-navy-tertiary: rgba(255,255,255,0.48); /* Texto de apoio sobre navy-700 (4,6:1) e navy-900 (4,9:1). */
+  --shadow-sm: 0 1px 2px rgba(10,17,32,0.06), 0 1px 1px rgba(10,17,32,0.04); /* Card em repouso. Sombra sempre sutil, com leve matiz de navy. */
+  --shadow-md: 0 4px 12px rgba(10,17,32,0.08), 0 2px 4px rgba(10,17,32,0.06); /* Menu e card elevado. */
+  --shadow-lg: 0 12px 32px rgba(10,17,32,0.14), 0 4px 10px rgba(10,17,32,0.08); /* Modal e popover. */
+  --shadow-block: 0 24px 64px rgba(0,36,73,0.10), 0 8px 20px rgba(0,36,73,0.06); /* Bloco elevado sobre superfície clara. */
+}
+:root {
+  --space-1: 4px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-2: 8px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-3: 12px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-4: 16px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-5: 20px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-6: 24px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-8: 32px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-10: 40px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-12: 48px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-16: 64px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-20: 80px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-24: 96px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --space-32: 128px; /* Espaçamento interno de componente (escala de 4px). Não use para ritmo entre seções: para isso, section-y-*. */
+  --radius-sm: 6px; /* Cantos de campo, tag e botão pequeno. */
+  --radius-md: 10px; /* Cards, botões e campos. */
+  --radius-lg: 16px; /* Superfícies maiores e painéis. */
+  --radius-full: 999px; /* Pílula: badge, campo de busca, abas em pílula. */
+  --radius-block: 24px; /* Blocos de seção; maiores que componentes. */
+  --radius-block-lg: 32px; /* Cartão navy grande (CTA). */
+  --radius-media: 20px; /* Moldura de mídia. */
+  --container-max: 1280px; /* Largura do container do site. */
+  --container-narrow: 768px; /* Texto longo: post de blog, termos. */
+  --container-wide: 1440px; /* Apenas blocos full-bleed com mídia. */
+  --container-gutter: 24px; /* Goteira lateral do container. */
+  --container-gutter-lg: 40px; /* Goteira lateral em telas grandes. */
+  --grid-columns: 12; /* Colunas do grid. */
+  --grid-gap: 24px; /* Espaço entre colunas. */
+  --grid-gap-lg: 32px; /* Espaço entre colunas em telas grandes. */
+  --bp-sm: 640px; /* Breakpoint de referência; use o valor literal em @media. */
+  --bp-md: 768px; /* Breakpoint de referência. */
+  --bp-lg: 1024px; /* Breakpoint de referência. */
+  --bp-xl: 1280px; /* Breakpoint de referência. */
+  --section-y-sm: 64px; /* Ritmo vertical entre seções, pequeno. Padding da seção, nunca margin. */
+  --section-y-md: 96px; /* Ritmo vertical entre seções, médio. */
+  --section-y-lg: 128px; /* Ritmo vertical entre seções, grande. */
+  --section-y-xl: 160px; /* Ritmo vertical entre seções, extra grande. */
+  --ratio-wide: 16/9; /* Proporção de mídia: tela e screenshot. */
+  --ratio-classic: 4/3; /* Proporção de mídia: foto. */
+  --ratio-square: 1/1; /* Proporção de mídia: retrato. */
+  --ratio-portrait: 3/4; /* Proporção de mídia: vertical. */
+  --font-display: 'Bricolage Grotesque', -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'IBM Plex Sans', -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --text-text-display-1: 700 56px/1.05 var(--font-display); /* Display da home. Bricolage Grotesque, nunca em corpo de texto. */
+  --text-text-display-2: 700 40px/1.1 var(--font-display); /* Display de páginas internas. */
+  --text-text-h1: 600 32px/1.2 var(--font-display); /* Título da página (um por página). */
+  --text-text-h2: 600 24px/1.25 var(--font-display); /* Título de seção. */
+  --text-text-h3: 600 20px/1.3 var(--font-display); /* Título de bloco e card. */
+  --text-text-body-lg: 400 18px/1.55 var(--font-body); /* Subtítulo e texto de abertura. */
+  --text-text-body: 400 16px/1.55 var(--font-body); /* Texto corrido e interface. IBM Plex Sans. */
+  --text-text-body-sm: 400 14px/1.5 var(--font-body); /* Texto de apoio, ajuda de campo. */
+  --text-text-caption: 400 12px/1.4 var(--font-body); /* Legenda e nota. */
+  --text-text-label: 600 12px/1.2 var(--font-body); /* Rótulo e eyebrow, com entrelinha de letras de 0,06em. */
+  --text-text-mono: 400 14px/1.5 var(--font-mono); /* Preço, data, percentual e token. JetBrains Mono. */
+}
+.text-display-1 {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.text-display-2 {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.text-h1 {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.text-h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.text-h3 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.text-body-lg {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.text-body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.text-body-sm {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.text-caption {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.text-label {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.text-mono {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: 0;
+}

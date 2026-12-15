@@ -1,0 +1,56 @@
+using CalculoDespesas.Infrastructure.Auth;
+using CalculoDespesas.Infrastructure.Data;
+using CalculoDespesas.Infrastructure.Localidade;
+using CalculoDespesas.Infrastructure.Pesquisa;
+using CalculoDespesas.Infrastructure.Servicos;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CalculoDespesas.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfraestrutura(
+        this IServiceCollection services,
+        string connectionString,
+        string provider = "Sqlite")
+    {
+        services.AddDbContext<AppDbContext>(o =>
+        {
+            if (string.Equals(provider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+                o.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3));
+            else
+                o.UseSqlite(connectionString);
+        });
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<ChaveAnthropic>();
+        services.AddScoped<AuthService>();
+        services.AddScoped<AuditoriaService>();
+        services.AddScoped<IProvedorPesquisaPrecos, ClaudePesquisaPrecos>();
+        services.AddScoped<PesquisaPrecosService>();
+        services.AddScoped<EstimativaService>();
+        services.AddScoped<ParametrosService>();
+        services.AddHttpClient<LocalidadeService>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(10);
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("AfixVendas-AFIXCODE/1.0");
+        });
+        services.AddHttpClient<DistanciaService>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(15);
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("AfixVendas-AFIXCODE/1.0");
+        });
+        services.AddHttpClient<CepMunicipioService>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(10);
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("AfixVendas-AFIXCODE/1.0");
+        });
+        services.AddHttpClient<CnpjService>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(10);
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("AfixVendas-AFIXCODE/1.0");
+        });
+        return services;
+    }
+}

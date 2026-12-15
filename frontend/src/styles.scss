@@ -1,0 +1,108 @@
+@use '@angular/material' as mat;
+@use './styles/tokens.css';
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$cyan-palette,
+      ),
+      typography: 'IBM Plex Sans',
+      density: 0,
+    )
+  );
+}
+
+:root {
+  --mat-sys-surface: var(--surface-app, #f5f7fa);
+  --mat-sys-surface-container-low: var(--surface-card, #ffffff);
+  --mat-sys-surface-container: var(--surface-sunken, #e9edf2);
+  --mat-sys-on-surface: var(--text-primary, #131b2e);
+  --mat-sys-on-surface-variant: var(--text-secondary, #4c5770);
+  --mat-sys-primary: var(--navy-700, #002449);
+  --mat-sys-on-primary: var(--text-inverse, #ffffff);
+  --mat-sys-outline-variant: var(--gray-200, #d6dce5);
+}
+
+body {
+  color-scheme: light;
+  background-color: var(--surface-app, #f5f7fa);
+  color: var(--text-primary, #131b2e);
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  margin: 0;
+  height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: 'Bricolage Grotesque', 'IBM Plex Sans', sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--text-primary, #131b2e);
+}
+
+h1 { font-size: 1.75rem; font-weight: 700; margin: 0 0 6px; }
+h2 { font-size: 1.25rem; font-weight: 700; margin: 0 0 12px; }
+
+/* Apple HIG Inset Grouped Cards & Alvos >= 44px */
+.mat-mdc-card, .hig-card {
+  background: var(--surface-card, #ffffff) !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--gray-200, #d6dce5);
+  box-shadow: 0 1px 3px rgba(0, 23, 48, 0.04) !important;
+  margin-bottom: 16px;
+}
+
+button[mat-flat-button],
+button[mat-raised-button],
+button[mat-stroked-button],
+a[mat-flat-button],
+a[mat-stroked-button] {
+  min-height: 44px;
+  border-radius: 12px !important;
+  font-weight: 600;
+}
+
+.linha { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.linha > mat-form-field { flex: 1 1 180px; }
+.direita { text-align: right; }
+.muted { color: var(--text-secondary, #4c5770); }
+
+.alerta {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 12px 14px; border-radius: 12px; margin: 8px 0; line-height: 1.45;
+  mat-icon { flex: none; }
+}
+.alerta.erro { background: #fdecec; color: #8c1d18; border: 1px solid #f7c5c2; }
+.alerta.aviso { background: #fff4d6; color: #5c4300; border: 1px solid #f2dc9b; }
+.alerta.ok { background: #dff5e3; color: #0f5223; border: 1px solid #b8e3c2; }
+.alerta.info { background: var(--cyan-50, #eefcff); color: var(--navy-500, #0b3a66); border: 1px solid var(--cyan-100, #d6f7ff); }
+
+.tabela-rolagem { overflow-x: auto; }
+table.dados {
+  border-collapse: collapse; width: 100%; font-size: 13px;
+  th, td { padding: 10px 10px; border-bottom: 1px solid var(--gray-200, #d6dce5); white-space: nowrap; }
+  th { text-align: left; font-weight: 600; background: var(--surface-sunken, #e9edf2); color: var(--text-primary, #131b2e); position: sticky; top: 0; }
+  td.num, th.num {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  tfoot td { font-weight: 600; background: var(--surface-sunken, #e9edf2); }
+}
+
+.num, .mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.positivo { color: #b3261e; }
+.negativo { color: #146c2e; }
+
+@page { size: A4 landscape; margin: 8mm; }
+@media print {
+  .nao-imprimir { display: none !important; }
+  table.dados { font-size: 9px; th, td { padding: 3px 4px; } }
+  .tabela-rolagem { overflow: visible; }
+}

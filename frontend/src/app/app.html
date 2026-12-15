@@ -1,0 +1,140 @@
+@if (auth.estaAutenticado()) {
+  <div class="shell" [class.recolhida]="recolhida()">
+    <aside class="sidebar nao-imprimir" aria-label="Navegação principal">
+      <div class="sidebar-topo">
+        <a [routerLink]="auth.rotaInicial()" class="marca">
+          <span class="logo-ponto" aria-hidden="true"></span>
+          @if (!recolhida()) {
+            <span class="marca-texto">
+              <strong>AfixVendas</strong>
+              <small>AFIXCODE</small>
+            </span>
+          }
+        </a>
+        <button
+          mat-icon-button
+          type="button"
+          class="btn-recolher"
+          (click)="alternarSidebar()"
+          [matTooltip]="recolhida() ? 'Expandir barra' : 'Recolher barra'"
+          aria-label="Alternar barra lateral"
+        >
+          <mat-icon>{{ recolhida() ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+        </button>
+      </div>
+
+      <nav class="menu">
+        @if (auth.ehComercial()) {
+          <a
+            routerLink="/"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="ativo"
+            class="menu-item"
+            [matTooltip]="recolhida() ? 'Ativo Imobilizado' : ''"
+            matTooltipPosition="right"
+          >
+            <mat-icon>domain</mat-icon>
+            @if (!recolhida()) { <span>Ativo Imobilizado</span> }
+          </a>
+          <a
+            routerLink="/inventario"
+            routerLinkActive="ativo"
+            class="menu-item"
+            [matTooltip]="recolhida() ? 'Estoque' : ''"
+            matTooltipPosition="right"
+          >
+            <mat-icon>inventory_2</mat-icon>
+            @if (!recolhida()) { <span>Estoque</span> }
+          </a>
+          <a
+            routerLink="/historico"
+            routerLinkActive="ativo"
+            class="menu-item"
+            [matTooltip]="recolhida() ? 'Orçamentos' : ''"
+            matTooltipPosition="right"
+          >
+            <mat-icon>history</mat-icon>
+            @if (!recolhida()) { <span>Orçamentos</span> }
+          </a>
+        }
+
+        @if (auth.ehCompras()) {
+          <a
+            routerLink="/compras"
+            routerLinkActive="ativo"
+            class="menu-item"
+            [matTooltip]="recolhida() ? 'Central de Compras' : ''"
+            matTooltipPosition="right"
+          >
+            <mat-icon>shopping_bag</mat-icon>
+            @if (!recolhida()) { <span>Compras</span> }
+          </a>
+        }
+
+        @if (auth.ehAdmin()) {
+          <div class="divisor"></div>
+          <a
+            routerLink="/parametros"
+            routerLinkActive="ativo"
+            class="menu-item"
+            [matTooltip]="recolhida() ? 'Parâmetros' : ''"
+            matTooltipPosition="right"
+          >
+            <mat-icon>tune</mat-icon>
+            @if (!recolhida()) { <span>Parâmetros</span> }
+          </a>
+          <a
+            routerLink="/ia"
+            routerLinkActive="ativo"
+            class="menu-item"
+            [matTooltip]="recolhida() ? 'IA' : ''"
+            matTooltipPosition="right"
+          >
+            <mat-icon>smart_toy</mat-icon>
+            @if (!recolhida()) { <span>IA</span> }
+          </a>
+          <a
+            routerLink="/usuarios"
+            routerLinkActive="ativo"
+            class="menu-item"
+            [matTooltip]="recolhida() ? 'Usuários' : ''"
+            matTooltipPosition="right"
+          >
+            <mat-icon>group</mat-icon>
+            @if (!recolhida()) { <span>Usuários</span> }
+          </a>
+        }
+      </nav>
+
+      <div class="sidebar-rodape">
+        <div class="usuario-pill" [title]="auth.usuario()?.email ?? ''">
+          <span class="avatar">{{ iniciais() }}</span>
+          @if (!recolhida()) {
+            <div class="usuario-info">
+              <strong>{{ auth.usuario()?.nome }}</strong>
+              <span class="perfil-badge">{{ auth.usuario()?.perfil }}</span>
+            </div>
+          }
+        </div>
+        <button
+          mat-icon-button
+          type="button"
+          class="btn-sair"
+          (click)="auth.logout()"
+          matTooltip="Sair"
+          aria-label="Sair"
+        >
+          <mat-icon>logout</mat-icon>
+        </button>
+      </div>
+    </aside>
+
+    <main class="conteudo">
+      <router-outlet />
+    </main>
+  </div>
+} @else {
+  <main class="conteudo-publico">
+    <router-outlet />
+  </main>
+}

@@ -1,0 +1,8 @@
+**/bin
+**/obj
+**/node_modules
+frontend/dist
+frontend/.angular
+backend/src/CalculoDespesas.Api/wwwroot
+backend/src/CalculoDespesas.Api/data
+.git

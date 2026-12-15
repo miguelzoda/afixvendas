@@ -1,0 +1,176 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.service';
+
+@Component({
+  selector: 'app-usuarios',
+  imports: [
+    FormsModule, DatePipe,
+    MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    MatButtonModule, MatIconModule, MatSlideToggleModule,
+  ],
+  template: `
+    <h1>Usuários e Perfis</h1>
+    <p class="muted">Controle de acesso por perfil (Admin, Comercial e Compras).</p>
+
+    @if (mensagem()) {
+      <div class="alerta ok"><mat-icon>check_circle</mat-icon><span>{{ mensagem() }}</span></div>
+    }
+    @if (erro()) {
+      <div class="alerta erro"><mat-icon>error</mat-icon><span>{{ erro() }}</span></div>
+    }
+
+    <mat-card class="card-pad">
+      <h2>Novo usuário</h2>
+      <form (ngSubmit)="criar()" class="linha">
+        <mat-form-field appearance="outline">
+          <mat-label>Nome</mat-label>
+          <input matInput name="nome" [(ngModel)]="novoNome" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>E-mail</mat-label>
+          <input matInput type="email" name="email" [(ngModel)]="novoEmail" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Senha (mín. 8)</mat-label>
+          <input matInput type="password" name="senha" [(ngModel)]="novaSenha" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Perfil</mat-label>
+          <mat-select name="perfil" [(ngModel)]="novoPerfil">
+            <mat-option value="Comercial">Comercial</mat-option>
+            <mat-option value="Compras">Compras</mat-option>
+            <mat-option value="Admin">Admin</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <button mat-flat-button color="primary" type="submit" [disabled]="salvando()">
+          <mat-icon>person_add</mat-icon> Criar
+        </button>
+      </form>
+    </mat-card>
+
+    <mat-card class="card-pad">
+      <h2>Cadastrados</h2>
+      <div class="tabela-rolagem">
+        <table class="dados">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>E-mail</th>
+              <th>Perfil</th>
+              <th>Ativo</th>
+              <th>Último acesso</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of usuarios(); track u.id) {
+              <tr>
+                <td>{{ u.nome }}</td>
+                <td class="mono">{{ u.email }}</td>
+                <td>
+                  <select class="select-inline" [ngModel]="u.perfil" (ngModelChange)="alterarPerfil(u, $event)">
+                    <option value="Comercial">Comercial</option>
+                    <option value="Compras">Compras</option>
+                    <option value="Admin">Admin</option>
+                  </select>
+                </td>
+                <td>
+                  <mat-slide-toggle [checked]="u.ativo" (change)="alternarAtivo(u, $event.checked)"></mat-slide-toggle>
+                </td>
+                <td>{{ u.ultimoAcessoEm ? (u.ultimoAcessoEm | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </mat-card>
+  `,
+  styles: [`
+    .card-pad { padding: 20px; }
+    .select-inline {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--gray-300, #b7c0ce);
+      background: #fff;
+      font-family: inherit;
+    }
+  `],
+})
+export class UsuariosPage implements OnInit {
+  private readonly auth = inject(AuthService);
+
+  readonly usuarios = signal<UsuarioResumo[]>([]);
+  readonly salvando = signal(false);
+  readonly mensagem = signal<string | null>(null);
+  readonly erro = signal<string | null>(null);
+
+  novoNome = '';
+  novoEmail = '';
+  novaSenha = '';
+  novoPerfil: PerfilUsuario = 'Comercial';
+
+  async ngOnInit(): Promise<void> {
+    await this.carregar();
+  }
+
+  async carregar(): Promise<void> {
+    try {
+      this.usuarios.set(await this.auth.listarUsuarios());
+    } catch {
+      this.erro.set('Falha ao carregar usuários.');
+    }
+  }
+
+  async criar(): Promise<void> {
+    this.erro.set(null);
+    this.mensagem.set(null);
+    this.salvando.set(true);
+    try {
+      await this.auth.criarUsuario({
+        nome: this.novoNome,
+        email: this.novoEmail,
+        senha: this.novaSenha,
+        perfil: this.novoPerfil,
+      });
+      this.novoNome = '';
+      this.novoEmail = '';
+      this.novaSenha = '';
+      this.mensagem.set('Usuário criado com sucesso.');
+      await this.carregar();
+    } catch (e: unknown) {
+      const msg = e instanceof HttpErrorResponse ? (e.error as { erro?: string } | null)?.erro : null;
+      this.erro.set(msg ?? 'Erro ao criar usuário.');
+    } finally {
+      this.salvando.set(false);
+    }
+  }
+
+  async alterarPerfil(u: UsuarioResumo, perfil: PerfilUsuario): Promise<void> {
+    await this.atualizar(u, perfil, u.ativo);
+  }
+
+  async alternarAtivo(u: UsuarioResumo, ativo: boolean): Promise<void> {
+    await this.atualizar(u, u.perfil, ativo);
+  }
+
+  private async atualizar(u: UsuarioResumo, perfil: PerfilUsuario, ativo: boolean): Promise<void> {
+    this.erro.set(null);
+    this.mensagem.set(null);
+    try {
+      await this.auth.atualizarUsuario(u.id, { nome: u.nome, perfil, ativo });
+      this.mensagem.set(`Usuário ${u.nome} atualizado.`);
+      await this.carregar();
+    } catch {
+      this.erro.set('Erro ao atualizar usuário.');
+    }
+  }
+}

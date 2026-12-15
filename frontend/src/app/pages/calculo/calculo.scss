@@ -1,0 +1,102 @@
+.titulo {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
+  p { margin: 0; }
+}
+.largo { flex: 2 1 260px !important; }
+.tipo-prazo { margin-top: 6px; }
+.padroes { margin-top: 8px; box-shadow: none !important; border: 1px solid var(--mat-sys-outline-variant); }
+mat-card-header { align-items: center; }
+.espaco { flex: 1; }
+.colar { margin-bottom: 16px; padding: 16px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; background: var(--mat-sys-surface-container-lowest);
+  .cheio { width: 100%; } p { margin: 0 0 8px; } }
+.botoes-importar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.previa .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 16px; font-weight: 500;
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  &.ok { background: #dff5e3; color: #0f5223; } &.ruim { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+  &.info { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); } }
+.colunas { font-size: 12px; margin: 8px 0 !important; }
+.lista-rejeitadas { max-height: 260px; overflow: auto; td.quebra { white-space: normal; } }
+.correcoes { margin-top: 8px; font-size: 13px; summary { cursor: pointer; } }
+
+.unidades { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.unidade {
+  display: grid;
+  // nº | descrição | CEP | UF | cidade | classificação | itens | locais | técnicos | produtividade | dias | ações
+  grid-template-columns: 28px minmax(140px, 2fr) 110px 96px minmax(140px, 2fr) 130px 90px 76px 100px 100px 64px 80px;
+  gap: 8px; align-items: start; padding-top: 8px; border-bottom: 1px dashed var(--mat-sys-outline-variant);
+}
+.num-linha { padding-top: 16px; font-weight: 600; color: var(--mat-sys-on-surface-variant); text-align: center; }
+.dias { display: flex; flex-direction: column; align-items: center; padding-top: 8px; min-height: 40px;
+  strong { font-size: 18px; } span { font-size: 11px; color: var(--mat-sys-on-surface-variant); }
+  &.atraso strong { color: var(--mat-sys-error); } }
+.acoes { display: flex; padding-top: 4px; }
+.transporte { grid-column: 2 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -6px 0 10px;
+  .rotulo { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--mat-sys-on-surface-variant); }
+  .km { width: 190px; }
+  .toggle-transporte { --mat-standard-button-toggle-height: 34px; font-size: 13px; flex-wrap: wrap; }
+  mat-button-toggle mat-icon { font-size: 18px; width: 18px; height: 18px; vertical-align: middle; } }
+mat-form-field { width: 100%; }
+.valores-unidade { grid-column: 2 / -1; margin: -4px 0 10px; font-size: 13px;
+  summary { cursor: pointer; display: flex; align-items: center; gap: 4px; color: var(--mat-sys-on-surface-variant); }
+  summary mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  .campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; } }
+
+@media (max-width: 1320px) {
+  .unidade { grid-template-columns: 28px 1fr 1fr 1fr; }
+  .unidade .desc, .unidade .cidade { grid-column: span 2; }
+  .num-linha { grid-row: span 4; }
+}
+@media (max-width: 600px) {
+  .unidade { grid-template-columns: 1fr 1fr; }
+  .transporte, .valores-unidade { grid-column: 1 / -1; }
+  .num-linha { grid-row: auto; grid-column: span 2; text-align: left; padding-top: 4px; }
+  .unidade .desc, .unidade .cidade { grid-column: span 2; }
+}
+.rodape-acoes { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 16px 16px; }
+.carregando { padding: 8px 16px; margin: 0; }
+.so-impressao { display: none; }
+@media print { .so-impressao { display: block; } }
+
+.depara h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; }
+.tabela-depara { margin: 8px 0; }
+.tabela-depara select { min-width: 200px; padding: 6px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 6px;
+  background: var(--mat-sys-surface); color: inherit; font: inherit; }
+.tabela-depara tr.falta td { background: #fff4d6; }
+.tabela-depara .obrig { color: #c62828; margin-left: 2px; }
+.opcoes-depara { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+
+.planejamento { margin-top: 8px; padding: 12px 16px; border: 1px dashed var(--mat-sys-outline-variant); border-radius: 12px; }
+.plan-titulo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.plan-titulo .muted { font-size: 13px; flex-basis: 100%; }
+.btn-distribuir { align-self: center; }
+.distribuicao { margin-top: 12px; padding: 12px; border-radius: 12px; border-left: 6px solid var(--mat-sys-outline);
+  background: var(--mat-sys-surface-container-low); }
+.distribuicao.ok { border-left-color: #2e7d32; }
+.distribuicao.ruim { border-left-color: #c62828; }
+.dist-resumo { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.dist-resumo .kpi { display: flex; flex-direction: column; }
+.dist-resumo .kpi span { font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+.dist-resumo .kpi b { font-size: 18px; }
+.recomendacoes { margin: 10px 0; padding-left: 20px; }
+.recomendacoes li { margin: 3px 0; }
+.distribuicao tr.atraso td { background: #fdecea; }
+.distribuicao b.mudou { color: #1565c0; }
+
+.barra-paginas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 13px; }
+.barra-paginas .filtro { width: 300px; max-width: 100%; }
+.barra-paginas .tamanho { width: 110px; }
+.barra-paginas .espaco { flex: 1; }
+.comparacao-exec { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.modo-exec { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; min-width: 180px; max-width: 260px;
+  border: 1px solid var(--mat-sys-outline-variant); border-radius: 10px; background: var(--mat-sys-surface); color: inherit; font: inherit;
+  text-align: left; cursor: pointer; }
+.modo-exec:disabled { cursor: default; }
+.modo-exec.atual { border: 2px solid var(--mat-sys-primary); }
+.modo-exec.cumpre .dias-exec { color: #2e7d32; }
+.modo-exec.nao .dias-exec { color: #c62828; }
+.modo-exec .dias-exec { font-size: 16px; font-weight: 600; }
+.modo-exec .muted { font-size: 12px; }
+.movimentos { margin: 6px 0; font-size: 13px; max-height: 240px; overflow: auto; }
+
+.logistica-opcoes { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: -4px 0 8px; }
