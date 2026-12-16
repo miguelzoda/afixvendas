@@ -5,6 +5,8 @@ import {
   AtualizarProjetoCompraRequest,
   CriarLancamentoCompraRequest,
   CriarProjetoCompraRequest,
+  DashboardComprasDto,
+  HistoricoClienteComprasDto,
   ProjetoCompraDetalheDto,
   ProjetoCompraResumoDto,
   ResultadoSyncAppTecnicosDto,
@@ -54,5 +56,21 @@ export class ComprasService {
 
   testarAppDespesas(): Promise<{ ok: boolean; mensagem: string }> {
     return firstValueFrom(this.http.post<{ ok: boolean; mensagem: string }>(`${this.base}/app-despesas/testar`, {}));
+  }
+
+  obterDashboard(filtros?: {
+    status?: StatusProjetoCompra | '';
+    cliente?: string;
+    meses?: number | null;
+  }): Promise<DashboardComprasDto> {
+    let params = new HttpParams();
+    if (filtros?.status) params = params.set('status', filtros.status);
+    if (filtros?.cliente?.trim()) params = params.set('cliente', filtros.cliente.trim());
+    if (filtros?.meses && filtros.meses > 0) params = params.set('meses', String(filtros.meses));
+    return firstValueFrom(this.http.get<DashboardComprasDto>(`${this.base}/dashboard`, { params }));
+  }
+
+  obterHistoricoCliente(projetoId: string): Promise<HistoricoClienteComprasDto> {
+    return firstValueFrom(this.http.get<HistoricoClienteComprasDto>(`${this.base}/projetos/${projetoId}/historico-cliente`));
   }
 }

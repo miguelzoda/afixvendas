@@ -1,123 +1,310 @@
-.compras-layout {
+/* Header compacto Navy (mesma linguagem do Quote Studio) */
+.hero-compras-top {
+  background: linear-gradient(135deg, #002449 0%, #07335f 100%);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 15px 22px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  box-shadow: 0 6px 20px rgba(0, 36, 73, 0.12);
+}
+
+.hero-top-id {
+  min-width: 0;
+  h1 {
+    color: #ffffff;
+    font-size: 1.24rem;
+    font-weight: 700;
+    margin: 0;
+    line-height: 1.2;
+  }
+}
+
+.hero-top-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Barra de 3 abas em largura total */
+.compras-tabs-wrap {
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  padding: 6px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.compras-tabs {
   display: grid;
-  grid-template-columns: 310px minmax(0, 1fr);
-  gap: 22px;
-  align-items: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 
-/* Rail esquerda */
-.projetos-rail {
-  padding: 16px;
-  position: sticky;
-  top: 16px;
-}
-
-.rail-filtros {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.status-chips {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 4px;
-}
-
-.chip-filtro {
-  border: 1px solid var(--border-subtle, #d6dce5);
-  background: var(--surface-app, #f5f7fa);
+.compras-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
   color: var(--text-secondary, #4c5770);
-  border-radius: 999px;
-  padding: 4px 8px;
-  font-size: 0.71rem;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
   font-weight: 600;
-  font-family: inherit;
-  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.14s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.14s ease, color 0.14s ease;
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
 
   &:hover {
     color: var(--text-primary, #131b2e);
-    border-color: var(--border-default, #b7c0ce);
+    background: var(--surface-app, #f5f7fa);
   }
+
   &.ativo {
     background: var(--navy-700, #002449);
-    border-color: var(--navy-700, #002449);
     color: #ffffff;
   }
 }
 
-.projetos-itens {
+.tab-badge {
+  max-width: 150px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  background: rgba(23, 211, 255, 0.2);
+  color: var(--cyan-300, #7ce8ff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compras-tab-btn:not(.ativo) .tab-badge {
+  background: var(--surface-sunken, #e9edf2);
+  color: var(--navy-700, #002449);
+}
+
+/* Central de Clientes & Kanban */
+.central-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.central-busca {
+  flex: 1 1 320px;
+  min-width: 240px;
+}
+
+.kanban-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.kanban-col {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.kanban-col-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.kanban-col-titulo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  strong { font-size: 0.9rem; color: var(--navy-700, #002449); }
+}
+
+.kanban-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kanban-card {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: calc(100vh - 280px);
-  overflow-y: auto;
-}
-
-.proj-item {
-  width: 100%;
-  text-align: left;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  background: #f8fafc;
   cursor: pointer;
-  font-family: inherit;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 
   &:hover {
     background: #ffffff;
-    border-color: var(--navy-100, #c7d3e0);
+    border-color: var(--navy-500, #0b3a66);
+    box-shadow: 0 4px 12px rgba(0, 36, 73, 0.08);
+    transform: translateY(-1px);
   }
 
-  &.ativo {
-    background: #ffffff;
-    border-color: var(--navy-700, #002449);
-    box-shadow: 0 2px 8px rgba(0, 36, 73, 0.08);
+  &.estouro {
+    border-color: rgba(229, 72, 77, 0.45);
   }
 }
 
-.proj-linha1 {
+.kanban-card-topo {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   gap: 8px;
-
-  strong {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--text-primary, #131b2e);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 }
 
-.proj-cli {
-  font-size: 0.77rem;
+.kanban-cli {
+  font-size: 0.74rem;
   color: var(--text-secondary, #4c5770);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.proj-linha3 {
+.badge-cod {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--surface-sunken, #e9edf2);
+  color: var(--navy-700, #002449);
+  flex-shrink: 0;
+}
+
+.kanban-titulo {
+  font-size: 0.92rem;
+  color: var(--text-primary, #131b2e);
+  line-height: 1.3;
+}
+
+.kanban-valores {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--text-secondary, #4c5770);
+  strong { color: var(--text-primary, #131b2e); }
+}
+
+.kanban-rodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   margin-top: 2px;
+}
+
+.kanban-vazio {
+  padding: 18px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-default, #b7c0ce);
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-secondary, #4c5770);
+}
+
+.clientes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.cliente-grupo-card {
+  margin-bottom: 0 !important;
+}
+
+.cli-kpi {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  span { font-size: 0.72rem; color: var(--text-secondary, #4c5770); }
+  strong { font-size: 0.92rem; color: var(--navy-700, #002449); }
+}
+
+.cli-projetos-lista,
+.hist-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cli-proj-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #f8fafc;
+  color: var(--text-primary, #131b2e);
+  font-family: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+  > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  &:hover {
+    background: #ffffff;
+    border-color: var(--navy-500, #0b3a66);
+  }
+}
+
+.projeto-switcher-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.switcher-select {
+  min-width: 280px;
+  max-width: 440px;
 }
 
 .mini-barra {
   flex: 1;
-  height: 4px;
+  height: 5px;
   border-radius: 999px;
   background: #e2e8f0;
   overflow: hidden;
@@ -130,20 +317,7 @@
   &.estouro { background: var(--red-500, #e5484d); }
 }
 
-.proj-saldo {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--navy-700, #002449);
-  white-space: nowrap;
-  &.estouro { color: var(--red-700, #a52328); }
-}
-
-.rail-vazio {
-  padding: 16px 6px;
-  text-align: center;
-}
-
-/* Painel direito */
+/* Painel Compras & Caixinhas (largura total) */
 .painel-projeto {
   display: flex;
   flex-direction: column;
@@ -156,7 +330,7 @@
   background: linear-gradient(135deg, #002449 0%, #07335f 100%);
   color: #ffffff;
   border-radius: 16px;
-  padding: 22px 24px;
+  padding: 22px 26px;
   box-shadow: 0 10px 28px rgba(0, 36, 73, 0.14);
 }
 
@@ -196,6 +370,8 @@
   color: var(--cyan-300, #7ce8ff);
   font-size: 0.72rem;
   font-weight: 600;
+  &.ok { background: rgba(31, 157, 98, 0.24); color: #86efac; }
+  &.err { background: rgba(229, 72, 77, 0.26); color: #fca5a5; }
 }
 
 .hero-cod {
@@ -207,9 +383,9 @@
 }
 
 .hero-sub {
-  margin: 0;
-  font-size: 0.84rem;
-  color: rgba(255, 255, 255, 0.72);
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.74);
 }
 
 .hero-acoes {
@@ -217,15 +393,6 @@
   gap: 8px;
   flex-wrap: wrap;
   align-items: center;
-}
-
-.btn-ghost-navy {
-  color: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
-  background: rgba(255, 255, 255, 0.06) !important;
-  &:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.14) !important;
-  }
 }
 
 .hero-config {
@@ -251,6 +418,15 @@
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+.bi-hero-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
 .hero-kpi {
   display: flex;
   flex-direction: column;
@@ -268,10 +444,13 @@
   }
   &.destaque strong {
     color: var(--cyan-500, #17d3ff);
-    font-size: clamp(1.08rem, 1.5vw, 1.36rem);
+    font-size: clamp(1.06rem, 1.45vw, 1.32rem);
   }
   strong.negativo-hero {
     color: #ff8a8e !important;
+  }
+  strong.kpi-verde {
+    color: #6ee7b7 !important;
   }
 }
 
@@ -304,7 +483,7 @@
 }
 
 .caixinha-card {
-  padding: 16px 18px !important;
+  padding: 18px 20px !important;
   margin-bottom: 0 !important;
   display: flex;
   flex-direction: column;
@@ -315,7 +494,7 @@
     background: #f8fafc !important;
     border: 1px dashed var(--border-default, #b7c0ce) !important;
     box-shadow: none !important;
-    opacity: 0.68;
+    opacity: 0.72;
     &:hover { opacity: 1; }
   }
 
@@ -408,7 +587,7 @@
   border-top: 1px solid rgba(15, 23, 42, 0.06);
   min-width: 0;
   span {
-    font-size: 0.72rem;
+    font-size: 0.71rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -426,6 +605,157 @@
   color: var(--navy-500, #0b3a66) !important;
   flex-shrink: 0;
 }
+
+/* Dashboard BI */
+.cat-bi-lista,
+.tecnicos-lista,
+.campo-recentes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cat-bi-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cat-bi-topo,
+.cat-bi-sub,
+.tecnico-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.cat-bi-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cat-track-orc {
+  height: 4px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  min-width: 2px;
+}
+
+.cat-track-real {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.seg-compras { background: var(--navy-700, #002449); height: 100%; }
+.seg-app { background: var(--cyan-500, #17d3ff); height: 100%; }
+
+.donut-layout {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.donut-svg {
+  width: 160px;
+  height: 160px;
+  flex-shrink: 0;
+}
+
+.donut-total-lbl {
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--text-secondary, #4c5770);
+  letter-spacing: 0.08em;
+}
+
+.donut-total-val {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--navy-700, #002449);
+}
+
+.donut-legenda {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-width: 180px;
+}
+
+.leg-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.leg-cor {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  &.navy { background: var(--navy-700, #002449); }
+  &.cyan { background: var(--cyan-500, #17d3ff); }
+}
+
+.svg-chart-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+.barras-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.svg-axis-lbl {
+  font-size: 10px;
+  fill: var(--text-secondary, #4c5770);
+  font-weight: 600;
+}
+
+.tecnico-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.campo-rec-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #f8fafc;
+  font-size: 0.78rem;
+}
+
+.diverging-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e9edf2;
+  overflow: hidden;
+}
+
+.diverging-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #1f9d62;
+  &.neg { background: #e5484d; }
+}
+
+.estouro-txt { color: var(--red-700, #a52328) !important; }
+.econ-txt { color: #146b43 !important; }
 
 /* Ledger */
 .ledger-titulo {
@@ -481,16 +811,20 @@
   margin-top: 2px;
 }
 
-@media (max-width: 1320px) {
-  .grid-caixinhas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1200px) {
+  .kanban-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bi-hero-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1060px) {
-  .compras-layout { grid-template-columns: 1fr; }
-  .projetos-rail { position: static; }
+  .grid-caixinhas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .clientes-grid { grid-template-columns: 1fr; }
   .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 780px) {
+  .compras-tabs { grid-template-columns: 1fr; }
+  .kanban-board { grid-template-columns: 1fr; }
+  .bi-hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-caixinhas { grid-template-columns: 1fr; }
 }

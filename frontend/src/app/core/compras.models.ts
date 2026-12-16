@@ -111,3 +111,105 @@ export interface StatusAppDespesasDto {
   configurada: boolean;
   origem: string;
 }
+
+export interface ResumoCategoriaDashboardDto {
+  categoria: CategoriaCompra;
+  rotulo: string;
+  orcado: number;
+  realizadoCompras: number;
+  realizadoAppTecnicos: number;
+  realizadoTotal: number;
+  saldo: number;
+  percentualConsumido: number;
+}
+
+export interface EvolucaoMensalCompraDto {
+  anoMes: string;
+  rotuloMes: string;
+  compras: number;
+  appTecnicos: number;
+  total: number;
+  quantidadeLancamentos: number;
+}
+
+export interface DesempenhoProjetoCompraDto {
+  id: string;
+  titulo: string;
+  clienteNome: string;
+  clienteCnpj?: string | null;
+  codigoProjeto?: string | null;
+  status: StatusProjetoCompra;
+  totalOrcado: number;
+  realizadoCompras: number;
+  realizadoAppTecnicos: number;
+  totalRealizado: number;
+  saldo: number;
+  percentualConsumido: number;
+  quantidadeLancamentos: number;
+  atualizadoEm: string;
+}
+
+export interface DespesaPorTecnicoAppDto {
+  tecnico: string;
+  total: number;
+  quantidadeLancamentos: number;
+  categoriaPrincipal: string;
+}
+
+export interface LancamentoCampoRecenteDto {
+  id: string;
+  projetoId: string;
+  projetoTitulo: string;
+  clienteNome: string;
+  dataDespesa: string;
+  categoriaRotulo: string;
+  descricao: string;
+  tecnico?: string | null;
+  numeroRelatorio?: string | null;
+  valor: number;
+}
+
+export interface DashboardComprasDto {
+  totalProjetos: number;
+  projetosAbertos: number;
+  projetosEmExecucao: number;
+  projetosEncerrados: number;
+  projetosComEstouro: number;
+  montanteOrcado: number;
+  montanteRealizado: number;
+  realizadoCompras: number;
+  realizadoAppTecnicos: number;
+  saldoLiquidoGeral: number;
+  totalEconomias: number;
+  totalPerdasEstouros: number;
+  percentualConsumidoGeral: number;
+  quantidadeLancamentosCompras: number;
+  quantidadeLancamentosApp: number;
+  appDespesasConectado: boolean;
+  porCategoria: ResumoCategoriaDashboardDto[];
+  evolucaoMensal: EvolucaoMensalCompraDto[];
+  desempenhoProjetos: DesempenhoProjetoCompraDto[];
+  porTecnicoApp: DespesaPorTecnicoAppDto[];
+  lancamentosCampoRecentes: LancamentoCampoRecenteDto[];
+}
+
+export interface OrcamentoPassadoClienteDto {
+  id: string;
+  revisao: number;
+  anoReferencia: number;
+  titulo: string;
+  clienteNome?: string | null;
+  clienteCnpj?: string | null;
+  status: string;
+  totalProposta: number;
+  totalViagem: number;
+  unidadesViagem: number;
+  atualizadoEm: string;
+}
+
+export interface HistoricoClienteComprasDto {
+  clienteReferencia: string;
+  clienteCnpj?: string | null;
+  projetosAnteriores: ProjetoCompraResumoDto[];
+  orcamentosPassados: OrcamentoPassadoClienteDto[];
+}

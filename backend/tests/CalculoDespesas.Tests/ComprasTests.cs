@@ -112,6 +112,93 @@ public class ComprasTests : IDisposable
         Assert.Equal(2, s2.Ignorados);
     }
 
+    [Fact]
+    public async Task Dashboard_agrega_economias_estouros_categorias_e_app_tecnicos()
+    {
+        using var db = CriarDb();
+        var svc = new ComprasService(db, new FakeIntegracaoApp([]), new AuditoriaService(db));
+
+        var p1 = await svc.CriarProjetoAsync(new CriarProjetoCompraRequest(
+            "Projeto Economia", "Cliente Alpha", "12.345.678/0001-90", "OS-1", null, null,
+            1000m, 500m, 0m, 0m, 0m, 0m), "compras@afix.com", "Compras", CancellationToken.None);
+
+        await svc.LancarDespesaAsync(p1.Resumo.Id, new CriarLancamentoCompraRequest(
+            CategoriaCompra.Aereo, DateTime.UtcNow, "Passagem SP-PR", "Azul", 600m, "NF-10", null, null),
+            "compras@afix.com", CancellationToken.None);
+
+        var p2 = await svc.CriarProjetoAsync(new CriarProjetoCompraRequest(
+            "Projeto Estouro", "Cliente Beta", "98.765.432/0001-10", "OS-2", null, null,
+            0m, 400m, 0m, 0m, 0m, 0m), "compras@afix.com", "Compras", CancellationToken.None);
+
+        await svc.LancarDespesaAsync(p2.Resumo.Id, new CriarLancamentoCompraRequest(
+            CategoriaCompra.Hospedagem, DateTime.UtcNow, "Hotel extra", "Ibis", 550m, "NF-20", null, "Prorrogação de campo"),
+            "compras@afix.com", CancellationToken.None);
+
+        // Despesa vinda do App dos Técnicos no p1
+        db.LancamentosCompras.Add(new LancamentoCompra
+        {
+            ProjetoCompraId = p1.Resumo.Id,
+            Categoria = CategoriaCompra.Hospedagem,
+            DataDespesa = DateTime.UtcNow,
+            Descricao = "Diária adicional campo",
+            Fornecedor = "Téc. Carlos",
+            Valor = 200m,
+            Origem = OrigemLancamentoCompra.AppTecnicos,
+            IdExterno = "app:999",
+            LancadoPor = "app",
+        });
+        await db.SaveChangesAsync();
+
+        var dash = await svc.ObterDashboardAsync(null, null, null, CancellationToken.None);
+        Assert.Equal(2, dash.TotalProjetos);
+        Assert.Equal(1900m, dash.MontanteOrcado);
+        Assert.Equal(1350m, dash.MontanteRealizado);
+        Assert.Equal(1150m, dash.RealizadoCompras);
+        Assert.Equal(200m, dash.RealizadoAppTecnicos);
+        Assert.Equal(700m, dash.TotalEconomias);
+        Assert.Equal(150m, dash.TotalPerdasEstouros);
+        Assert.Equal(1, dash.ProjetosComEstouro);
+        Assert.Single(dash.PorTecnicoApp);
+        Assert.Equal("Téc. Carlos", dash.PorTecnicoApp[0].Tecnico);
+        Assert.Equal(6, dash.PorCategoria.Count);
+    }
+
+    [Fact]
+    public async Task Historico_cliente_retorna_projetos_e_orcamentos_passados_do_mesmo_cliente()
+    {
+        using var db = CriarDb();
+        var orcAntigo = new OrcamentoServico
+        {
+            Titulo = "Inventário 2025",
+            ClienteNome = "Empresa Alpha Ltda",
+            ClienteCnpj = "12.345.678/0001-90",
+            AnoReferencia = 2025,
+            TotalProposta = 42000m,
+            TotalViagem = 3800m,
+            UnidadesViagem = 2,
+            Status = StatusOrcamentoServico.Aprovado,
+            CriadoPor = "v@afix.com",
+        };
+        db.OrcamentosServicos.Add(orcAntigo);
+        await db.SaveChangesAsync();
+
+        var svc = new ComprasService(db, new FakeIntegracaoApp([]), new AuditoriaService(db));
+        var pAntigo = await svc.CriarProjetoAsync(new CriarProjetoCompraRequest(
+            "Projeto 2025", "Empresa Alpha Ltda", "12345678000190", "OS-2025", orcAntigo.Id, null,
+            500m, 500m, 0m, 0m, 0m, 0m), "compras@afix.com", "Compras", CancellationToken.None);
+
+        var pAtual = await svc.CriarProjetoAsync(new CriarProjetoCompraRequest(
+            "Projeto 2026", "Empresa Alpha", "12.345.678/0001-90", "OS-2026", null, null,
+            1000m, 800m, 0m, 0m, 0m, 0m), "compras@afix.com", "Compras", CancellationToken.None);
+
+        var hist = await svc.ObterHistoricoClienteAsync(pAtual.Resumo.Id, CancellationToken.None);
+        Assert.NotNull(hist);
+        Assert.Single(hist!.ProjetosAnteriores);
+        Assert.Equal(pAntigo.Resumo.Id, hist.ProjetosAnteriores[0].Id);
+        Assert.Single(hist.OrcamentosPassados);
+        Assert.Equal(orcAntigo.Id, hist.OrcamentosPassados[0].Id);
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_tempDir, recursive: true); } catch { }

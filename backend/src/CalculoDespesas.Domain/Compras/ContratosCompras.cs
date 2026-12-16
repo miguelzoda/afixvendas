@@ -101,3 +101,97 @@ public record ResultadoSyncAppTecnicosDto(
     ProjetoCompraDetalheDto? Projeto);
 
 public record StatusAppDespesasDto(bool Configurada, string Origem);
+
+public record ResumoCategoriaDashboardDto(
+    CategoriaCompra Categoria,
+    string Rotulo,
+    decimal Orcado,
+    decimal RealizadoCompras,
+    decimal RealizadoAppTecnicos,
+    decimal RealizadoTotal,
+    decimal Saldo,
+    decimal PercentualConsumido);
+
+public record EvolucaoMensalCompraDto(
+    string AnoMes,
+    string RotuloMes,
+    decimal Compras,
+    decimal AppTecnicos,
+    decimal Total,
+    int QuantidadeLancamentos);
+
+public record DesempenhoProjetoCompraDto(
+    Guid Id,
+    string Titulo,
+    string ClienteNome,
+    string? ClienteCnpj,
+    string? CodigoProjeto,
+    StatusProjetoCompra Status,
+    decimal TotalOrcado,
+    decimal RealizadoCompras,
+    decimal RealizadoAppTecnicos,
+    decimal TotalRealizado,
+    decimal Saldo,
+    decimal PercentualConsumido,
+    int QuantidadeLancamentos,
+    DateTime AtualizadoEm);
+
+public record DespesaPorTecnicoAppDto(
+    string Tecnico,
+    decimal Total,
+    int QuantidadeLancamentos,
+    string CategoriaPrincipal);
+
+public record LancamentoCampoRecenteDto(
+    Guid Id,
+    Guid ProjetoId,
+    string ProjetoTitulo,
+    string ClienteNome,
+    DateTime DataDespesa,
+    string CategoriaRotulo,
+    string Descricao,
+    string? Tecnico,
+    string? NumeroRelatorio,
+    decimal Valor);
+
+public record DashboardComprasDto(
+    int TotalProjetos,
+    int ProjetosAbertos,
+    int ProjetosEmExecucao,
+    int ProjetosEncerrados,
+    int ProjetosComEstouro,
+    decimal MontanteOrcado,
+    decimal MontanteRealizado,
+    decimal RealizadoCompras,
+    decimal RealizadoAppTecnicos,
+    decimal SaldoLiquidoGeral,
+    decimal TotalEconomias,
+    decimal TotalPerdasEstouros,
+    decimal PercentualConsumidoGeral,
+    int QuantidadeLancamentosCompras,
+    int QuantidadeLancamentosApp,
+    bool AppDespesasConectado,
+    List<ResumoCategoriaDashboardDto> PorCategoria,
+    List<EvolucaoMensalCompraDto> EvolucaoMensal,
+    List<DesempenhoProjetoCompraDto> DesempenhoProjetos,
+    List<DespesaPorTecnicoAppDto> PorTecnicoApp,
+    List<LancamentoCampoRecenteDto> LancamentosCampoRecentes);
+
+public record OrcamentoPassadoClienteDto(
+    Guid Id,
+    int Revisao,
+    int AnoReferencia,
+    string Titulo,
+    string? ClienteNome,
+    string? ClienteCnpj,
+    string Status,
+    decimal TotalProposta,
+    decimal TotalViagem,
+    int UnidadesViagem,
+    DateTime AtualizadoEm);
+
+public record HistoricoClienteComprasDto(
+    string ClienteReferencia,
+    string? ClienteCnpj,
+    List<ProjetoCompraResumoDto> ProjetosAnteriores,
+    List<OrcamentoPassadoClienteDto> OrcamentosPassados);

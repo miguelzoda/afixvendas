@@ -1,20 +1,24 @@
-<div class="page-header">
-  <div>
-    <div class="page-eyebrow">Financeiro &amp; Compras</div>
-    <div class="page-title-row">
+<div class="hero-compras-top">
+  <div class="hero-top-id">
+    <div class="hero-top-title-row">
       <h1>Central de Compras</h1>
+      <span class="hero-cod">{{ projetos().length }} projeto(s)</span>
+      <span class="hero-pill">{{ kanbanExecucao().length }} em execução</span>
+      @if (qtdEstouros() > 0) {
+        <span class="hero-pill err">{{ qtdEstouros() }} estouro(s)</span>
+      }
     </div>
-    <p class="page-sub">Controle de orçamento por caixinha e integração com o App AFIX Despesas.</p>
+    <p class="hero-sub">Gestão de clientes em Kanban, caixinhas por projeto e análise de gastos (Compras + App de Campo).</p>
   </div>
-  <div class="page-actions">
-    <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="exibirNovoProjeto.set(!exibirNovoProjeto())">
+  <div class="hero-acoes">
+    <button mat-flat-button type="button" class="btn-destaque" (click)="exibirNovoProjeto.set(!exibirNovoProjeto())">
       <mat-icon>{{ exibirNovoProjeto() ? 'close' : 'add' }}</mat-icon>
       {{ exibirNovoProjeto() ? 'Fechar' : 'Novo Projeto' }}
     </button>
   </div>
 </div>
 
-@if (carregando()) {
+@if (carregando() || carregandoDashboard()) {
   <mat-progress-bar mode="indeterminate" style="margin-bottom: 14px;" />
 }
 @if (erro()) {
@@ -53,7 +57,7 @@
       <mat-form-field appearance="outline" class="c-2"><mat-label>Placas (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="novoProjeto.budgetPlacasInsumos" /></mat-form-field>
       <mat-form-field appearance="outline" class="c-2"><mat-label>Outros (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="novoProjeto.budgetOutros" /></mat-form-field>
     </div>
-    <div class="btn-group" style="margin-top: 8px;">
+    <div class="btn-group" style="margin-top: 12px;">
       <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="criarNovoProjeto()" [disabled]="salvando()">
         <mat-icon>save</mat-icon> Criar projeto
       </button>
@@ -61,60 +65,287 @@
   </mat-card>
 }
 
-<div class="compras-layout">
-  <!-- RAIL ESQUERDA: LISTA SCANNABLE DE PROJETOS -->
-  <aside class="projetos-rail surface-card">
-    <div class="rail-filtros">
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Buscar projeto ou cliente</mat-label>
-        <input matInput [(ngModel)]="busca" (keyup.enter)="carregarProjetos()" />
-        <button mat-icon-button matSuffix type="button" (click)="carregarProjetos()" aria-label="Buscar"><mat-icon>search</mat-icon></button>
+<!-- BARRA DE 3 ABAS EM LARGURA TOTAL -->
+<div class="compras-tabs-wrap">
+  <div class="compras-tabs" role="tablist" aria-label="Visões da Central de Compras">
+    <button
+      type="button"
+      role="tab"
+      class="compras-tab-btn"
+      [class.ativo]="abaAtiva() === 'kanban'"
+      [attr.aria-selected]="abaAtiva() === 'kanban'"
+      (click)="trocarAba('kanban')"
+    >
+      <mat-icon>view_kanban</mat-icon>
+      <span>Central de Clientes &amp; Kanban</span>
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      class="compras-tab-btn"
+      [class.ativo]="abaAtiva() === 'compras'"
+      [attr.aria-selected]="abaAtiva() === 'compras'"
+      (click)="trocarAba('compras')"
+    >
+      <mat-icon>shopping_bag</mat-icon>
+      <span>Compras &amp; Caixinhas</span>
+      @if (detalhe(); as detTab) {
+        <span class="tab-badge">{{ detTab.resumo.titulo }}</span>
+      }
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      class="compras-tab-btn"
+      [class.ativo]="abaAtiva() === 'analise'"
+      [attr.aria-selected]="abaAtiva() === 'analise'"
+      (click)="trocarAba('analise')"
+    >
+      <mat-icon>insights</mat-icon>
+      <span>Análise &amp; Dashboard</span>
+    </button>
+  </div>
+</div>
+
+<!-- ABA 1: CENTRAL DE CLIENTES & KANBAN -->
+@if (abaAtiva() === 'kanban') {
+  <mat-card appearance="outlined" class="card-pad">
+    <div class="central-toolbar">
+      <mat-form-field appearance="outline" class="central-busca">
+        <mat-label>Buscar cliente, projeto, CNPJ ou código OS</mat-label>
+        <input matInput [ngModel]="buscaCentral()" (ngModelChange)="buscaCentral.set($event)" />
+        <mat-icon matSuffix>search</mat-icon>
       </mat-form-field>
 
-      <div class="status-chips" role="group" aria-label="Filtrar status">
-        <button type="button" class="chip-filtro" [class.ativo]="filtroStatus === ''" (click)="selecionarFiltroStatus('')">Todos</button>
-        <button type="button" class="chip-filtro" [class.ativo]="filtroStatus === 'Aberto'" (click)="selecionarFiltroStatus('Aberto')">Abertos</button>
-        <button type="button" class="chip-filtro" [class.ativo]="filtroStatus === 'EmExecucao'" (click)="selecionarFiltroStatus('EmExecucao')">Execução</button>
-        <button type="button" class="chip-filtro" [class.ativo]="filtroStatus === 'Encerrado'" (click)="selecionarFiltroStatus('Encerrado')">Encerrados</button>
+      <div class="seg-pills" role="group" aria-label="Modo de visualização">
+        <button type="button" class="seg-pill" [class.ativo]="modoCentral() === 'kanban'" (click)="modoCentral.set('kanban')">
+          Kanban (3 colunas)
+        </button>
+        <button type="button" class="seg-pill" [class.ativo]="modoCentral() === 'clientes'" (click)="modoCentral.set('clientes')">
+          Por Cliente ({{ clientesAgrupados().length }})
+        </button>
       </div>
     </div>
+  </mat-card>
 
-    <div class="projetos-itens">
-      @for (p of projetos(); track p.id) {
-        <button
-          type="button"
-          class="proj-item"
-          [class.ativo]="detalhe()?.resumo?.id === p.id"
-          (click)="selecionarProjeto(p.id)"
-        >
-          <div class="proj-linha1">
-            <strong>{{ p.titulo }}</strong>
-            <span class="status-dot" [class]="corStatus(p.status)" [matTooltip]="formatarStatus(p.status)"></span>
+  @if (modoCentral() === 'kanban') {
+    <div class="kanban-board">
+      <!-- COLUNA 1: ABERTOS -->
+      <div class="kanban-col">
+        <div class="kanban-col-header">
+          <div class="kanban-col-titulo">
+            <span class="status-dot ok"></span>
+            <strong>Abertos</strong>
+            <span class="pill pill-neutro num">{{ kanbanAbertos().length }}</span>
           </div>
-          <span class="proj-cli">{{ p.clienteNome }}@if (p.codigoProjeto) { · {{ p.codigoProjeto }} }</span>
-          <div class="proj-linha3">
-            <div class="mini-barra">
-              <div
-                class="mini-barra-fill"
-                [class.estouro]="p.saldoGlobal < 0"
-                [style.width.%]="p.totalOrcado > 0 ? (p.totalRealizado / p.totalOrcado > 1 ? 100 : (p.totalRealizado / p.totalOrcado) * 100) : 0"
-              ></div>
+          <span class="muted num">R$ {{ totalOrcadoColuna(kanbanAbertos()) | number:'1.0-0' }}</span>
+        </div>
+
+        <div class="kanban-lista">
+          @for (p of kanbanAbertos(); track p.id) {
+            <div class="kanban-card" [class.estouro]="p.saldoGlobal < 0" (click)="abrirProjetoEmCompras(p.id)">
+              <div class="kanban-card-topo">
+                <span class="kanban-cli">{{ p.clienteNome }}</span>
+                @if (p.codigoProjeto) {
+                  <span class="badge-cod">{{ p.codigoProjeto }}</span>
+                }
+              </div>
+              <strong class="kanban-titulo">{{ p.titulo }}</strong>
+              <div class="kanban-valores">
+                <span>Orç: <strong class="num">R$ {{ p.totalOrcado | number:'1.0-0' }}</strong></span>
+                <span>Real: <strong class="num">R$ {{ p.totalRealizado | number:'1.0-0' }}</strong></span>
+              </div>
+              <div class="mini-barra">
+                <div
+                  class="mini-barra-fill"
+                  [class.estouro]="p.saldoGlobal < 0"
+                  [style.width.%]="p.totalOrcado > 0 ? (p.totalRealizado / p.totalOrcado > 1 ? 100 : (p.totalRealizado / p.totalOrcado) * 100) : 0"
+                ></div>
+              </div>
+              <div class="kanban-rodape">
+                <span class="pill" [class.pill-erro]="p.saldoGlobal < 0" [class.pill-ok]="p.saldoGlobal >= 0">
+                  {{ p.saldoGlobal < 0 ? 'Estouro R$ ' + (-p.saldoGlobal | number:'1.0-0') : 'Saldo R$ ' + (p.saldoGlobal | number:'1.0-0') }}
+                </span>
+                <button mat-button type="button" class="btn-caixa-lancar" (click)="moverStatusProjeto(p, 'EmExecucao', $event)">
+                  Iniciar →
+                </button>
+              </div>
             </div>
-            <span class="proj-saldo num" [class.estouro]="p.saldoGlobal < 0">
-              Saldo R$ {{ p.saldoGlobal | number:'1.0-0' }}
+          } @empty {
+            <div class="kanban-vazio">Nenhum projeto aberto</div>
+          }
+        </div>
+      </div>
+
+      <!-- COLUNA 2: EM EXECUÇÃO -->
+      <div class="kanban-col">
+        <div class="kanban-col-header">
+          <div class="kanban-col-titulo">
+            <span class="status-dot info"></span>
+            <strong>Em Execução</strong>
+            <span class="pill pill-neutro num">{{ kanbanExecucao().length }}</span>
+          </div>
+          <span class="muted num">R$ {{ totalOrcadoColuna(kanbanExecucao()) | number:'1.0-0' }}</span>
+        </div>
+
+        <div class="kanban-lista">
+          @for (p of kanbanExecucao(); track p.id) {
+            <div class="kanban-card" [class.estouro]="p.saldoGlobal < 0" (click)="abrirProjetoEmCompras(p.id)">
+              <div class="kanban-card-topo">
+                <span class="kanban-cli">{{ p.clienteNome }}</span>
+                @if (p.codigoProjeto) {
+                  <span class="badge-cod">{{ p.codigoProjeto }}</span>
+                }
+              </div>
+              <strong class="kanban-titulo">{{ p.titulo }}</strong>
+              <div class="kanban-valores">
+                <span>Orç: <strong class="num">R$ {{ p.totalOrcado | number:'1.0-0' }}</strong></span>
+                <span>Real: <strong class="num">R$ {{ p.totalRealizado | number:'1.0-0' }}</strong></span>
+              </div>
+              <div class="mini-barra">
+                <div
+                  class="mini-barra-fill"
+                  [class.estouro]="p.saldoGlobal < 0"
+                  [style.width.%]="p.totalOrcado > 0 ? (p.totalRealizado / p.totalOrcado > 1 ? 100 : (p.totalRealizado / p.totalOrcado) * 100) : 0"
+                ></div>
+              </div>
+              <div class="kanban-rodape">
+                <span class="pill" [class.pill-erro]="p.saldoGlobal < 0" [class.pill-ok]="p.saldoGlobal >= 0">
+                  {{ p.saldoGlobal < 0 ? 'Estouro R$ ' + (-p.saldoGlobal | number:'1.0-0') : 'Saldo R$ ' + (p.saldoGlobal | number:'1.0-0') }}
+                </span>
+                <button mat-button type="button" class="btn-caixa-lancar" (click)="moverStatusProjeto(p, 'Encerrado', $event)">
+                  Encerrar ✓
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div class="kanban-vazio">Nenhum projeto em execução</div>
+          }
+        </div>
+      </div>
+
+      <!-- COLUNA 3: ENCERRADOS -->
+      <div class="kanban-col">
+        <div class="kanban-col-header">
+          <div class="kanban-col-titulo">
+            <span class="status-dot idle"></span>
+            <strong>Encerrados</strong>
+            <span class="pill pill-neutro num">{{ kanbanEncerrados().length }}</span>
+          </div>
+          <span class="muted num">R$ {{ totalOrcadoColuna(kanbanEncerrados()) | number:'1.0-0' }}</span>
+        </div>
+
+        <div class="kanban-lista">
+          @for (p of kanbanEncerrados(); track p.id) {
+            <div class="kanban-card" [class.estouro]="p.saldoGlobal < 0" (click)="abrirProjetoEmCompras(p.id)">
+              <div class="kanban-card-topo">
+                <span class="kanban-cli">{{ p.clienteNome }}</span>
+                @if (p.codigoProjeto) {
+                  <span class="badge-cod">{{ p.codigoProjeto }}</span>
+                }
+              </div>
+              <strong class="kanban-titulo">{{ p.titulo }}</strong>
+              <div class="kanban-valores">
+                <span>Orç: <strong class="num">R$ {{ p.totalOrcado | number:'1.0-0' }}</strong></span>
+                <span>Real: <strong class="num">R$ {{ p.totalRealizado | number:'1.0-0' }}</strong></span>
+              </div>
+              <div class="mini-barra">
+                <div
+                  class="mini-barra-fill"
+                  [class.estouro]="p.saldoGlobal < 0"
+                  [style.width.%]="p.totalOrcado > 0 ? (p.totalRealizado / p.totalOrcado > 1 ? 100 : (p.totalRealizado / p.totalOrcado) * 100) : 0"
+                ></div>
+              </div>
+              <div class="kanban-rodape">
+                <span class="pill" [class.pill-erro]="p.saldoGlobal < 0" [class.pill-ok]="p.saldoGlobal >= 0">
+                  {{ p.saldoGlobal < 0 ? 'Perda R$ ' + (-p.saldoGlobal | number:'1.0-0') : 'Economia R$ ' + (p.saldoGlobal | number:'1.0-0') }}
+                </span>
+                <button mat-button type="button" class="btn-caixa-lancar" (click)="moverStatusProjeto(p, 'EmExecucao', $event)">
+                  Reabrir
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div class="kanban-vazio">Nenhum projeto encerrado</div>
+          }
+        </div>
+      </div>
+    </div>
+  } @else {
+    <!-- VISÃO AGRUPADA POR CLIENTE -->
+    <div class="clientes-grid">
+      @for (cli of clientesAgrupados(); track cli.chave) {
+        <mat-card appearance="outlined" class="card-pad cliente-grupo-card">
+          <div class="section-header">
+            <div>
+              <h2>{{ cli.nome }}</h2>
+              <p class="muted">
+                @if (cli.cnpj) { <span class="mono">{{ cli.cnpj }}</span> · }
+                {{ cli.projetos.length }} projeto(s)
+              </p>
+            </div>
+            <span class="pill" [class.pill-erro]="cli.saldoGlobal < 0" [class.pill-ok]="cli.saldoGlobal >= 0">
+              Saldo R$ {{ cli.saldoGlobal | number:'1.2-2' }}
             </span>
           </div>
-        </button>
+
+          <div class="grid-3" style="margin-bottom: 14px;">
+            <div class="cli-kpi"><span>Orçado</span><strong class="num">R$ {{ cli.totalOrcado | number:'1.2-2' }}</strong></div>
+            <div class="cli-kpi"><span>Realizado</span><strong class="num">R$ {{ cli.totalRealizado | number:'1.2-2' }}</strong></div>
+            <div class="cli-kpi"><span>Estouros</span><strong class="num">{{ cli.qtdEstouro }}</strong></div>
+          </div>
+
+          <div class="cli-projetos-lista">
+            @for (pr of cli.projetos; track pr.id) {
+              <button type="button" class="cli-proj-row" (click)="abrirProjetoEmCompras(pr.id)">
+                <span>
+                  <span class="status-dot" [class]="corStatus(pr.status)"></span>
+                  <strong>{{ pr.titulo }}</strong>
+                  @if (pr.codigoProjeto) { <small class="muted mono">({{ pr.codigoProjeto }})</small> }
+                </span>
+                <span class="num">Saldo R$ {{ pr.saldoGlobal | number:'1.2-2' }} →</span>
+              </button>
+            }
+          </div>
+        </mat-card>
       } @empty {
-        <div class="rail-vazio">
-          <p class="muted">Nenhum projeto encontrado.</p>
-        </div>
+        <mat-card appearance="outlined" class="card-pad">
+          <p class="muted">Nenhum cliente encontrado com esse filtro.</p>
+        </mat-card>
       }
     </div>
-  </aside>
+  }
+}
 
-  <!-- CANVAS PRINCIPAL: COMANDO FINANCEIRO -->
-  <section class="painel-projeto">
+<!-- ABA 2: COMPRAS & CAIXINHAS (LARGURA TOTAL + HISTÓRICO DO MESMO CLIENTE) -->
+@if (abaAtiva() === 'compras') {
+  <div class="painel-projeto">
+    <div class="projeto-switcher-bar">
+      <div class="btn-group">
+        <button mat-stroked-button type="button" (click)="trocarAba('kanban')">
+          <mat-icon>arrow_back</mat-icon> Voltar ao Kanban
+        </button>
+        @if (projetos().length > 0) {
+          <mat-form-field appearance="outline" class="switcher-select">
+            <mat-label>Projeto selecionado</mat-label>
+            <mat-select [ngModel]="detalhe()?.resumo?.id ?? ''" (ngModelChange)="selecionarProjeto($event)">
+              @for (p of projetos(); track p.id) {
+                <mat-option [value]="p.id">{{ p.titulo }} · {{ p.clienteNome }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+
+      @if (detalhe()?.resumo?.orcamentoServicoId; as orcId) {
+        <a mat-stroked-button [routerLink]="['/servicos', orcId]">
+          <mat-icon>description</mat-icon> Ver orçamento original
+        </a>
+      }
+    </div>
+
     @if (detalhe(); as det) {
       <!-- HERO FINANCEIRO NAVY -->
       <div class="hero-compras">
@@ -314,7 +545,7 @@
             </div>
 
             <div class="caixinha-rodape">
-              <span class="muted num">Orç: R$ {{ c.orcado | number:'1.0-0' }} · Real: R$ {{ c.realizadoTotal | number:'1.0-0' }}</span>
+              <span class="muted num">Orç: R$ {{ c.orcado | number:'1.0-0' }} · Compras: R$ {{ c.realizadoCompras | number:'1.0-0' }} · App: R$ {{ c.realizadoAppTecnicos | number:'1.0-0' }}</span>
               <button mat-button type="button" class="btn-caixa-lancar" (click)="abrirLancamentoPara(c.categoria)">
                 + Lançar
               </button>
@@ -403,10 +634,383 @@
           </table>
         </div>
       </mat-card>
+
+      <!-- HISTÓRICO DO MESMO CLIENTE (PROJETOS ANTERIORES & ORÇAMENTOS PASSADOS) -->
+      <mat-card appearance="outlined" class="card-pad">
+        <div class="section-header">
+          <div>
+            <h2>Histórico do Mesmo Cliente · {{ det.resumo.clienteNome }}</h2>
+            <p class="muted">Projetos anteriores de compras e orçamentos comerciais passados vinculados a este cliente.</p>
+          </div>
+          @if (carregandoHistorico()) {
+            <span class="pill pill-info">Carregando…</span>
+          }
+        </div>
+
+        @if (historicoCliente(); as hist) {
+          <div class="grid-2">
+            <div>
+              <h3>Outros Projetos de Compras ({{ hist.projetosAnteriores.length }})</h3>
+              @if (hist.projetosAnteriores.length > 0) {
+                <div class="hist-lista">
+                  @for (pa of hist.projetosAnteriores; track pa.id) {
+                    <button type="button" class="cli-proj-row" (click)="selecionarProjeto(pa.id)">
+                      <span>
+                        <span class="status-dot" [class]="corStatus(pa.status)"></span>
+                        <strong>{{ pa.titulo }}</strong>
+                        <small class="muted"> · Orç R$ {{ pa.totalOrcado | number:'1.0-0' }}</small>
+                      </span>
+                      <span class="num" [class.estouro-txt]="pa.saldoGlobal < 0">
+                        Saldo R$ {{ pa.saldoGlobal | number:'1.0-0' }} →
+                      </span>
+                    </button>
+                  }
+                </div>
+              } @else {
+                <p class="muted">Nenhum outro projeto de compras registrado para este cliente.</p>
+              }
+            </div>
+
+            <div>
+              <h3>Orçamentos Comerciais Passados ({{ hist.orcamentosPassados.length }})</h3>
+              @if (hist.orcamentosPassados.length > 0) {
+                <div class="hist-lista">
+                  @for (op of hist.orcamentosPassados; track op.id) {
+                    <a class="cli-proj-row link-limpo" [routerLink]="['/servicos', op.id]">
+                      <span>
+                        <strong>{{ op.anoReferencia }} · {{ op.titulo }}</strong>
+                        <small class="muted"> · Rev. {{ op.revisao }} · Viagem R$ {{ op.totalViagem | number:'1.0-0' }}</small>
+                      </span>
+                      <span class="num">R$ {{ op.totalProposta | number:'1.0-0' }} →</span>
+                    </a>
+                  }
+                </div>
+              } @else {
+                <p class="muted">Nenhum orçamento comercial anterior localizado para este cliente/CNPJ.</p>
+              }
+            </div>
+          </div>
+        }
+      </mat-card>
     } @else {
       <mat-card appearance="outlined" class="card-pad">
-        <p class="muted">Selecione um projeto à esquerda ou crie um novo projeto para controlar as caixinhas de budget.</p>
+        <p class="muted">Selecione um projeto no Kanban ou crie um novo projeto para controlar as caixinhas de budget.</p>
       </mat-card>
     }
-  </section>
-</div>
+  </div>
+}
+
+<!-- ABA 3: ANÁLISE & DASHBOARD -->
+@if (abaAtiva() === 'analise') {
+  <mat-card appearance="outlined" class="card-pad">
+    <div class="g12" style="align-items: center;">
+      <mat-form-field appearance="outline" class="c-3">
+        <mat-label>Status dos projetos</mat-label>
+        <mat-select [(ngModel)]="dashStatus" (ngModelChange)="carregarDashboard()">
+          <mat-option value="">Todos</mat-option>
+          <mat-option value="Aberto">Abertos</mat-option>
+          <mat-option value="EmExecucao">Em Execução</mat-option>
+          <mat-option value="Encerrado">Encerrados</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="c-3">
+        <mat-label>Período</mat-label>
+        <mat-select [(ngModel)]="dashMeses" (ngModelChange)="carregarDashboard()">
+          <mat-option [value]="null">Todo período</mat-option>
+          <mat-option [value]="3">Últimos 3 meses</mat-option>
+          <mat-option [value]="6">Últimos 6 meses</mat-option>
+          <mat-option [value]="12">Últimos 12 meses</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="c-4">
+        <mat-label>Filtrar cliente, projeto ou OS</mat-label>
+        <input matInput [(ngModel)]="dashCliente" (keyup.enter)="carregarDashboard()" />
+      </mat-form-field>
+
+      <div class="c-2">
+        <button mat-flat-button color="primary" type="button" class="btn-primario w-full" (click)="carregarDashboard()">
+          <mat-icon>refresh</mat-icon> Atualizar
+        </button>
+      </div>
+    </div>
+  </mat-card>
+
+  @if (dashboard(); as d) {
+    <!-- HERO EXECUTIVO DE BI -->
+    <div class="hero-compras">
+      <div class="hero-topo">
+        <div class="hero-id">
+          <div class="hero-badges">
+            <span class="hero-pill">{{ d.totalProjetos }} projeto(s)</span>
+            <span class="hero-cod">{{ d.quantidadeLancamentosCompras + d.quantidadeLancamentosApp }} lançamento(s)</span>
+            <span class="hero-pill" [class.ok]="d.appDespesasConectado">
+              {{ d.appDespesasConectado ? 'App Campo Conectado' : 'App Campo Offline' }}
+            </span>
+          </div>
+          <h2>Consolidado Financeiro &amp; Viagens</h2>
+        </div>
+      </div>
+
+      <div class="bi-hero-kpis">
+        <div class="hero-kpi">
+          <span>Montante Orçado</span>
+          <strong class="num">R$ {{ d.montanteOrcado | number:'1.2-2' }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span>Total Realizado ({{ d.percentualConsumidoGeral | number:'1.1-1' }}%)</span>
+          <strong class="num">R$ {{ d.montanteRealizado | number:'1.2-2' }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span>Economias em Projetos</span>
+          <strong class="num kpi-verde">R$ {{ d.totalEconomias | number:'1.2-2' }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span>Perdas / Estouros ({{ d.projetosComEstouro }})</span>
+          <strong class="num negativo-hero">R$ {{ d.totalPerdasEstouros | number:'1.2-2' }}</strong>
+        </div>
+        <div class="hero-kpi destaque">
+          <span>Gastos App de Campo</span>
+          <strong class="num">R$ {{ d.realizadoAppTecnicos | number:'1.2-2' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- LINHA 1 DE GRÁFICOS: CATEGORIAS + DONUT ORIGEM -->
+    <div class="grid-2" style="margin-top: 22px;">
+      <mat-card appearance="outlined" class="card-pad">
+        <div class="section-header">
+          <div>
+            <h2>Despesas por Categoria (Orçado × Realizado)</h2>
+            <p class="muted">Comparativo por caixinha separando Compras e App de Campo.</p>
+          </div>
+        </div>
+
+        <div class="cat-bi-lista">
+          @for (cat of d.porCategoria; track cat.categoria) {
+            <div class="cat-bi-row">
+              <div class="cat-bi-topo">
+                <span class="cat-chip"><mat-icon>{{ iconeCategoria(cat.categoria) }}</mat-icon><strong>{{ cat.rotulo }}</strong></span>
+                <span class="num muted">
+                  Real <strong style="color: var(--navy-700);">R$ {{ cat.realizadoTotal | number:'1.0-0' }}</strong> / Orç R$ {{ cat.orcado | number:'1.0-0' }}
+                </span>
+              </div>
+              <div class="cat-bi-tracks">
+                <div class="cat-track-orc" [style.width.%]="(cat.orcado / maxCategoriaBi()) * 100" title="Orçado"></div>
+                <div class="cat-track-real">
+                  <div class="seg-compras" [style.width.%]="(cat.realizadoCompras / maxCategoriaBi()) * 100"></div>
+                  <div class="seg-app" [style.width.%]="(cat.realizadoAppTecnicos / maxCategoriaBi()) * 100"></div>
+                </div>
+              </div>
+              <div class="cat-bi-sub muted num">
+                <span>Compras: R$ {{ cat.realizadoCompras | number:'1.0-0' }} · App: R$ {{ cat.realizadoAppTecnicos | number:'1.0-0' }}</span>
+                <span [class.estouro-txt]="cat.saldo < 0">
+                  {{ cat.saldo < 0 ? 'Estouro R$ ' + (-cat.saldo | number:'1.0-0') : 'Saldo R$ ' + (cat.saldo | number:'1.0-0') }}
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="card-pad">
+        <div class="section-header">
+          <div>
+            <h2>Origem dos Gastos</h2>
+            <p class="muted">Compras corporativas × despesas lançadas pelo pessoal de campo no App.</p>
+          </div>
+        </div>
+
+        <div class="donut-layout">
+          <svg class="donut-svg" viewBox="0 0 140 140" aria-label="Gráfico de rosca Compras vs App de Campo">
+            <circle cx="70" cy="70" r="52" fill="none" stroke="#e9edf2" stroke-width="18"></circle>
+            @if (donutOrigem().total > 0) {
+              <circle
+                cx="70"
+                cy="70"
+                r="52"
+                fill="none"
+                stroke="#002449"
+                stroke-width="18"
+                [attr.stroke-dasharray]="donutOrigem().dashCompras"
+                transform="rotate(-90 70 70)"
+              ></circle>
+              <circle
+                cx="70"
+                cy="70"
+                r="52"
+                fill="none"
+                stroke="#17d3ff"
+                stroke-width="18"
+                [attr.stroke-dasharray]="donutOrigem().dashApp"
+                [attr.stroke-dashoffset]="donutOrigem().offsetApp"
+                transform="rotate(-90 70 70)"
+              ></circle>
+            }
+            <text x="70" y="66" text-anchor="middle" class="donut-total-lbl">TOTAL</text>
+            <text x="70" y="82" text-anchor="middle" class="donut-total-val">R$ {{ donutOrigem().total | number:'1.0-0' }}</text>
+          </svg>
+
+          <div class="donut-legenda">
+            <div class="leg-item">
+              <span class="leg-cor navy"></span>
+              <div>
+                <strong>Compras Diretas ({{ donutOrigem().comprasPct | number:'1.1-1' }}%)</strong>
+                <div class="muted num">R$ {{ d.realizadoCompras | number:'1.2-2' }} · {{ d.quantidadeLancamentosCompras }} lanç.</div>
+              </div>
+            </div>
+            <div class="leg-item">
+              <span class="leg-cor cyan"></span>
+              <div>
+                <strong>Pessoal de Campo · App ({{ donutOrigem().appPct | number:'1.1-1' }}%)</strong>
+                <div class="muted num">R$ {{ d.realizadoAppTecnicos | number:'1.2-2' }} · {{ d.quantidadeLancamentosApp }} lanç.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </mat-card>
+    </div>
+
+    <!-- LINHA 2 DE GRÁFICOS: EVOLUÇÃO MENSAL + PESSOAL DE CAMPO -->
+    <div class="grid-2">
+      <mat-card appearance="outlined" class="card-pad">
+        <div class="section-header">
+          <div>
+            <h2>Evolução Mensal de Gastos</h2>
+            <p class="muted">Últimos meses consolidados (Navy = Compras · Ciano = App de Campo).</p>
+          </div>
+        </div>
+
+        @if (barrasMensaisSvg().length > 0) {
+          <div class="svg-chart-wrap">
+            <svg viewBox="0 0 540 190" class="barras-svg" role="img" aria-label="Evolução mensal de gastos">
+              <line x1="10" y1="164" x2="530" y2="164" stroke="#d6dce5" stroke-width="1"></line>
+              @for (b of barrasMensaisSvg(); track b.rotuloMes) {
+                <g>
+                  <title>{{ b.rotuloMes }}: Total R$ {{ b.total | number:'1.2-2' }} (Compras R$ {{ b.compras | number:'1.2-2' }} · App R$ {{ b.appTecnicos | number:'1.2-2' }})</title>
+                  @if (b.hCompras > 0) {
+                    <rect [attr.x]="b.x" [attr.y]="b.yCompras" [attr.width]="b.barW" [attr.height]="b.hCompras" rx="4" fill="#002449"></rect>
+                  }
+                  @if (b.hApp > 0) {
+                    <rect [attr.x]="b.x" [attr.y]="b.yApp" [attr.width]="b.barW" [attr.height]="b.hApp" rx="4" fill="#17d3ff"></rect>
+                  }
+                  <text [attr.x]="b.x + b.barW / 2" y="180" text-anchor="middle" class="svg-axis-lbl">{{ b.rotuloMes }}</text>
+                </g>
+              }
+            </svg>
+          </div>
+        } @else {
+          <p class="muted">Ainda não há lançamentos neste período para montar a curva mensal.</p>
+        }
+      </mat-card>
+
+      <mat-card appearance="outlined" class="card-pad">
+        <div class="section-header">
+          <div>
+            <h2>Pessoal de Campo (App AFIX Despesas)</h2>
+            <p class="muted">Ranking de despesas por técnico sincronizadas do aplicativo mobile.</p>
+          </div>
+        </div>
+
+        @if (d.porTecnicoApp.length > 0) {
+          <div class="tecnicos-lista">
+            @for (tec of d.porTecnicoApp; track tec.tecnico) {
+              <div class="tecnico-row">
+                <div class="tecnico-topo">
+                  <strong>{{ tec.tecnico }}</strong>
+                  <span class="num"><strong>R$ {{ tec.total | number:'1.2-2' }}</strong> · {{ tec.quantidadeLancamentos }} lanç.</span>
+                </div>
+                <div class="mini-barra">
+                  <div class="mini-barra-fill" style="background: #0eaed4;" [style.width.%]="(tec.total / maxTecnicoApp()) * 100"></div>
+                </div>
+                <small class="muted">Principal categoria: {{ tec.categoriaPrincipal }}</small>
+              </div>
+            }
+          </div>
+
+          @if (d.lancamentosCampoRecentes.length > 0) {
+            <h3 style="margin-top: 16px;">Últimos lançamentos de campo</h3>
+            <div class="campo-recentes">
+              @for (lc of d.lancamentosCampoRecentes.slice(0, 5); track lc.id) {
+                <div class="campo-rec-item">
+                  <div>
+                    <strong>{{ lc.descricao }}</strong>
+                    <div class="muted">{{ lc.tecnico || 'Técnico' }} · {{ lc.projetoTitulo }} · {{ lc.dataDespesa | date:'dd/MM' }}</div>
+                  </div>
+                  <strong class="num">R$ {{ lc.valor | number:'1.2-2' }}</strong>
+                </div>
+              }
+            </div>
+          }
+        } @else {
+          <div class="kanban-vazio" style="padding: 24px;">
+            Nenhuma despesa do App de Campo sincronizada ainda. Abra um projeto em <strong>Compras &amp; Caixinhas</strong>, informe o Cód. Projeto (OS) e clique em <strong>Sincronizar App</strong>.
+          </div>
+        }
+      </mat-card>
+    </div>
+
+    <!-- LINHA 3: ECONOMIAS E PERDAS POR PROJETO -->
+    <mat-card appearance="outlined" class="card-pad">
+      <div class="section-header">
+        <div>
+          <h2>Economias &amp; Perdas por Projeto</h2>
+          <p class="muted">Desempenho individual comparando orçamento congelado vs gasto total.</p>
+        </div>
+      </div>
+
+      <div class="tabela-rolagem">
+        <table class="dados">
+          <thead>
+            <tr>
+              <th>Projeto / Cliente</th>
+              <th>Status</th>
+              <th class="num">Orçado</th>
+              <th class="num">Compras</th>
+              <th class="num">App Campo</th>
+              <th class="num">Saldo (Econ./Perda)</th>
+              <th>Desvio Visual</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (pj of d.desempenhoProjetos; track pj.id) {
+              <tr>
+                <td>
+                  <strong>{{ pj.titulo }}</strong>
+                  <div class="muted">{{ pj.clienteNome }}@if (pj.codigoProjeto) { · {{ pj.codigoProjeto }} }</div>
+                </td>
+                <td><span class="pill pill-neutro">{{ formatarStatus(pj.status) }}</span></td>
+                <td class="num">R$ {{ pj.totalOrcado | number:'1.2-2' }}</td>
+                <td class="num">R$ {{ pj.realizadoCompras | number:'1.2-2' }}</td>
+                <td class="num">R$ {{ pj.realizadoAppTecnicos | number:'1.2-2' }}</td>
+                <td class="num">
+                  <strong [class.estouro-txt]="pj.saldo < 0" [class.econ-txt]="pj.saldo >= 0">
+                    {{ pj.saldo >= 0 ? '+' : '' }}R$ {{ pj.saldo | number:'1.2-2' }}
+                  </strong>
+                </td>
+                <td style="min-width: 120px;">
+                  <div class="diverging-track">
+                    <div
+                      class="diverging-fill"
+                      [class.neg]="pj.saldo < 0"
+                      [style.width.%]="(pj.saldo < 0 ? -pj.saldo : pj.saldo) / maxDesvioProjeto() * 100"
+                    ></div>
+                  </div>
+                </td>
+                <td class="direita">
+                  <button mat-button type="button" class="btn-caixa-lancar" (click)="abrirProjetoEmCompras(pj.id)">
+                    Abrir →
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="muted">Nenhum projeto encontrado para os filtros selecionados.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </mat-card>
+  }
+}

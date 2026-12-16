@@ -96,4 +96,18 @@ public class ComprasController(
         var (ok, mensagem) = await integracaoApp.TestarConexaoAsync(ct);
         return Ok(new { ok, mensagem });
     }
+
+    [Authorize(Roles = "Admin,Compras")]
+    [HttpGet("dashboard")]
+    public Task<DashboardComprasDto> ObterDashboard(
+        [FromQuery] StatusProjetoCompra? status,
+        [FromQuery] string? cliente,
+        [FromQuery] int? meses,
+        CancellationToken ct) =>
+        compras.ObterDashboardAsync(status, cliente, meses, ct);
+
+    [Authorize(Roles = "Admin,Compras")]
+    [HttpGet("projetos/{id:guid}/historico-cliente")]
+    public async Task<ActionResult<HistoricoClienteComprasDto>> ObterHistoricoCliente(Guid id, CancellationToken ct) =>
+        await compras.ObterHistoricoClienteAsync(id, ct) is { } ok ? Ok(ok) : NotFound();
 }

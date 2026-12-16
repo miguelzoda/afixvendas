@@ -382,4 +382,277 @@ public class ComprasService(
             CalculadoraCompras.CalcularCaixinhas(p, p.Lancamentos),
             lancs);
     }
+
+    public async Task<DashboardComprasDto> ObterDashboardAsync(
+        StatusProjetoCompra? status,
+        string? cliente,
+        int? meses,
+        CancellationToken ct)
+    {
+        var query = db.ProjetosCompras.AsNoTracking()
+            .Include(p => p.Lancamentos)
+            .AsQueryable();
+
+        if (status.HasValue)
+            query = query.Where(p => p.Status == status.Value);
+
+        if (!string.IsNullOrWhiteSpace(cliente))
+        {
+            var termo = cliente.Trim().ToLowerInvariant();
+            query = query.Where(p =>
+                p.ClienteNome.ToLower().Contains(termo) ||
+                (p.ClienteCnpj != null && p.ClienteCnpj.ToLower().Contains(termo)) ||
+                p.Titulo.ToLower().Contains(termo) ||
+                (p.CodigoProjeto != null && p.CodigoProjeto.ToLower().Contains(termo)));
+        }
+
+        DateTime? cutoff = meses is > 0 ? DateTime.UtcNow.AddMonths(-meses.Value) : null;
+        var projetos = await query.ToListAsync(ct);
+
+        if (cutoff.HasValue)
+        {
+            projetos = projetos
+                .Where(p => p.AtualizadoEm >= cutoff.Value || p.Lancamentos.Any(l => l.DataDespesa >= cutoff.Value))
+                .ToList();
+        }
+
+        decimal montanteOrcado = 0m;
+        decimal realComprasGeral = 0m;
+        decimal realAppGeral = 0m;
+        decimal totalEconomias = 0m;
+        decimal totalPerdas = 0m;
+        int projetosEstouro = 0;
+        int qtdCompras = 0;
+        int qtdApp = 0;
+
+        var desempenho = new List<DesempenhoProjetoCompraDto>(projetos.Count);
+        var todosLancs = new List<(ProjetoCompra Projeto, LancamentoCompra Lanc)>();
+
+        foreach (var p in projetos)
+        {
+            var lancsPeriodo = cutoff.HasValue
+                ? p.Lancamentos.Where(l => l.DataDespesa >= cutoff.Value).ToList()
+                : p.Lancamentos;
+
+            decimal orcado = Math.Round(
+                p.BudgetAereo + p.BudgetHospedagem + p.BudgetVeiculoCombustivel +
+                p.BudgetAlimentacao + p.BudgetPlacasInsumos + p.BudgetOutros,
+                2,
+                MidpointRounding.AwayFromZero);
+
+            decimal rCompras = Math.Round(
+                lancsPeriodo.Where(l => l.Origem == OrigemLancamentoCompra.Compras).Sum(l => l.Valor),
+                2,
+                MidpointRounding.AwayFromZero);
+            decimal rApp = Math.Round(
+                lancsPeriodo.Where(l => l.Origem == OrigemLancamentoCompra.AppTecnicos).Sum(l => l.Valor),
+                2,
+                MidpointRounding.AwayFromZero);
+            decimal rTotal = rCompras + rApp;
+            decimal saldo = Math.Round(orcado - rTotal, 2, MidpointRounding.AwayFromZero);
+            decimal pct = orcado > 0m
+                ? Math.Round((rTotal / orcado) * 100m, 1, MidpointRounding.AwayFromZero)
+                : (rTotal > 0m ? 100m : 0m);
+
+            montanteOrcado += orcado;
+            realComprasGeral += rCompras;
+            realAppGeral += rApp;
+
+            if (saldo < 0m)
+            {
+                projetosEstouro++;
+                totalPerdas += Math.Abs(saldo);
+            }
+            else if (saldo > 0m && (p.Status == StatusProjetoCompra.Encerrado || rTotal > 0m))
+            {
+                totalEconomias += saldo;
+            }
+
+            qtdCompras += lancsPeriodo.Count(l => l.Origem == OrigemLancamentoCompra.Compras);
+            qtdApp += lancsPeriodo.Count(l => l.Origem == OrigemLancamentoCompra.AppTecnicos);
+
+            desempenho.Add(new DesempenhoProjetoCompraDto(
+                p.Id,
+                p.Titulo,
+                p.ClienteNome,
+                p.ClienteCnpj,
+                p.CodigoProjeto,
+                p.Status,
+                orcado,
+                rCompras,
+                rApp,
+                rTotal,
+                saldo,
+                pct,
+                lancsPeriodo.Count,
+                p.AtualizadoEm));
+
+            foreach (var l in lancsPeriodo)
+                todosLancs.Add((p, l));
+        }
+
+        decimal montanteRealizado = Math.Round(realComprasGeral + realAppGeral, 2, MidpointRounding.AwayFromZero);
+        decimal saldoLiquidoGeral = Math.Round(montanteOrcado - montanteRealizado, 2, MidpointRounding.AwayFromZero);
+        decimal pctGeral = montanteOrcado > 0m
+            ? Math.Round((montanteRealizado / montanteOrcado) * 100m, 1, MidpointRounding.AwayFromZero)
+            : (montanteRealizado > 0m ? 100m : 0m);
+
+        var porCategoria = CalculadoraCompras.OrdemCaixinhas.Select(item =>
+        {
+            decimal orcadoCat = Math.Round(
+                projetos.Sum(p => CalculadoraCompras.BudgetDaCategoria(p, item.Categoria)),
+                2,
+                MidpointRounding.AwayFromZero);
+            var itensCat = todosLancs.Where(x => x.Lanc.Categoria == item.Categoria).Select(x => x.Lanc).ToList();
+            decimal rc = Math.Round(itensCat.Where(l => l.Origem == OrigemLancamentoCompra.Compras).Sum(l => l.Valor), 2, MidpointRounding.AwayFromZero);
+            decimal ra = Math.Round(itensCat.Where(l => l.Origem == OrigemLancamentoCompra.AppTecnicos).Sum(l => l.Valor), 2, MidpointRounding.AwayFromZero);
+            decimal rt = rc + ra;
+            decimal saldoCat = Math.Round(orcadoCat - rt, 2, MidpointRounding.AwayFromZero);
+            decimal pctCat = orcadoCat > 0m
+                ? Math.Round((rt / orcadoCat) * 100m, 1, MidpointRounding.AwayFromZero)
+                : (rt > 0m ? 100m : 0m);
+            return new ResumoCategoriaDashboardDto(item.Categoria, item.Rotulo, orcadoCat, rc, ra, rt, saldoCat, pctCat);
+        }).ToList();
+
+        var evolucaoMensal = todosLancs
+            .GroupBy(x => new { x.Lanc.DataDespesa.Year, x.Lanc.DataDespesa.Month })
+            .OrderBy(g => g.Key.Year)
+            .ThenBy(g => g.Key.Month)
+            .TakeLast(12)
+            .Select(g =>
+            {
+                decimal rc = Math.Round(g.Where(x => x.Lanc.Origem == OrigemLancamentoCompra.Compras).Sum(x => x.Lanc.Valor), 2, MidpointRounding.AwayFromZero);
+                decimal ra = Math.Round(g.Where(x => x.Lanc.Origem == OrigemLancamentoCompra.AppTecnicos).Sum(x => x.Lanc.Valor), 2, MidpointRounding.AwayFromZero);
+                return new EvolucaoMensalCompraDto(
+                    $"{g.Key.Year:D4}-{g.Key.Month:D2}",
+                    $"{g.Key.Month:D2}/{g.Key.Year % 100:D2}",
+                    rc,
+                    ra,
+                    rc + ra,
+                    g.Count());
+            })
+            .ToList();
+
+        var porTecnicoApp = todosLancs
+            .Where(x => x.Lanc.Origem == OrigemLancamentoCompra.AppTecnicos)
+            .GroupBy(x => string.IsNullOrWhiteSpace(x.Lanc.Fornecedor) ? "Técnico Campo" : x.Lanc.Fornecedor.Trim())
+            .Select(g =>
+            {
+                var catPrincipal = g
+                    .GroupBy(x => x.Lanc.Categoria)
+                    .OrderByDescending(cg => cg.Sum(x => x.Lanc.Valor))
+                    .Select(cg => CalculadoraCompras.Rotulo(cg.Key))
+                    .FirstOrDefault() ?? "Outros";
+                return new DespesaPorTecnicoAppDto(
+                    g.Key,
+                    Math.Round(g.Sum(x => x.Lanc.Valor), 2, MidpointRounding.AwayFromZero),
+                    g.Count(),
+                    catPrincipal);
+            })
+            .OrderByDescending(t => t.Total)
+            .ToList();
+
+        var lancamentosCampoRecentes = todosLancs
+            .Where(x => x.Lanc.Origem == OrigemLancamentoCompra.AppTecnicos)
+            .OrderByDescending(x => x.Lanc.DataDespesa)
+            .ThenByDescending(x => x.Lanc.CriadoEm)
+            .Take(15)
+            .Select(x => new LancamentoCampoRecenteDto(
+                x.Lanc.Id,
+                x.Projeto.Id,
+                x.Projeto.Titulo,
+                x.Projeto.ClienteNome,
+                x.Lanc.DataDespesa,
+                CalculadoraCompras.Rotulo(x.Lanc.Categoria),
+                x.Lanc.Descricao,
+                x.Lanc.Fornecedor,
+                x.Lanc.NumeroNfOuRecibo,
+                x.Lanc.Valor))
+            .ToList();
+
+        return new DashboardComprasDto(
+            projetos.Count,
+            projetos.Count(p => p.Status == StatusProjetoCompra.Aberto),
+            projetos.Count(p => p.Status == StatusProjetoCompra.EmExecucao),
+            projetos.Count(p => p.Status == StatusProjetoCompra.Encerrado),
+            projetosEstouro,
+            Math.Round(montanteOrcado, 2, MidpointRounding.AwayFromZero),
+            montanteRealizado,
+            Math.Round(realComprasGeral, 2, MidpointRounding.AwayFromZero),
+            Math.Round(realAppGeral, 2, MidpointRounding.AwayFromZero),
+            saldoLiquidoGeral,
+            Math.Round(totalEconomias, 2, MidpointRounding.AwayFromZero),
+            Math.Round(totalPerdas, 2, MidpointRounding.AwayFromZero),
+            pctGeral,
+            qtdCompras,
+            qtdApp,
+            integracaoApp.Configurada,
+            porCategoria,
+            evolucaoMensal,
+            desempenho.OrderByDescending(d => d.Saldo).ToList(),
+            porTecnicoApp,
+            lancamentosCampoRecentes);
+    }
+
+    public async Task<HistoricoClienteComprasDto?> ObterHistoricoClienteAsync(Guid projetoId, CancellationToken ct)
+    {
+        var atual = await db.ProjetosCompras.AsNoTracking().FirstOrDefaultAsync(p => p.Id == projetoId, ct);
+        if (atual is null) return null;
+
+        string cnpjDigitos = SomenteDigitos(atual.ClienteCnpj);
+        string nomeNorm = (atual.ClienteNome ?? "").Trim().ToLowerInvariant();
+
+        var todosProjetos = await db.ProjetosCompras.AsNoTracking()
+            .Include(p => p.Lancamentos)
+            .Where(p => p.Id != projetoId)
+            .OrderByDescending(p => p.AtualizadoEm)
+            .ToListAsync(ct);
+
+        var projetosAnteriores = todosProjetos
+            .Where(p => MesmoCliente(p.ClienteCnpj, p.ClienteNome, cnpjDigitos, nomeNorm))
+            .Select(p => MapResumo(p, p.Lancamentos))
+            .ToList();
+
+        var todosOrcamentos = await db.OrcamentosServicos.AsNoTracking()
+            .OrderByDescending(o => o.AnoReferencia)
+            .ThenByDescending(o => o.AtualizadoEm)
+            .Take(250)
+            .ToListAsync(ct);
+
+        var orcamentosPassados = todosOrcamentos
+            .Where(o =>
+                (atual.OrcamentoServicoId.HasValue && o.Id == atual.OrcamentoServicoId.Value) ||
+                MesmoCliente(o.ClienteCnpj, o.ClienteNome, cnpjDigitos, nomeNorm))
+            .Take(25)
+            .Select(o => new OrcamentoPassadoClienteDto(
+                o.Id,
+                o.Revisao,
+                o.AnoReferencia,
+                o.Titulo,
+                o.ClienteNome,
+                o.ClienteCnpj,
+                o.Status.ToString(),
+                o.TotalProposta,
+                o.TotalViagem,
+                o.UnidadesViagem,
+                o.AtualizadoEm))
+            .ToList();
+
+        return new HistoricoClienteComprasDto(
+            atual.ClienteNome,
+            atual.ClienteCnpj,
+            projetosAnteriores,
+            orcamentosPassados);
+    }
+
+    private static string SomenteDigitos(string? valor) =>
+        string.IsNullOrWhiteSpace(valor) ? "" : new string(valor.Where(char.IsDigit).ToArray());
+
+    private static bool MesmoCliente(string? cnpj, string? nome, string cnpjAlvo, string nomeAlvo)
+    {
+        if (cnpjAlvo.Length == 14 && SomenteDigitos(cnpj) == cnpjAlvo)
+            return true;
+        return !string.IsNullOrWhiteSpace(nomeAlvo) &&
+               string.Equals((nome ?? "").Trim().ToLowerInvariant(), nomeAlvo, StringComparison.Ordinal);
+    }
 }
