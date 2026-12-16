@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,6 +12,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { AuthService } from '../../core/auth.service';
 import { mensagemErro } from '../../core/api.service';
 import { CategoriaCompra } from '../../core/compras.models';
 import { LogisticaService } from '../../core/logistica.service';
@@ -67,7 +69,9 @@ export interface LinhaGanttTecnico {
 export class LogisticaPage implements OnInit {
   private readonly svc = inject(LogisticaService);
   private readonly viagemSvc = inject(ViagemV2Service);
+  private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
+  readonly auth = inject(AuthService);
 
   readonly abaAtiva = signal<'bi' | 'cronograma' | 'equipe' | 'compras'>('bi');
   readonly modoGantt = signal<'tecnicos' | 'projetos'>('projetos');
@@ -88,7 +92,9 @@ export class LogisticaPage implements OnInit {
   filtroStatusBi: StatusAlocacaoLogistica | '' = '';
   buscaEquipe = signal('');
   filtroSituacaoEquipe = signal<'Todos' | 'Em Campo' | 'Disponível'>('Todos');
-  filtroStatusReq: StatusRequisicaoLogistica | '' = '';
+  readonly filtroStatusReq = signal<StatusRequisicaoLogistica | ''>('');
+  readonly filtroStatusAloc = signal<StatusAlocacaoLogistica | ''>('');
+  readonly offsetSemanasGantt = signal(0);
 
   // Drawers de criação/edição
   readonly exibirFormTecnico = signal(false);
@@ -143,17 +149,24 @@ export class LogisticaPage implements OnInit {
   });
 
   readonly requisicoesFiltradas = computed(() => {
-    const st = this.filtroStatusReq;
+    const st = this.filtroStatusReq();
     return this.requisicoes().filter(r => !st || r.status === st);
+  });
+
+  readonly alocacoesFiltradas = computed(() => {
+    const st = this.filtroStatusAloc();
+    return this.alocacoes().filter(a => !st || a.status === st);
   });
 
   readonly janelaGantt = computed(() => {
     const hoje = new Date();
     const base = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-    const inicio = new Date(base.getFullYear(), base.getMonth(), base.getDate() - 7);
-    const totalDias = 42; // 6 semanas: -7d até +35d
+    const deslocDias = this.offsetSemanasGantt() * 7;
+    const inicio = new Date(base.getFullYear(), base.getMonth(), base.getDate() - 7 + deslocDias);
+    const totalDias = 42; // 6 semanas: -7d até +35d a partir da janela selecionada
     const fim = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + totalDias - 1);
-    const hojePct = (7 / totalDias) * 100;
+    const hojePct = (((base.getTime() - inicio.getTime()) / 86_400_000) / totalDias) * 100;
+    const mostrarLinhaHoje = hojePct >= 0 && hojePct <= 100;
 
     const semanas: Array<{ rotulo: string; leftPct: number; widthPct: number }> = [];
     for (let s = 0; s < 6; s++) {
@@ -167,7 +180,7 @@ export class LogisticaPage implements OnInit {
       });
     }
 
-    return { inicio, fim, totalDias, hojePct, semanas };
+    return { inicio, fim, totalDias, hojePct, mostrarLinhaHoje, semanas };
   });
 
   readonly barrasGanttProjetos = computed<BarraGanttLogistica[]>(() => {
@@ -253,6 +266,7 @@ export class LogisticaPage implements OnInit {
     this.exibirFormTecnico.set(true);
     this.exibirFormAlocacao.set(false);
     this.exibirImportarVenda.set(false);
+    this.rolarTopo();
   }
 
   editarTecnico(t: TecnicoCapacidadeDto): void {
@@ -270,6 +284,7 @@ export class LogisticaPage implements OnInit {
     this.exibirFormTecnico.set(true);
     this.exibirFormAlocacao.set(false);
     this.exibirImportarVenda.set(false);
+    this.rolarTopo();
   }
 
   async salvarTecnico(): Promise<void> {
@@ -313,6 +328,7 @@ export class LogisticaPage implements OnInit {
     this.exibirFormAlocacao.set(true);
     this.exibirFormTecnico.set(false);
     this.exibirImportarVenda.set(false);
+    this.rolarTopo();
   }
 
   async abrirImportarVenda(): Promise<void> {
@@ -321,6 +337,7 @@ export class LogisticaPage implements OnInit {
     const abrindo = !this.exibirImportarVenda();
     this.exibirImportarVenda.set(abrindo);
     if (!abrindo) return;
+    this.rolarTopo();
 
     if (!this.importInicio) {
       const hoje = new Date();
@@ -383,6 +400,7 @@ export class LogisticaPage implements OnInit {
     this.exibirFormAlocacao.set(true);
     this.exibirFormTecnico.set(false);
     this.exibirImportarVenda.set(false);
+    this.rolarTopo();
   }
 
   async pesquisarCidade(): Promise<void> {
@@ -415,6 +433,19 @@ export class LogisticaPage implements OnInit {
 
   async salvarAlocacao(): Promise<void> {
     this.erro.set(null);
+    const digitado = this.termoCidade.trim();
+    const atual = `${this.formAlocacao.cidade}/${this.formAlocacao.uf}`.toLowerCase();
+    if (digitado && digitado.toLowerCase() !== atual) {
+      const mCidadeUf = /^(.+?)\s*[/,-]\s*([A-Za-z]{2})$/.exec(digitado);
+      if (mCidadeUf) {
+        this.formAlocacao.cidade = mCidadeUf[1].trim();
+        this.formAlocacao.uf = mCidadeUf[2].toUpperCase();
+      } else if (this.buscaCidade().length > 0) {
+        const primeiro = this.buscaCidade()[0];
+        this.formAlocacao.cidade = primeiro.nome;
+        this.formAlocacao.uf = primeiro.uf;
+      }
+    }
     this.salvando.set(true);
     try {
       const id = this.editandoAlocacaoId();
@@ -511,18 +542,48 @@ export class LogisticaPage implements OnInit {
     }
   }
 
+  deslocarJanelaGantt(semanas: number): void {
+    this.offsetSemanasGantt.update(v => v + semanas);
+  }
+
+  resetarJanelaGantt(): void {
+    this.offsetSemanasGantt.set(0);
+  }
+
+  resolverConflito(alocacaoId: string): void {
+    this.abaAtiva.set('cronograma');
+    this.modoGantt.set('tecnicos');
+    const aloc = this.alocacoes().find(a => a.id === alocacaoId);
+    if (aloc) {
+      this.abrirRealoqueRapido(aloc);
+    }
+  }
+
   async enviarRequisicaoParaCompras(r: RequisicaoCompraLogisticaDto): Promise<void> {
     this.erro.set(null);
     this.salvando.set(true);
     try {
       await this.svc.enviarParaCompras(r.id);
       this.feedback.set(`Solicitação "${r.descricao}" enviada para a Central de Compras.`);
-      this.snack.open('Enviada para Compras.', 'OK', { duration: 3000 });
+      if (this.auth.ehCompras()) {
+        const ref = this.snack.open('Enviada para Compras.', 'Abrir Compras', { duration: 4000 });
+        ref.onAction().subscribe(() => {
+          void this.router.navigate(['/compras']);
+        });
+      } else {
+        this.snack.open('Enviada para Compras.', 'OK', { duration: 3000 });
+      }
       await this.recarregarTudo();
     } catch (e: unknown) {
       this.erro.set(mensagemErro(e));
     } finally {
       this.salvando.set(false);
+    }
+  }
+
+  private rolarTopo(): void {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 

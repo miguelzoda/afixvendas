@@ -889,7 +889,7 @@ export class ServicosPage implements OnInit {
     this.enviandoCompras.set(true);
     try {
       let orcId = this.resumoSalvo()?.id ?? null;
-      if (!orcId) {
+      if (!orcId || this.sujo() || this.viagemSuja) {
         const salvo = await this.salvar();
         orcId = salvo?.id ?? null;
       }
@@ -917,10 +917,14 @@ export class ServicosPage implements OnInit {
       if (this.resumoSalvo()) {
         this.resumoSalvo.update(r => (r ? { ...r, status: 'EnviadoCompras' } : r));
       }
-      const ref = this.snack.open(`Enviado para Compras (${criado.resumo.titulo}).`, 'Abrir Compras', { duration: 5000 });
-      ref.onAction().subscribe(() => {
-        void this.router.navigate(['/compras']);
-      });
+      if (this.auth.ehCompras()) {
+        const ref = this.snack.open(`Enviado para Compras (${criado.resumo.titulo}).`, 'Abrir Compras', { duration: 5000 });
+        ref.onAction().subscribe(() => {
+          void this.router.navigate(['/compras']);
+        });
+      } else {
+        this.snack.open(`Enviado para Compras (${criado.resumo.titulo}).`, 'OK', { duration: 5000 });
+      }
     } catch (e: unknown) {
       const msg = this.extrairErro(e, 'Erro ao enviar projeto para Compras.');
       this.erro.set(msg);
@@ -936,14 +940,15 @@ export class ServicosPage implements OnInit {
     this.enviandoLogistica.set(true);
     try {
       let orcId = this.resumoSalvo()?.id ?? null;
-      if (!orcId) {
+      if (!orcId || this.sujo() || this.viagemSuja) {
         const salvo = await this.salvar();
         orcId = salvo?.id ?? null;
       }
       if (!orcId) return;
       const res = await this.logisticaSvc.importarVenda({
         orcamentoServicoId: orcId,
-        modoSequencial: true,
+        dataInicioPrevista: this.dataInicioViagem || null,
+        modoSequencial: this.modoCronograma === 'Sequencial',
       });
       this.feedback.set(res.mensagem);
       const ref = this.snack.open(res.mensagem, 'Abrir Logística', { duration: 5000 });

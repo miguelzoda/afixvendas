@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -74,6 +74,7 @@ export interface BarraMensalSvg {
 export class ComprasPage implements OnInit {
   private readonly svc = inject(ComprasService);
   private readonly logisticaSvc = inject(LogisticaService);
+  private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   readonly auth = inject(AuthService);
 
@@ -302,6 +303,12 @@ export class ComprasPage implements OnInit {
     this.projetoAberto.set(false);
     this.exibirLancamento.set(false);
     this.exibirConfigProjeto.set(false);
+    this.requisicaoEmAtendimentoId.set(null);
+  }
+
+  fecharLancamento(): void {
+    this.exibirLancamento.set(false);
+    this.requisicaoEmAtendimentoId.set(null);
   }
 
   async carregarRequisicoesLogistica(): Promise<void> {
@@ -329,8 +336,13 @@ export class ComprasPage implements OnInit {
     };
     this.lancamentoCategoria.set(r.categoria);
     this.lancamentoValor.set(r.valorEstimado);
+    this.abaAtiva.set('projetos');
+    this.projetoAberto.set(true);
+    await this.selecionarProjeto(r.projetoCompraId);
     this.exibirLancamento.set(true);
-    this.abrirProjetoEmCompras(r.projetoCompraId);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   async enviarProjetoParaLogistica(projetoId: string): Promise<void> {
@@ -342,7 +354,10 @@ export class ComprasPage implements OnInit {
         modoSequencial: true,
       });
       this.feedback.set(res.mensagem);
-      this.snack.open(res.mensagem, 'OK', { duration: 3500 });
+      const ref = this.snack.open(res.mensagem, 'Abrir Logística', { duration: 4500 });
+      ref.onAction().subscribe(() => {
+        void this.router.navigate(['/logistica']);
+      });
     } catch (e: unknown) {
       this.erro.set(mensagemErro(e));
     } finally {
@@ -475,15 +490,15 @@ export class ComprasPage implements OnInit {
     this.feedback.set(null);
     this.salvando.set(true);
     try {
+      const idsAntes = new Set((this.detalhe()?.lancamentos ?? []).map(l => l.id));
       const att = await this.svc.lancarDespesa(id, this.lancamento);
       this.detalhe.set(att);
       const reqLogId = this.requisicaoEmAtendimentoId();
       if (reqLogId) {
         this.requisicaoEmAtendimentoId.set(null);
-        const ultimoLancId = att.lancamentos[0]?.id ?? null;
-        void this.logisticaSvc.atualizarStatusRequisicao(reqLogId, 'Comprada', ultimoLancId).then(() => {
-          void this.carregarRequisicoesLogistica();
-        });
+        const novoLancId = att.lancamentos.find(l => !idsAntes.has(l.id))?.id ?? att.lancamentos[0]?.id ?? null;
+        await this.logisticaSvc.atualizarStatusRequisicao(reqLogId, 'Comprada', novoLancId);
+        await this.carregarRequisicoesLogistica();
       }
       this.lancamento = this.criarLancamentoPadrao(this.lancamento.categoria);
       this.lancamentoCategoria.set(this.lancamento.categoria);

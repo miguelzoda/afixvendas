@@ -477,6 +477,28 @@
   color: var(--text-secondary, #4c5770);
 }
 
+.gantt-controles {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.alerta-conflito {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.alerta-conflito-txt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 300px;
+}
+
 @media (max-width: 1100px) {
   .bi-kpis-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bi-split-lists { grid-template-columns: 1fr; }

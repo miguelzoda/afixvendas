@@ -113,6 +113,12 @@ public class AppDbContextSqlServerTests
         Assert.Contains("CREATE TABLE [OAuthClientes]", ddl);
         Assert.Contains("CREATE TABLE [OAuthCodigos]", ddl);
         Assert.Contains("CREATE TABLE [OAuthRefreshTokens]", ddl);
+        Assert.Contains("CREATE TABLE [TecnicosLogistica]", ddl);
+        Assert.Contains("CREATE TABLE [AlocacoesLogistica]", ddl);
+        Assert.Contains("CREATE TABLE [AlocacoesLogisticaMembros]", ddl);
+        Assert.Contains("CREATE TABLE [RequisicoesCompraLogistica]", ddl);
+        Assert.Contains("[OrcamentoOrigemId]", ddl);
+        Assert.Contains("IX_AlocacoesLogistica_OrcamentoOrigemId", ddl);
         Assert.Contains("decimal(18,4)", ddl);
         Assert.DoesNotContain("AUTOINCREMENT", ddl, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("PRAGMA", ddl, StringComparison.OrdinalIgnoreCase);

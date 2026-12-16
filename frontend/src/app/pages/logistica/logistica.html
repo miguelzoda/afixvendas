@@ -170,6 +170,7 @@
           <mat-label>Cidade / UF (IBGE)</mat-label>
           <input matInput [(ngModel)]="termoCidade" (ngModelChange)="pesquisarCidade()" placeholder="Digite 2+ letras para buscar..." />
         </mat-form-field>
+        <small class="muted">Selecionado: <strong>{{ formAlocacao.cidade }}/{{ formAlocacao.uf }}</strong></small>
         @if (buscaCidade().length > 0) {
           <div class="lista-ibge">
             @for (m of buscaCidade(); track m.ibge) {
@@ -298,14 +299,19 @@
     </div>
 
     @if (d.conflitos.length > 0) {
-      <div class="alerta erro" style="margin-bottom: 18px;">
-        <mat-icon>warning</mat-icon>
-        <span>
-          <strong>{{ d.conflitos.length }} conflito(s) de agenda detectado(s):</strong>
-          @for (cf of d.conflitos; track $index) {
-            {{ cf.tecnicoNome }} em "{{ cf.projetoA }}" e "{{ cf.projetoB }}" ({{ cf.inicioConflito | date:'dd/MM' }}–{{ cf.fimConflito | date:'dd/MM' }})@if (!$last) { · }
-          }
-        </span>
+      <div class="alerta erro alerta-conflito" style="margin-bottom: 18px;">
+        <div class="alerta-conflito-txt">
+          <mat-icon>warning</mat-icon>
+          <span>
+            <strong>{{ d.conflitos.length }} conflito(s) de agenda detectado(s):</strong>
+            @for (cf of d.conflitos; track $index) {
+              {{ cf.tecnicoNome }} em "{{ cf.projetoA }}" e "{{ cf.projetoB }}" ({{ cf.inicioConflito | date:'dd/MM' }}–{{ cf.fimConflito | date:'dd/MM' }})@if (!$last) { · }
+            }
+          </span>
+        </div>
+        <button mat-stroked-button type="button" (click)="resolverConflito(d.conflitos[0].alocacaoAId)">
+          Resolver no Cronograma →
+        </button>
       </div>
     }
 
@@ -384,12 +390,19 @@
   <mat-card appearance="outlined" class="card-pad">
     <div class="section-header">
       <div>
-        <h2>Cronograma Operacional (6 Semanas · Hoje + Futuro)</h2>
+        <h2>Cronograma Operacional (6 Semanas)</h2>
         <p class="muted">Clique em qualquer barra ou em "Realocar" para ajustar datas, status ou trocar técnicos.</p>
       </div>
-      <div class="seg-pills">
-        <button type="button" class="seg-pill" [class.ativo]="modoGantt() === 'projetos'" (click)="modoGantt.set('projetos')">Por Projeto</button>
-        <button type="button" class="seg-pill" [class.ativo]="modoGantt() === 'tecnicos'" (click)="modoGantt.set('tecnicos')">Por Técnico</button>
+      <div class="gantt-controles">
+        <div class="btn-group">
+          <button mat-stroked-button type="button" (click)="deslocarJanelaGantt(-2)">← -2 sem</button>
+          <button mat-stroked-button type="button" (click)="resetarJanelaGantt()" [disabled]="offsetSemanasGantt() === 0">Hoje</button>
+          <button mat-stroked-button type="button" (click)="deslocarJanelaGantt(2)">+2 sem →</button>
+        </div>
+        <div class="seg-pills">
+          <button type="button" class="seg-pill" [class.ativo]="modoGantt() === 'projetos'" (click)="modoGantt.set('projetos')">Por Projeto</button>
+          <button type="button" class="seg-pill" [class.ativo]="modoGantt() === 'tecnicos'" (click)="modoGantt.set('tecnicos')">Por Técnico</button>
+        </div>
       </div>
     </div>
 
@@ -455,7 +468,9 @@
               <small>{{ b.alocacao.cidade }}/{{ b.alocacao.uf }} · {{ b.alocacao.membros.length }} téc.</small>
             </div>
             <div class="gantt-log-track">
-              <div class="gantt-hoje-line" [style.left.%]="janelaGantt().hojePct" title="Hoje"></div>
+              @if (janelaGantt().mostrarLinhaHoje) {
+                <div class="gantt-hoje-line" [style.left.%]="janelaGantt().hojePct" title="Hoje"></div>
+              }
               <button
                 type="button"
                 class="gantt-log-bar"
@@ -484,7 +499,9 @@
               <small>{{ lin.tecnico.cargo }} · {{ lin.tecnico.situacaoHoje }}</small>
             </div>
             <div class="gantt-log-track">
-              <div class="gantt-hoje-line" [style.left.%]="janelaGantt().hojePct" title="Hoje"></div>
+              @if (janelaGantt().mostrarLinhaHoje) {
+                <div class="gantt-hoje-line" [style.left.%]="janelaGantt().hojePct" title="Hoje"></div>
+              }
               @for (b of lin.barras; track b.alocacao.id) {
                 <button
                   type="button"
@@ -504,6 +521,71 @@
           <div class="kanban-vazio">Nenhum técnico ativo cadastrado.</div>
         }
       }
+    </div>
+  </mat-card>
+
+  <mat-card appearance="outlined" class="card-pad">
+    <div class="section-header">
+      <div>
+        <h2>Todas as Alocações ({{ alocacoesFiltradas().length }})</h2>
+        <p class="muted">Visão completa de todas as alocações cadastradas, inclusive fora da janela de 6 semanas.</p>
+      </div>
+      <div class="seg-pills">
+        <button type="button" class="seg-pill" [class.ativo]="filtroStatusAloc() === ''" (click)="filtroStatusAloc.set('')">Todas</button>
+        <button type="button" class="seg-pill" [class.ativo]="filtroStatusAloc() === 'EmCampo'" (click)="filtroStatusAloc.set('EmCampo')">Em Campo</button>
+        <button type="button" class="seg-pill" [class.ativo]="filtroStatusAloc() === 'Planejado'" (click)="filtroStatusAloc.set('Planejado')">Planejado</button>
+        <button type="button" class="seg-pill" [class.ativo]="filtroStatusAloc() === 'Concluido'" (click)="filtroStatusAloc.set('Concluido')">Concluído</button>
+      </div>
+    </div>
+
+    <div class="tabela-rolagem">
+      <table class="dados">
+        <thead>
+          <tr>
+            <th>Projeto / Cliente</th>
+            <th>Local</th>
+            <th>Período</th>
+            <th>Equipe</th>
+            <th>Status</th>
+            <th class="direita">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of alocacoesFiltradas(); track a.id) {
+            <tr>
+              <td>
+                <strong>{{ a.tituloProjeto }}</strong>
+                <div class="muted">{{ a.clienteNome }} · {{ a.atividade }}</div>
+              </td>
+              <td>{{ a.cidade }}/{{ a.uf }}</td>
+              <td class="num">{{ a.dataInicio | date:'dd/MM' }} – {{ a.dataFim | date:'dd/MM/yy' }}</td>
+              <td>
+                @if (a.membros.length > 0) {
+                  <span>{{ a.membros.length }} téc.</span>
+                  <div class="muted">@for (m of a.membros; track m.tecnicoId) { {{ m.nome }}@if (!$last) { , } }</div>
+                } @else {
+                  <span class="muted">Sem equipe</span>
+                }
+              </td>
+              <td>
+                <span class="pill" [class.pill-ok]="a.status === 'EmCampo'" [class.pill-info]="a.status === 'Planejado'" [class.pill-neutro]="a.status === 'Concluido' || a.status === 'Cancelado'">
+                  {{ rotuloStatusAlocacao(a.status) }}
+                </span>
+              </td>
+              <td class="direita">
+                <div class="btn-group" style="justify-content: flex-end;">
+                  <button mat-button type="button" class="btn-mini" (click)="abrirRealoqueRapido(a)">Realocar</button>
+                  <button mat-button type="button" class="btn-mini" (click)="abrirNovaRequisicao(a.id)">Solicitar Compra</button>
+                  <button mat-icon-button type="button" (click)="editarAlocacao(a)" aria-label="Editar"><mat-icon>edit</mat-icon></button>
+                  <button mat-icon-button color="warn" type="button" (click)="excluirAlocacao(a)" aria-label="Excluir"><mat-icon>delete</mat-icon></button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="muted">Nenhuma alocação registrada para este filtro.</td></tr>
+          }
+        </tbody>
+      </table>
     </div>
   </mat-card>
 }
@@ -576,13 +658,25 @@
         <h2>Solicitações de Compra para Operações</h2>
         <p class="muted">Peça passagens, hotéis, locação de carro ou insumos para o time de Compras executar e registrar.</p>
       </div>
-      <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="abrirNovaRequisicao()">
-        <mat-icon>add</mat-icon> Nova Solicitação
-      </button>
+      <div class="gantt-controles">
+        <div class="seg-pills">
+          <button type="button" class="seg-pill" [class.ativo]="filtroStatusReq() === ''" (click)="filtroStatusReq.set('')">Todas</button>
+          <button type="button" class="seg-pill" [class.ativo]="filtroStatusReq() === 'Pendente'" (click)="filtroStatusReq.set('Pendente')">Pendentes</button>
+          <button type="button" class="seg-pill" [class.ativo]="filtroStatusReq() === 'EnviadaCompras'" (click)="filtroStatusReq.set('EnviadaCompras')">Enviadas</button>
+          <button type="button" class="seg-pill" [class.ativo]="filtroStatusReq() === 'Comprada'" (click)="filtroStatusReq.set('Comprada')">Compradas</button>
+        </div>
+        <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="abrirNovaRequisicao()">
+          <mat-icon>add</mat-icon> Nova Solicitação
+        </button>
+      </div>
     </div>
 
     @if (exibirFormRequisicao()) {
       <div class="realoque-drawer" style="margin-bottom: 18px;">
+        <div class="section-header" style="margin-bottom: 10px;">
+          <strong>Nova Solicitação para Compras</strong>
+          <button mat-icon-button type="button" (click)="exibirFormRequisicao.set(false)" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+        </div>
         <div class="g12">
           <mat-form-field appearance="outline" class="c-4">
             <mat-label>Alocação / Projeto</mat-label>
@@ -609,7 +703,8 @@
           <mat-form-field appearance="outline" class="c-6"><mat-label>Descrição do pedido</mat-label><input matInput [(ngModel)]="formRequisicao.descricao" placeholder="Ex.: 2 diárias Hotel Ibis Campinas" /></mat-form-field>
           <mat-form-field appearance="outline" class="c-3"><mat-label>Necessário até</mat-label><input matInput type="date" [(ngModel)]="formRequisicao.dataNecessidade" /></mat-form-field>
           <div class="c-3 btn-group" style="align-items: center;">
-            <button mat-flat-button color="primary" type="button" class="btn-primario w-full" (click)="criarRequisicao()" [disabled]="salvando() || !formRequisicao.alocacaoLogisticaId">
+            <button mat-stroked-button type="button" (click)="exibirFormRequisicao.set(false)">Cancelar</button>
+            <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="criarRequisicao()" [disabled]="salvando() || !formRequisicao.alocacaoLogisticaId">
               <mat-icon>check</mat-icon> Salvar pedido
             </button>
           </div>

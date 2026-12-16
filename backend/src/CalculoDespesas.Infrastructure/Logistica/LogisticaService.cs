@@ -362,6 +362,8 @@ public class LogisticaService(
     {
         var req = await db.RequisicoesCompraLogistica.FirstOrDefaultAsync(r => r.Id == id, ct);
         if (req is null) return null;
+        if (req.Status is StatusRequisicaoLogistica.Comprada or StatusRequisicaoLogistica.Cancelada)
+            throw new ValidacaoLogisticaException(["Esta solicitação já foi concluída ou cancelada."]);
 
         var aloc = await db.AlocacoesLogistica.FirstOrDefaultAsync(a => a.Id == req.AlocacaoLogisticaId, ct)
             ?? throw new ValidacaoLogisticaException(["Alocação vinculada não encontrada."]);
@@ -418,6 +420,8 @@ public class LogisticaService(
     {
         var req = await db.RequisicoesCompraLogistica.FirstOrDefaultAsync(r => r.Id == id, ct);
         if (req is null) return null;
+        if (req.Status is StatusRequisicaoLogistica.Comprada or StatusRequisicaoLogistica.Cancelada)
+            throw new ValidacaoLogisticaException(["Esta solicitação já foi concluída ou cancelada."]);
 
         req.Status = status;
         if (lancamentoCompraId.HasValue) req.LancamentoCompraId = lancamentoCompraId.Value;
@@ -910,7 +914,7 @@ public class LogisticaService(
             }
             else
             {
-                int diasCampo = Math.Max(1, calcResp?.ResumoCampoParaViagem.DiasUteisCampo ?? 5);
+                int diasCampo = Math.Max(1, calcResp?.ResumoCampoParaViagem?.DiasUteisCampo ?? 5);
                 var fim = AvancarDiasUteis(inicioBase, diasCampo);
                 var mun = BaseIbgeOffline.Buscar("São Paulo", "SP");
                 var aloc = new AlocacaoLogistica

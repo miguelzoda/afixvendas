@@ -482,6 +482,18 @@ CREATE TABLE [LancamentosCompras] (
 GO
 
 
+CREATE INDEX [IX_AlocacoesLogistica_OrcamentoOrigemId] ON [AlocacoesLogistica] ([OrcamentoOrigemId]);
+GO
+
+
+CREATE INDEX [IX_AlocacoesLogistica_ProjetoCompraId] ON [AlocacoesLogistica] ([ProjetoCompraId]);
+GO
+
+
+CREATE INDEX [IX_AlocacoesLogistica_Status] ON [AlocacoesLogistica] ([Status]);
+GO
+
+
 CREATE UNIQUE INDEX [IX_AlocacoesLogisticaMembros_AlocacaoLogisticaId_TecnicoLogisticaId] ON [AlocacoesLogisticaMembros] ([AlocacaoLogisticaId], [TecnicoLogisticaId]);
 GO
 

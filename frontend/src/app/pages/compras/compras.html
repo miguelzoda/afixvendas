@@ -360,7 +360,7 @@
           <button mat-stroked-button type="button" (click)="enviarProjetoParaLogistica(detBar.id)" [disabled]="salvando()">
             <mat-icon>hub</mat-icon> Enviar p/ Logística
           </button>
-          @if (detBar.orcamentoServicoId; as orcId) {
+          @if (auth.ehComercial() && detBar.orcamentoServicoId; as orcId) {
             <a mat-stroked-button [routerLink]="['/servicos', orcId]">
               <mat-icon>description</mat-icon> Ver orçamento original
             </a>
@@ -462,10 +462,17 @@
               <h2>Novo Lançamento de Despesa</h2>
               <p class="muted">Registre o gasto direto na caixinha correspondente.</p>
             </div>
-            <button mat-icon-button type="button" (click)="exibirLancamento.set(false)" aria-label="Fechar lançamento">
+            <button mat-icon-button type="button" (click)="fecharLancamento()" aria-label="Fechar lançamento">
               <mat-icon>close</mat-icon>
             </button>
           </div>
+
+          @if (requisicaoEmAtendimentoId()) {
+            <div class="alerta info" style="margin-bottom: 12px;">
+              <mat-icon>info</mat-icon>
+              <span>Atendendo solicitação da Logística — ao confirmar, o pedido será marcado como Comprado automaticamente.</span>
+            </div>
+          }
 
           <div class="g12">
             <mat-form-field appearance="outline" class="c-4">
@@ -520,7 +527,7 @@
           }
 
           <div class="btn-group" style="margin-top: 12px; justify-content: flex-end;">
-            <button mat-stroked-button type="button" (click)="exibirLancamento.set(false)">Cancelar</button>
+            <button mat-stroked-button type="button" (click)="fecharLancamento()">Cancelar</button>
             <button
               mat-flat-button
               color="primary"
@@ -699,13 +706,23 @@
               @if (hist.orcamentosPassados.length > 0) {
                 <div class="hist-lista">
                   @for (op of hist.orcamentosPassados; track op.id) {
-                    <a class="cli-proj-row link-limpo" [routerLink]="['/servicos', op.id]">
-                      <span>
-                        <strong>{{ op.anoReferencia }} · {{ op.titulo }}</strong>
-                        <small class="muted"> · Rev. {{ op.revisao }} · Viagem R$ {{ op.totalViagem | number:'1.0-0' }}</small>
-                      </span>
-                      <span class="num">R$ {{ op.totalProposta | number:'1.0-0' }} →</span>
-                    </a>
+                    @if (auth.ehComercial()) {
+                      <a class="cli-proj-row link-limpo" [routerLink]="['/servicos', op.id]">
+                        <span>
+                          <strong>{{ op.anoReferencia }} · {{ op.titulo }}</strong>
+                          <small class="muted"> · Rev. {{ op.revisao }} · Viagem R$ {{ op.totalViagem | number:'1.0-0' }}</small>
+                        </span>
+                        <span class="num">R$ {{ op.totalProposta | number:'1.0-0' }} →</span>
+                      </a>
+                    } @else {
+                      <div class="cli-proj-row">
+                        <span>
+                          <strong>{{ op.anoReferencia }} · {{ op.titulo }}</strong>
+                          <small class="muted"> · Rev. {{ op.revisao }} · Viagem R$ {{ op.totalViagem | number:'1.0-0' }}</small>
+                        </span>
+                        <span class="num">R$ {{ op.totalProposta | number:'1.0-0' }}</span>
+                      </div>
+                    }
                   }
                 </div>
               } @else {
@@ -968,7 +985,7 @@
           }
         } @else {
           <div class="kanban-vazio" style="padding: 24px;">
-            Nenhuma despesa do App de Campo sincronizada ainda. Abra um projeto em <strong>Compras &amp; Caixinhas</strong>, informe o Cód. Projeto (OS) e clique em <strong>Sincronizar App</strong>.
+            Nenhuma despesa do App de Campo sincronizada ainda. Abra um projeto em <strong>Projetos &amp; Clientes</strong>, informe o Cód. Projeto (OS) e clique em <strong>Sincronizar App</strong>.
           </div>
         }
       </mat-card>

@@ -18,7 +18,7 @@ public record MunicipioBuscaDto(
     decimal KmAeroporto);
 
 [ApiController]
-[Authorize(Roles = "Admin,Comercial")]
+[Authorize(Roles = "Admin,Comercial,Compras")]
 [Route("api/v1/localidades")]
 public class LocalidadesController(LocalidadeService servico) : ControllerBase
 {

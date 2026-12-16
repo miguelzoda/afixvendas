@@ -366,6 +366,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(a => a.Status).HasConversion<string>().HasMaxLength(30);
             e.Property(a => a.Observacoes).HasMaxLength(500);
             e.Property(a => a.CriadoPor).HasMaxLength(180);
+            e.HasIndex(a => a.OrcamentoOrigemId);
+            e.HasIndex(a => a.ProjetoCompraId);
+            e.HasIndex(a => a.Status);
             e.HasMany(a => a.Membros).WithOne().HasForeignKey(m => m.AlocacaoLogisticaId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -662,6 +665,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         }
         if (colunasAlocLog.Count > 0 && !colunasAlocLog.Contains(nameof(AlocacaoLogistica.OrcamentoOrigemId)))
             await Database.ExecuteSqlRawAsync("ALTER TABLE AlocacoesLogistica ADD COLUMN OrcamentoOrigemId TEXT NULL;");
+
+        await Database.ExecuteSqlRawAsync(
+            "CREATE INDEX IF NOT EXISTS IX_AlocacoesLogistica_OrcamentoOrigemId ON AlocacoesLogistica (OrcamentoOrigemId);" +
+            "CREATE INDEX IF NOT EXISTS IX_AlocacoesLogistica_ProjetoCompraId ON AlocacoesLogistica (ProjetoCompraId);" +
+            "CREATE INDEX IF NOT EXISTS IX_AlocacoesLogistica_Status ON AlocacoesLogistica (Status);");
     }
 
     private static readonly HashSet<string> CodigosPlacasLegado = new(StringComparer.OrdinalIgnoreCase)

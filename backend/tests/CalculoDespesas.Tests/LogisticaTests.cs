@@ -202,6 +202,69 @@ public class LogisticaTests : IDisposable
         Assert.True(item.JaImportadaLogistica);
     }
 
+    [Fact]
+    public async Task Fluxo_completo_venda_logistica_requisicao_compras_e_dashboards_sincronizam()
+    {
+        using var db = CriarDb();
+        var aud = new AuditoriaService(db);
+        var comp = new ComprasService(db, new FakeIntegracaoApp(), aud);
+        var svc = new LogisticaService(db, comp, aud);
+
+        var orc = new OrcamentoServico
+        {
+            Titulo = "Projeto E2E Ponta a Ponta",
+            ClienteNome = "Cliente E2E Ltda",
+            Status = StatusOrcamentoServico.Aprovado,
+            TotalProposta = 32000m,
+            TotalViagem = 1200m,
+            UnidadesViagem = 1,
+            CriadoPor = "comercial@afix.com",
+            RequestJson = "{}",
+            ResponseJson = "{}",
+        };
+        db.OrcamentosServicos.Add(orc);
+        await db.SaveChangesAsync();
+
+        var pc = await comp.CriarProjetoAsync(new CriarProjetoCompraRequest(
+            orc.Titulo, "Cliente E2E Ltda", null, "OS-E2E", orc.Id, null,
+            0m, 800m, 200m, 200m, 0m, 0m), "compras@afix.com", "Compras", CancellationToken.None);
+
+        var imp = await svc.ImportarVendaAsync(
+            new ImportarVendaLogisticaRequest(orc.Id, null, DateTime.UtcNow.Date.AddDays(2), true),
+            "op@afix.com", "Admin", CancellationToken.None);
+        var aloc = Assert.Single(imp.Alocacoes);
+        Assert.Equal(pc.Resumo.Id, aloc.ProjetoCompraId);
+
+        var req = await svc.CriarRequisicaoAsync(new CriarRequisicaoLogisticaRequest(
+            aloc.Id, CategoriaCompra.Hospedagem, "Hotel 3 diárias", 3, 650m, DateTime.UtcNow.Date.AddDays(1), null),
+            "op@afix.com", CancellationToken.None);
+
+        var enviada = await svc.EnviarRequisicaoParaComprasAsync(req.Id, "op@afix.com", "Admin", CancellationToken.None);
+        Assert.NotNull(enviada);
+        Assert.Equal(StatusRequisicaoLogistica.EnviadaCompras, enviada!.Status);
+        Assert.Equal(pc.Resumo.Id, enviada.ProjetoCompraId);
+
+        var detalheCompras = await comp.LancarDespesaAsync(pc.Resumo.Id, new CriarLancamentoCompraRequest(
+            CategoriaCompra.Hospedagem, DateTime.UtcNow.Date, "Hotel 3 diárias", "Hotel Central", 650m, "NF-101", null, null),
+            "compras@afix.com", CancellationToken.None);
+        Assert.NotNull(detalheCompras);
+        var lancId = detalheCompras!.Lancamentos[0].Id;
+
+        var comprada = await svc.AtualizarStatusRequisicaoAsync(req.Id, StatusRequisicaoLogistica.Comprada, lancId, CancellationToken.None);
+        Assert.Equal(StatusRequisicaoLogistica.Comprada, comprada!.Status);
+        Assert.Equal(lancId, comprada.LancamentoCompraId);
+
+        var dashCompras = await comp.ObterDashboardAsync(null, null, null, CancellationToken.None);
+        Assert.Equal(650m, dashCompras.MontanteRealizado);
+
+        var dashLog = await svc.ObterDashboardAsync(30, null, null, CancellationToken.None);
+        Assert.Equal(0m, dashLog.ValorPendenteCompras);
+        Assert.Equal(0, dashLog.RequisicoesPendentesCompras);
+
+        await Assert.ThrowsAsync<ValidacaoLogisticaException>(() =>
+            svc.EnviarRequisicaoParaComprasAsync(req.Id, "op@afix.com", "Admin", CancellationToken.None));
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_tempDir, recursive: true); } catch { }

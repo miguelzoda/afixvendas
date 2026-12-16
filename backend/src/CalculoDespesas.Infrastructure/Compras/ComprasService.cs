@@ -639,7 +639,7 @@ public class ComprasService(
             .ToList();
 
         return new HistoricoClienteComprasDto(
-            atual.ClienteNome,
+            atual.ClienteNome ?? "",
             atual.ClienteCnpj,
             projetosAnteriores,
             orcamentosPassados);
