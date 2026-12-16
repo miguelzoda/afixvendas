@@ -270,8 +270,8 @@ public class OAuthMcpController(
                   <input type="hidden" name="code_challenge" value="{{E(codeChallenge)}}" />
                   <input type="hidden" name="state" value="{{E(state)}}" />
                   <input type="hidden" name="scope" value="{{E(scope)}}" />
-                  <label for="email">E-mail corporativo</label>
-                  <input id="email" name="email" type="email" required autocomplete="username" />
+                  <label for="email">Usuário ou e-mail</label>
+                  <input id="email" name="email" type="text" required autocomplete="username" />
                   <label for="senha">Senha</label>
                   <input id="senha" name="senha" type="password" required autocomplete="current-password" />
                   <button type="submit">Autorizar acesso MCP</button>

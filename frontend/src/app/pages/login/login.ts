@@ -31,8 +31,8 @@ import { AuthService } from '../../core/auth.service';
 
         <form (ngSubmit)="entrar()" class="login-form">
           <mat-form-field appearance="outline">
-            <mat-label>E-mail</mat-label>
-            <input matInput type="email" name="email" [(ngModel)]="email" required autocomplete="username" />
+            <mat-label>Usuário ou e-mail</mat-label>
+            <input matInput type="text" name="email" [(ngModel)]="email" required autocomplete="username" />
           </mat-form-field>
 
           <mat-form-field appearance="outline">

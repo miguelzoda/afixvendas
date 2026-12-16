@@ -53,7 +53,8 @@ public class AuthController(AuthService auth, AuditoriaService auditoria, AppDbC
         var nome = (req.Nome ?? "").Trim();
         var email = (req.Email ?? "").Trim().ToLowerInvariant();
         if (nome.Length < 2) return BadRequest(new { erro = "Informe o nome completo." });
-        if (!email.Contains('@') || email.Length < 5) return BadRequest(new { erro = "E-mail inválido." });
+        if (email.Length < 3 || email.Any(char.IsWhiteSpace))
+            return BadRequest(new { erro = "Informe um login ou e-mail válido (mínimo 3 caracteres, sem espaços)." });
         if (string.IsNullOrWhiteSpace(req.Senha) || req.Senha.Length < 8)
             return BadRequest(new { erro = "A senha deve ter pelo menos 8 caracteres." });
 

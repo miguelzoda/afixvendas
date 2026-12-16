@@ -37,8 +37,8 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
           <input matInput name="nome" [(ngModel)]="novoNome" required />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>E-mail</mat-label>
-          <input matInput type="email" name="email" [(ngModel)]="novoEmail" required />
+          <mat-label>Usuário ou e-mail</mat-label>
+          <input matInput type="text" name="email" [(ngModel)]="novoEmail" required />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Senha (mín. 8)</mat-label>
@@ -65,7 +65,7 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
           <thead>
             <tr>
               <th>Nome</th>
-              <th>E-mail</th>
+              <th>Usuário / E-mail</th>
               <th>Perfil</th>
               <th>Ativo</th>
               <th>Último acesso</th>
