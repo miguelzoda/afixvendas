@@ -18,25 +18,42 @@ public static class CatalogoGemini
     public static readonly IReadOnlyList<ModeloGeminiInfo> Todos =
     [
         new(
-            "gemini-2.5-flash",
-            "Gemini 2.5 Flash",
+            "gemini-3.5-flash-lite",
+            "Gemini 3.5 Flash-Lite",
             "Padrão econômico e rápido para extração de escopo e cotações com busca web.",
             0.30m,
             2.50m,
-            0.035m),
+            0.014m),
         new(
-            "gemini-2.5-pro",
-            "Gemini 2.5 Pro",
-            "Maior precisão para textos longos, editais ou planilhas complexas.",
-            1.25m,
-            10.00m,
+            "gemini-3.8-flash",
+            "Gemini 3.8 Flash",
+            "Maior precisão para textos longos, editais, planilhas complexas e busca web.",
+            0.75m,
+            3.75m,
+            0.014m),
+        new(
+            "gemini-2.5-flash-lite",
+            "Gemini 2.5 Flash-Lite",
+            "Alternativa leve de compatibilidade para extrações rápidas.",
+            0.10m,
+            0.40m,
             0.035m),
     ];
 
-    public static ModeloGeminiInfo? Buscar(string? id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : Todos.FirstOrDefault(m => string.Equals(m.Id, id.Trim(), StringComparison.OrdinalIgnoreCase));
+    public static ModeloGeminiInfo? Buscar(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        var norm = id.Trim();
+        var exato = Todos.FirstOrDefault(m => string.Equals(m.Id, norm, StringComparison.OrdinalIgnoreCase));
+        if (exato is not null) return exato;
+
+        if (string.Equals(norm, "gemini-2.5-flash", StringComparison.OrdinalIgnoreCase))
+            return Todos[0]; // gemini-3.5-flash-lite
+        if (string.Equals(norm, "gemini-2.5-pro", StringComparison.OrdinalIgnoreCase))
+            return Todos[1]; // gemini-3.8-flash
+
+        return null;
+    }
 
     public static decimal CalcularCustoUsd(string? modeloId, long tokensEntrada, long tokensSaida, int buscasWeb)
     {

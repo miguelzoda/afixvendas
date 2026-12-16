@@ -63,18 +63,26 @@ public class GeminiIaService(
                     "Responda apenas: OK",
                     UsarGoogleSearch: false,
                     ExigirJson: false,
-                    MaxOutputTokens: 32,
+                    MaxOutputTokens: 256,
                     Temperature: 0.0),
                 ct);
 
+            var modeloUsado = string.IsNullOrWhiteSpace(resp.ModeloEfetivo) ? modelo : resp.ModeloEfetivo;
+            uso.Modelo = modeloUsado;
             uso.TokensEntrada = resp.TokensEntrada;
             uso.TokensSaida = resp.TokensSaida;
             uso.BuscasWeb = 0;
-            uso.CustoUsd = CatalogoGemini.CalcularCustoUsd(modelo, resp.TokensEntrada, resp.TokensSaida, 0);
+            uso.CustoUsd = CatalogoGemini.CalcularCustoUsd(modeloUsado, resp.TokensEntrada, resp.TokensSaida, 0);
             uso.Sucesso = true;
 
-            var nome = CatalogoGemini.Buscar(modelo)?.Nome ?? modelo;
-            return new ResultadoTesteGeminiDto(true, $"Conexão OK — {nome} respondeu.", sw.ElapsedMilliseconds, uso.CustoUsd, modelo);
+            if (!string.Equals(modeloUsado, modelo, StringComparison.OrdinalIgnoreCase) &&
+                CatalogoGemini.Buscar(modeloUsado) is { } catInfo)
+            {
+                await config.SalvarConfigAsync(db, new ConfigurarGeminiRequest(null, catInfo.Id, null), CancellationToken.None);
+            }
+
+            var nome = CatalogoGemini.Buscar(modeloUsado)?.Nome ?? modeloUsado;
+            return new ResultadoTesteGeminiDto(true, $"Conexão OK — {nome} ({modeloUsado}) respondeu.", sw.ElapsedMilliseconds, uso.CustoUsd, modeloUsado);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -255,7 +263,7 @@ public class GeminiIaService(
                         prompt,
                         UsarGoogleSearch: true,
                         ExigirJson: false,
-                        MaxOutputTokens: 1024,
+                        MaxOutputTokens: 2048,
                         Temperature: 0.1),
                     ct);
 
@@ -424,7 +432,7 @@ public class GeminiIaService(
                     prompt,
                     UsarGoogleSearch: false,
                     ExigirJson: true,
-                    MaxOutputTokens: 2048,
+                    MaxOutputTokens: 4096,
                     Temperature: 0.05),
                 ct);
 

@@ -16,7 +16,8 @@ public record GeminiPromptResponse(
     long TokensEntrada,
     long TokensSaida,
     int BuscasWeb,
-    List<FonteWebIaDto> Fontes);
+    List<FonteWebIaDto> Fontes,
+    string? ModeloEfetivo = null);
 
 public interface IGeminiClient
 {

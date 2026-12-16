@@ -1,3 +1,6 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
 using CalculoDespesas.Domain;
 using CalculoDespesas.Domain.Ia;
 using CalculoDespesas.Infrastructure.Data;
@@ -166,6 +169,82 @@ public class GeminiIaTests : IDisposable
         Assert.Equal("VCP", res.Unidades[0].AeroportoIata);
         Assert.False(res.Unidades[1].CidadeValidadaIbge);
         Assert.Contains(res.Alertas, a => a.Contains("CidadeQueNaoExiste"));
+    }
+
+    private sealed class FakeGeminiHttpHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!.ToString();
+            if (url.Contains("gemini-modelo-inexistente:generateContent", StringComparison.Ordinal))
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
+                {
+                    Content = new StringContent("""{"error":{"code":404,"message":"models/gemini-modelo-inexistente is not found"}}""", Encoding.UTF8, "application/json"),
+                });
+            }
+
+            if (url.Contains("/v1beta/models?", StringComparison.Ordinal))
+            {
+                var listJson = JsonSerializer.Serialize(new
+                {
+                    models = new[]
+                    {
+                        new { name = "models/gemini-3.8-flash", supportedGenerationMethods = new[] { "generateContent" } },
+                    },
+                });
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(listJson, Encoding.UTF8, "application/json"),
+                });
+            }
+
+            if (url.Contains("gemini-3.8-flash:generateContent", StringComparison.Ordinal))
+            {
+                var okJson = """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          { "thought": true, "text": "pensando..." },
+                          { "text": "{\"ok\":true}" }
+                        ]
+                      }
+                    }
+                  ],
+                  "usageMetadata": {
+                    "promptTokenCount": 12,
+                    "candidatesTokenCount": 4,
+                    "thoughtsTokenCount": 10
+                  }
+                }
+                """;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(okJson, Encoding.UTF8, "application/json"),
+                });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest));
+        }
+    }
+
+    [Fact]
+    public async Task GeminiHttpClient_faz_fallback_automatico_em_404_e_ignora_partes_thought()
+    {
+        var http = new HttpClient(new FakeGeminiHttpHandler());
+        var client = new GeminiHttpClient(http);
+
+        var resp = await client.GerarConteudoAsync(
+            "AIzaSyTesteUnitario1234567890",
+            new GeminiPromptRequest("gemini-modelo-inexistente", "sys", "user", MaxOutputTokens: 256),
+            CancellationToken.None);
+
+        Assert.Equal("{\"ok\":true}", resp.Texto);
+        Assert.Equal("gemini-3.8-flash", resp.ModeloEfetivo);
+        Assert.Equal(12, resp.TokensEntrada);
+        Assert.Equal(14, resp.TokensSaida); // 4 candidates + 10 thoughts
     }
 
     public void Dispose()
