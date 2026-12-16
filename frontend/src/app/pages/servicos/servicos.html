@@ -38,6 +38,104 @@
       <!-- ABA 1: CLIENTE & ESCOPO -->
       <mat-tab label="1. Cliente & Escopo">
         <div class="aba-corpo">
+          <mat-accordion style="display: block; margin-bottom: 14px;">
+            <mat-expansion-panel class="hig-card painel-ia-escopo">
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  <mat-icon style="margin-right: 8px; color: var(--navy-700, #002449);">auto_awesome</mat-icon>
+                  Preencher por texto ou planilha (IA)
+                </mat-panel-title>
+                <mat-panel-description>Cole mensagem do cliente ou CSV para extrair CNPJ, itens e cidades</mat-panel-description>
+              </mat-expansion-panel-header>
+
+              <mat-form-field appearance="outline" style="width: 100%; margin-top: 8px;">
+                <mat-label>Texto do e-mail, WhatsApp ou tabela de unidades</mat-label>
+                <textarea
+                  matInput
+                  rows="4"
+                  [(ngModel)]="textoEscopoIa"
+                  placeholder="Ex.: CNPJ 12.345.678/0001-90 - 4.500 bens no físico e contábil. Matriz Campinas/SP (3.000 itens) e CD Joinville/SC (1.500 itens)."
+                ></textarea>
+              </mat-form-field>
+
+              <div class="acoes-extras">
+                <button
+                  mat-flat-button
+                  color="primary"
+                  type="button"
+                  class="btn-primario"
+                  (click)="extrairEscopoComIa()"
+                  [disabled]="extraindoEscopoIa() || !textoEscopoIa.trim()"
+                >
+                  <mat-icon>auto_awesome</mat-icon>
+                  {{ extraindoEscopoIa() ? 'Extraindo…' : 'Extrair com IA' }}
+                </button>
+              </div>
+
+              @if (previaEscopoIa(); as pv) {
+                <div class="previa-ia-box">
+                  <div class="topo-equipe" style="margin-bottom: 8px;">
+                    <strong>Prévia extraída (confirme antes de aplicar)</strong>
+                    <span class="muted num">Custo: US\$ {{ pv.custoEstimadoUsd | number:'1.4-4' }}</span>
+                  </div>
+
+                  <div class="previa-chips">
+                    @if (pv.razaoSocial) { <span class="tag-edit">Cliente: {{ pv.razaoSocial }}</span> }
+                    @if (pv.cnpj) { <span class="tag-edit">CNPJ: {{ pv.cnpj }}</span> }
+                    @if (pv.setorNome) { <span class="tag-edit">Setor: {{ pv.setorNome }}</span> }
+                    @if (pv.qtdInventario != null) { <span class="tag-edit">Físico: {{ pv.qtdInventario | number }}</span> }
+                    @if (pv.qtdContabil != null) { <span class="tag-edit">Contábil: {{ pv.qtdContabil | number }}</span> }
+                    @if (pv.qtdAvaliacao != null) { <span class="tag-edit">Avaliação: {{ pv.qtdAvaliacao | number }}</span> }
+                  </div>
+
+                  @if (pv.unidades.length > 0) {
+                    <div class="tabela-rolagem" style="margin-top: 10px;">
+                      <table class="dados">
+                        <thead>
+                          <tr>
+                            <th>Unidade</th>
+                            <th>Cidade informada</th>
+                            <th>Validação IBGE</th>
+                            <th class="num">Itens</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (u of pv.unidades; track $index) {
+                            <tr>
+                              <td>{{ u.nome }}</td>
+                              <td>{{ u.cidadeOriginal }}/{{ u.ufOriginal }}</td>
+                              <td>
+                                @if (u.cidadeValidadaIbge) {
+                                  <span class="pill-ok">IBGE OK · {{ u.cidadeIbge }}/{{ u.ufIbge }} ({{ u.aeroportoIata }})</span>
+                                } @else {
+                                  <span class="pill-alerta">Revisar cidade</span>
+                                }
+                              </td>
+                              <td class="num">{{ u.qtdeItens | number }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+
+                  @for (a of pv.alertas; track $index) {
+                    <div class="alerta aviso" style="margin-top: 8px;"><mat-icon>warning</mat-icon><span>{{ a }}</span></div>
+                  }
+
+                  <div class="acoes-extras" style="margin-top: 12px;">
+                    <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="aplicarPreviaEscopoIa()">
+                      <mat-icon>check</mat-icon> Confirmar e aplicar no orçamento
+                    </button>
+                    <button mat-stroked-button type="button" (click)="descartarPreviaEscopoIa()">
+                      Descartar
+                    </button>
+                  </div>
+                </div>
+              }
+            </mat-expansion-panel>
+          </mat-accordion>
+
           <mat-card class="card-pad">
             <h2>Cliente & Setor</h2>
             <div class="linha">
@@ -401,10 +499,33 @@
                 <h2>Unidades &amp; Logística (Base SP · Raio 120 km)</h2>
                 <p class="muted">Busca instantânea nas 5.571 cidades IBGE + aeroporto mais próximo + polos 40 km.</p>
               </div>
-              <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="calcularViagem()" [disabled]="calculandoViagem()">
-                <mat-icon>calculate</mat-icon> {{ calculandoViagem() ? 'Calculando...' : 'Calcular Viagem' }}
-              </button>
+              <div class="acoes-extras">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  (click)="atualizarPrecosViagemComIa()"
+                  [disabled]="cotandoViagemIa() || unidadesViagem.length === 0"
+                >
+                  <mat-icon>travel_explore</mat-icon>
+                  {{ cotandoViagemIa() ? 'Cotando IA…' : 'Atualizar preços online (IA)' }}
+                </button>
+                @if (temOverridesIaViagem()) {
+                  <button mat-button type="button" (click)="limparPrecosIaViagem()">
+                    <mat-icon>restart_alt</mat-icon> Limpar preços IA
+                  </button>
+                }
+                <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="calcularViagem()" [disabled]="calculandoViagem()">
+                  <mat-icon>calculate</mat-icon> {{ calculandoViagem() ? 'Calculando...' : 'Calcular Viagem' }}
+                </button>
+              </div>
             </div>
+
+            @if (resumoCotacaoIa(); as rIa) {
+              <div class="alerta info" style="margin-bottom: 12px;">
+                <mat-icon>auto_awesome</mat-icon>
+                <span>{{ rIa }}</span>
+              </div>
+            }
 
             <div class="linha">
               <mat-form-field appearance="outline">
@@ -474,6 +595,11 @@
                         </select>
                       </td>
                       <td>
+                        @if (cotacaoIaDaUnidade(u.cidade, u.uf); as cot) {
+                          <span class="tag-edit" [matTooltip]="cot.cidadeVizinhaOrigem || 'Cotação online'">
+                            {{ cot.origemDados === 'Cache20d' ? 'Cache 20d' : cot.origemDados === 'Vizinho40km' ? 'Vizinho 40km' : cot.origemDados }}
+                          </span>
+                        }
                         <button mat-icon-button color="warn" type="button" (click)="removerUnidadeViagem($index)" aria-label="Remover unidade">
                           <mat-icon>delete</mat-icon>
                         </button>
@@ -540,6 +666,29 @@
 
               <h3 style="margin-top: 16px;">Mapa Logístico (Visualização)</h3>
               <app-mapa-viagem [mapa]="vr.mapa" />
+
+              @for (u of unidadesViagem; track $index) {
+                @if (cotacaoIaDaUnidade(u.cidade, u.uf); as cot) {
+                  @if (cot.alertas.length > 0 || cot.fontes.length > 0) {
+                    <div class="fontes-ia-box">
+                      <strong>{{ cot.cidade }}/{{ cot.uf }} · {{ cot.origemDados }}</strong>
+                      @if (cot.cidadeVizinhaOrigem) {
+                        <span class="muted"> (reaproveitado de {{ cot.cidadeVizinhaOrigem }})</span>
+                      }
+                      @for (a of cot.alertas; track $index) {
+                        <div class="alerta aviso" style="margin-top: 6px;"><mat-icon>warning</mat-icon><span>{{ a }}</span></div>
+                      }
+                      @if (cot.fontes.length > 0) {
+                        <div class="fontes-links">
+                          @for (f of cot.fontes; track f.url) {
+                            <a [href]="f.url" target="_blank" rel="noopener noreferrer">{{ f.titulo }}</a>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                }
+              }
             </mat-card>
           }
         </div>

@@ -61,7 +61,8 @@
               "raf",
               "rgbcolor",
               "html2canvas",
-              "dompurify"
+              "dompurify",
+              "leaflet"
             ]
           },
           "configurations": {

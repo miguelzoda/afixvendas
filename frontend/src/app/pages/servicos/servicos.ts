@@ -16,6 +16,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../../core/auth.service';
 import { ServicosService } from '../../core/servicos.service';
 import { ViagemV2Service } from '../../core/viagem-v2.service';
+import { IaGeminiService } from '../../core/ia-gemini.service';
+import { CotacaoCidadeIaResultado, EscopoExtraidoIaResponse } from '../../core/ia-gemini.models';
 import { RelatorioViagemPdfService } from '../../core/relatorio-viagem-pdf.service';
 import { MapaViagemComponent } from '../../shared/mapa-viagem';
 import {
@@ -60,6 +62,7 @@ import {
 export class ServicosPage implements OnInit {
   private readonly svc = inject(ServicosService);
   private readonly viagemSvc = inject(ViagemV2Service);
+  private readonly geminiSvc = inject(IaGeminiService);
   private readonly pdfSvc = inject(RelatorioViagemPdfService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -74,6 +77,14 @@ export class ServicosPage implements OnInit {
   readonly viagemResultado = signal<CalculoViagemV2Response | null>(null);
   readonly calculandoViagem = signal(false);
   readonly buscaCidade = signal<MunicipioBuscaDto[]>([]);
+
+  // IA Gemini (2 botões cirúrgicos)
+  textoEscopoIa = '';
+  readonly extraindoEscopoIa = signal(false);
+  readonly previaEscopoIa = signal<EscopoExtraidoIaResponse | null>(null);
+  readonly cotandoViagemIa = signal(false);
+  readonly cotacoesIaPorChave = signal<Record<string, CotacaoCidadeIaResultado>>({});
+  readonly resumoCotacaoIa = signal<string | null>(null);
   termoCidade = '';
   novaUnidadeNome = '';
   novaUnidadeItens = 1000;
@@ -382,6 +393,138 @@ export class ServicosPage implements OnInit {
       i === idx ? { ...u, qtdeTecnicos: tecnicosRecomendados } : u,
     );
     void this.calcularViagem();
+  }
+
+  // ---- IA Gemini (Botão 2: Extrair Escopo / Botão 1: Cotar Viagem) ----
+  async extrairEscopoComIa(): Promise<void> {
+    const texto = this.textoEscopoIa.trim();
+    if (texto.length < 10) {
+      this.erro.set('Cole um texto ou planilha com pelo menos 10 caracteres.');
+      return;
+    }
+    this.erro.set(null);
+    this.extraindoEscopoIa.set(true);
+    try {
+      const previa = await this.geminiSvc.extrairEscopo(texto);
+      this.previaEscopoIa.set(previa);
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Falha ao extrair escopo com IA.'));
+    } finally {
+      this.extraindoEscopoIa.set(false);
+    }
+  }
+
+  aplicarPreviaEscopoIa(): void {
+    const p = this.previaEscopoIa();
+    if (!p) return;
+
+    if (p.tituloSugerido) this.req.titulo = p.tituloSugerido;
+    if (p.cnpj) this.req.cnpj = p.cnpj;
+    if (p.razaoSocial) this.req.razaoSocial = p.razaoSocial;
+    if (p.cnaeCodigo) this.req.cnaeCodigo = p.cnaeCodigo;
+    if (p.cnaeDescricao) this.req.cnaeDescricao = p.cnaeDescricao;
+    if (p.setorId) this.req.setorId = p.setorId;
+    if (p.qtdInventario !== null && p.qtdInventario !== undefined) this.req.qtdInventario = p.qtdInventario;
+    if (p.qtdContabil !== null && p.qtdContabil !== undefined) this.req.qtdContabil = p.qtdContabil;
+    if (p.incluirSaneamento !== null && p.incluirSaneamento !== undefined) this.req.incluirSaneamento = p.incluirSaneamento;
+    if (p.qtdAvaliacao !== null && p.qtdAvaliacao !== undefined) this.req.qtdAvaliacao = p.qtdAvaliacao;
+    if (p.trocaPlacasAntigas !== null && p.trocaPlacasAntigas !== undefined) this.req.trocaPlacasAntigas = p.trocaPlacasAntigas;
+    if (p.baseContabilDesorganizada !== null && p.baseContabilDesorganizada !== undefined) {
+      this.req.baseContabilDesorganizada = p.baseContabilDesorganizada;
+    }
+    if (p.ambienteRestritoIndustrial !== null && p.ambienteRestritoIndustrial !== undefined) {
+      this.req.ambienteRestritoIndustrial = p.ambienteRestritoIndustrial;
+    }
+
+    const unidadesValidas = p.unidades.filter(u => u.cidadeValidadaIbge && u.cidadeIbge && u.ufIbge);
+    if (unidadesValidas.length > 0) {
+      this.unidadesViagem = unidadesValidas.map(u => ({
+        nome: u.nome,
+        cidade: u.cidadeIbge!,
+        uf: u.ufIbge!,
+        qtdeItens: u.qtdeItens > 0 ? u.qtdeItens : 1000,
+        qtdeTecnicos: null,
+        produtividadeOverride: null,
+        modalOverride: 'Automatico',
+        distanciaKmOverride: null,
+        qtdeLocais: 1,
+      }));
+      void this.calcularViagem();
+    }
+
+    this.previaEscopoIa.set(null);
+    this.feedback.set('Dados da IA aplicados no orçamento. Revise os valores e salve quando estiver pronto.');
+    void this.recalcular();
+  }
+
+  descartarPreviaEscopoIa(): void {
+    this.previaEscopoIa.set(null);
+  }
+
+  async atualizarPrecosViagemComIa(): Promise<void> {
+    if (this.unidadesViagem.length === 0) return;
+    this.erro.set(null);
+    this.resumoCotacaoIa.set(null);
+    this.cotandoViagemIa.set(true);
+    try {
+      const resp = await this.geminiSvc.cotarViagem({
+        cidades: this.unidadesViagem.map(u => ({
+          cidade: u.cidade,
+          uf: u.uf,
+          incluirAereo: true,
+          incluirHotel: true,
+          incluirCarro: true,
+        })),
+      });
+
+      const mapa: Record<string, CotacaoCidadeIaResultado> = {};
+      for (const c of resp.cidades) {
+        mapa[`${c.cidade.toLowerCase()}|${c.uf.toUpperCase()}`] = c;
+      }
+      this.cotacoesIaPorChave.set(mapa);
+
+      this.unidadesViagem = this.unidadesViagem.map(u => {
+        const cot = mapa[`${u.cidade.toLowerCase()}|${u.uf.toUpperCase()}`];
+        if (!cot) return u;
+        return {
+          ...u,
+          hospedagemDiariaOverride: cot.hospedagemDiariaDuplo ?? u.hospedagemDiariaOverride ?? null,
+          passagemAereaOverride: cot.passagemAerea ?? u.passagemAereaOverride ?? null,
+          locacaoCarroDiariaOverride: cot.locacaoCarroDiaria ?? u.locacaoCarroDiariaOverride ?? null,
+        };
+      });
+
+      this.resumoCotacaoIa.set(
+        `Cotações aplicadas (${resp.cidades.length} cidade(s)) · Custo desta consulta: US\$ ${resp.custoEstimadoUsd.toFixed(4)} · Mês: US\$ ${resp.gastoMesUsd.toFixed(2)} / US\$ ${resp.tetoMensalUsd.toFixed(2)}`,
+      );
+      await this.calcularViagem();
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Falha ao atualizar preços online com IA.'));
+    } finally {
+      this.cotandoViagemIa.set(false);
+    }
+  }
+
+  limparPrecosIaViagem(): void {
+    this.unidadesViagem = this.unidadesViagem.map(u => ({
+      ...u,
+      hospedagemDiariaOverride: null,
+      passagemAereaOverride: null,
+      locacaoCarroDiariaOverride: null,
+    }));
+    this.cotacoesIaPorChave.set({});
+    this.resumoCotacaoIa.set(null);
+    void this.calcularViagem();
+  }
+
+  cotacaoIaDaUnidade(cidade: string, uf: string): CotacaoCidadeIaResultado | null {
+    return this.cotacoesIaPorChave()[`${cidade.toLowerCase()}|${uf.toUpperCase()}`] ?? null;
+  }
+
+  temOverridesIaViagem(): boolean {
+    return this.unidadesViagem.some(
+      u => u.hospedagemDiariaOverride != null || u.passagemAereaOverride != null || u.locacaoCarroDiariaOverride != null,
+    );
   }
 
   async calcularViagem(): Promise<void> {

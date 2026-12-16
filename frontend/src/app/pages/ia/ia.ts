@@ -1,6 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,114 +11,243 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { mensagemErro } from '../../core/api.service';
-import { StatusChave } from '../../core/models';
-
-interface ModeloIa { id: string; nome: string; descricao: string; usdEntradaMTok: number; usdSaidaMTok: number; }
-interface ResumoUso { chamadas: number; sucessos: number; falhas: number; tokensEntrada: number; tokensSaida: number; buscasWeb: number; custoUsd: number; }
-interface UsoIa { id: number; data: string; tipo: string; descricao: string; modelo: string; tokensEntrada: number; tokensSaida: number; buscasWeb: number; custoUsd: number; sucesso: boolean; erro?: string | null; }
-interface PainelIa { chave: StatusChave & { modelo: string }; modelos: ModeloIa[]; total: ResumoUso; mes: ResumoUso; ultimas: UsoIa[]; ultimoErro?: string | null; ultimoErroEm?: string | null; }
-interface ResultadoTeste { ok: boolean; semCreditos: boolean; mensagem: string; latenciaMs: number; custoUsd: number; }
-
-const API = '/api/v1/ia';
+import { IaGeminiService } from '../../core/ia-gemini.service';
+import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.models';
 
 @Component({
   selector: 'app-ia',
-  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule,
-    MatInputModule, MatButtonToggleModule, MatProgressBarModule, MatTooltipModule],
+  imports: [
+    FormsModule,
+    CurrencyPipe,
+    DatePipe,
+    DecimalPipe,
+    MatCardModule,
+    MatButtonModule,
+    MatIconModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonToggleModule,
+    MatProgressBarModule,
+    MatTooltipModule,
+  ],
   template: `
-    <h1>Pesquisa com IA</h1>
-    <p class="muted">Chave da Anthropic usada no cálculo otimizado para pesquisar passagens, hospedagem, refeição, locação e ônibus — e o consumo de créditos.</p>
+    <h1>IA · Google Gemini</h1>
+    <p class="muted">
+      Chave da API Gemini usada nos dois pontos cirúrgicos do AfixVendas: cotação online de viagem (Google Search) e extração de escopo por texto/planilha.
+    </p>
 
     @if (p(); as p) {
-      <!-- Situação -->
-      <div class="status" [class.ok]="p.chave.configurada && teste()?.ok !== false" [class.ruim]="!p.chave.configurada || teste()?.ok === false">
-        <mat-icon>{{ !p.chave.configurada ? 'key_off' : teste()?.ok === false ? 'error' : 'check_circle' }}</mat-icon>
+      <div
+        class="status"
+        [class.ok]="p.status.configurada && !p.status.tetoAtingido && teste()?.ok !== false"
+        [class.ruim]="!p.status.configurada || p.status.tetoAtingido || teste()?.ok === false"
+      >
+        <mat-icon>{{
+          !p.status.configurada
+            ? 'key_off'
+            : p.status.tetoAtingido || teste()?.ok === false
+              ? 'error'
+              : 'check_circle'
+        }}</mat-icon>
         <div>
-          @if (!p.chave.configurada) {
-            <strong>Pesquisa online desativada</strong>
-            <span>Cadastre a chave abaixo. Sem ela, o cálculo otimizado usa os valores padrão do cabeçalho ou da planilha.</span>
+          @if (!p.status.configurada) {
+            <strong>IA desativada</strong>
+            <span>Cadastre a chave Gemini abaixo. Sem ela, o sistema funciona 100% com a tabela regional e preenchimento manual.</span>
+          } @else if (p.status.tetoAtingido) {
+            <strong>Teto mensal atingido (US\$ {{ p.status.gastoMesUsd | number:'1.2-2' }} / US\$ {{ p.status.tetoMensalUsd | number:'1.2-2' }})</strong>
+            <span>Novas chamadas Gemini estão bloqueadas até o próximo mês ou aumento do teto abaixo.</span>
           } @else if (teste(); as t) {
-            <strong>{{ t.ok ? 'Pronta para usar' : (t.semCreditos ? 'Sem créditos' : 'Com problema') }}</strong>
+            <strong>{{ t.ok ? 'Gemini pronto para usar' : 'Falha na conexão Gemini' }}</strong>
             <span>{{ t.mensagem }} <span class="muted">({{ t.latenciaMs }} ms)</span></span>
           } @else {
-            <strong>Chave cadastrada — terminada em …{{ p.chave.final }}</strong>
-            <span>{{ p.chave.origem === 'tela' ? 'Cadastrada nesta tela' + (p.chave.atualizadaEm ? ' em ' + (p.chave.atualizadaEm | date: 'dd/MM/yyyy HH:mm') : '') : 'Configurada no servidor' }}.
-              Clique em “Testar créditos” para confirmar o saldo.</span>
+            <strong>Chave cadastrada — terminada em …{{ p.status.final }}</strong>
+            <span>
+              {{
+                p.status.origem === 'tela'
+                  ? 'Salva no servidor' + (p.status.atualizadaEm ? ' em ' + (p.status.atualizadaEm | date: 'dd/MM/yyyy HH:mm') : '')
+                  : 'Configurada via variável de ambiente'
+              }}.
+            </span>
           }
         </div>
-        <button mat-flat-button (click)="testar()" [disabled]="!p.chave.configurada || testando()"><mat-icon>bolt</mat-icon> {{ testando() ? 'Testando…' : 'Testar créditos' }}</button>
+        <button mat-flat-button type="button" (click)="testar()" [disabled]="!p.status.configurada || testando()">
+          <mat-icon>bolt</mat-icon> {{ testando() ? 'Testando…' : 'Testar conexão' }}
+        </button>
       </div>
-      @if (testando()) { <mat-progress-bar mode="indeterminate" /> }
+
+      @if (testando()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
 
       <div class="grade">
-        <!-- Chave -->
         <mat-card appearance="outlined">
-          <mat-card-header><mat-card-title>Chave da API (token)</mat-card-title></mat-card-header>
+          <mat-card-header><mat-card-title>Chave da API Gemini</mat-card-title></mat-card-header>
           <mat-card-content>
-            <p class="muted">Crie em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com → API Keys</a>.
-              Os créditos são comprados em <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">Plans &amp; Billing</a>.
-              A chave é validada antes de salvar, fica só no servidor e nunca é exibida de novo.</p>
-            <mat-form-field class="cheio">
-              <mat-label>{{ p.chave.configurada ? 'Trocar a chave' : 'Chave (sk-ant-...)' }}</mat-label>
-              <input matInput [type]="mostrar() ? 'text' : 'password'" autocomplete="off" [(ngModel)]="novaChave" (keyup.enter)="salvar()" />
-              <button matSuffix mat-icon-button (click)="mostrar.set(!mostrar())" [matTooltip]="mostrar() ? 'Ocultar' : 'Mostrar'"><mat-icon>{{ mostrar() ? 'visibility_off' : 'visibility' }}</mat-icon></button>
+            <p class="muted">
+              Gere em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
+              A chave fica protegida no servidor e nunca é exibida novamente.
+            </p>
+            <mat-form-field class="cheio" appearance="outline">
+              <mat-label>{{ p.status.configurada ? 'Trocar chave Gemini' : 'Chave Gemini (AIza...)' }}</mat-label>
+              <input
+                matInput
+                [type]="mostrar() ? 'text' : 'password'"
+                autocomplete="off"
+                [(ngModel)]="novaChave"
+                (keyup.enter)="salvarChave()"
+              />
+              <button
+                matSuffix
+                mat-icon-button
+                type="button"
+                (click)="mostrar.set(!mostrar())"
+                [matTooltip]="mostrar() ? 'Ocultar' : 'Mostrar'"
+              >
+                <mat-icon>{{ mostrar() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
             </mat-form-field>
             <div class="botoes">
-              <button mat-flat-button (click)="salvar()" [disabled]="salvando() || !novaChave.trim()"><mat-icon>key</mat-icon> Validar e salvar</button>
-              @if (p.chave.origem === 'tela') { <button mat-button (click)="remover()"><mat-icon>delete</mat-icon> Remover chave</button> }
+              <button mat-flat-button type="button" (click)="salvarChave()" [disabled]="salvando() || !novaChave.trim()">
+                <mat-icon>key</mat-icon> Salvar chave
+              </button>
+              @if (p.status.origem === 'tela') {
+                <button mat-button type="button" (click)="removerChave()">
+                  <mat-icon>delete</mat-icon> Remover chave
+                </button>
+              }
             </div>
-            @if (erro()) { <div class="alerta erro"><mat-icon>error</mat-icon><span>{{ erro() }}</span></div> }
+            @if (erro()) {
+              <div class="alerta erro"><mat-icon>error</mat-icon><span>{{ erro() }}</span></div>
+            }
           </mat-card-content>
         </mat-card>
 
-        <!-- Modelo -->
         <mat-card appearance="outlined">
-          <mat-card-header><mat-card-title>Modelo de IA</mat-card-title></mat-card-header>
+          <mat-card-header><mat-card-title>Modelo &amp; Teto Mensal (US\$)</mat-card-title></mat-card-header>
           <mat-card-content>
-            <mat-button-toggle-group [value]="p.chave.modelo" (change)="trocarModelo($event.value)" class="modelos" aria-label="Modelo de IA">
-              @for (m of p.modelos; track m.id) { <mat-button-toggle [value]="m.id">{{ m.nome }}</mat-button-toggle> }
+            <mat-button-toggle-group
+              [value]="p.status.modelo"
+              (change)="trocarModelo($event.value)"
+              class="modelos"
+              aria-label="Modelo Gemini"
+            >
+              @for (m of p.modelos; track m.id) {
+                <mat-button-toggle [value]="m.id">{{ m.nome }}</mat-button-toggle>
+              }
             </mat-button-toggle-group>
+
             @for (m of p.modelos; track m.id) {
-              @if (m.id === p.chave.modelo) {
-                <p class="muted">{{ m.descricao }} · US$ {{ m.usdEntradaMTok }} / US$ {{ m.usdSaidaMTok }} por milhão de tokens (entrada / saída) + US$ 0,01 por busca na web.</p>
+              @if (m.id === p.status.modelo) {
+                <p class="muted">
+                  {{ m.descricao }} · US\$ {{ m.usdEntradaMTok }} / US\$ {{ m.usdSaidaMTok }} por 1M tokens + US\$ {{ m.usdGroundingPorRequisicao }} por busca Google.
+                </p>
               }
             }
-            <p class="muted">Uma pesquisa de preços de uma cidade costuma usar de 5 a 8 buscas na web. O resultado fica guardado por 20 dias no banco de pesquisas: repetir a cidade, ou calcular uma cidade vizinha a até 40 km, não gasta créditos. O que passa de 20 dias é apagado sozinho.</p>
+
+            <div class="linha-teto">
+              <mat-form-field appearance="outline" class="campo-teto">
+                <mat-label>Teto mensal (US\$)</mat-label>
+                <input matInput type="number" min="0" max="1000" step="1" [(ngModel)]="tetoEditavel" />
+              </mat-form-field>
+              <button mat-stroked-button type="button" (click)="salvarTeto()" [disabled]="salvando()">
+                <mat-icon>savings</mat-icon> Salvar teto
+              </button>
+            </div>
+
+            <div class="barra-teto">
+              <div class="barra-topo">
+                <span>Consumo do mês vs. teto</span>
+                <strong class="num">{{ percentualTeto() | number:'1.0-1' }}%</strong>
+              </div>
+              <mat-progress-bar
+                mode="determinate"
+                [value]="percentualTeto()"
+                [color]="p.status.tetoAtingido ? 'warn' : 'primary'"
+              />
+            </div>
+
+            <p class="muted" style="margin-top: 10px;">
+              Economia automática: cotações de viagem ficam em cache por <strong>20 dias</strong> e cidades vizinhas até <strong>40 km</strong> reaproveitam o cache sem gastar nova chamada.
+            </p>
           </mat-card-content>
         </mat-card>
       </div>
 
-      <!-- Uso -->
       <mat-card appearance="outlined">
-        <mat-card-header><mat-card-title>Uso de créditos de IA</mat-card-title><mat-card-subtitle>Custo estimado pela tabela de preços da Anthropic (o valor oficial aparece no console da Anthropic)</mat-card-subtitle></mat-card-header>
+        <mat-card-header>
+          <mat-card-title>Consumo de IA</mat-card-title>
+          <mat-card-subtitle>Estimativa baseada na tabela Gemini + Google Search Grounding</mat-card-subtitle>
+        </mat-card-header>
         <mat-card-content>
           <div class="kpis">
-            <div><span>Este mês</span><strong>{{ p.mes.custoUsd | currency: 'USD': 'symbol': '1.2-2' }}</strong><small>{{ p.mes.chamadas }} chamada(s)</small></div>
-            <div><span>Total</span><strong>{{ p.total.custoUsd | currency: 'USD': 'symbol': '1.2-2' }}</strong><small>{{ p.total.sucessos }} ok · {{ p.total.falhas }} com falha</small></div>
-            <div><span>Buscas na web</span><strong>{{ p.total.buscasWeb | number }}</strong><small>US$ 0,01 cada</small></div>
-            <div><span>Tokens</span><strong>{{ (p.total.tokensEntrada + p.total.tokensSaida) | number }}</strong><small>{{ p.total.tokensEntrada | number }} entrada · {{ p.total.tokensSaida | number }} saída</small></div>
+            <div>
+              <span>Este mês</span>
+              <strong class="num">{{ p.mes.custoUsd | currency: 'USD': 'symbol': '1.2-2' }}</strong>
+              <small>{{ p.mes.chamadas }} chamada(s) · teto US\$ {{ p.status.tetoMensalUsd | number:'1.2-2' }}</small>
+            </div>
+            <div>
+              <span>Total acumulado</span>
+              <strong class="num">{{ p.total.custoUsd | currency: 'USD': 'symbol': '1.2-2' }}</strong>
+              <small>{{ p.total.sucessos }} ok · {{ p.total.falhas }} falha(s)</small>
+            </div>
+            <div>
+              <span>Buscas Google</span>
+              <strong class="num">{{ p.total.buscasWeb | number }}</strong>
+              <small>Grounding em cotações</small>
+            </div>
+            <div>
+              <span>Tokens</span>
+              <strong class="num">{{ (p.total.tokensEntrada + p.total.tokensSaida) | number }}</strong>
+              <small>{{ p.total.tokensEntrada | number }} entrada · {{ p.total.tokensSaida | number }} saída</small>
+            </div>
           </div>
+
           @if (p.ultimoErro) {
-            <div class="alerta aviso"><mat-icon>warning</mat-icon><span>Último erro ({{ p.ultimoErroEm | date: 'dd/MM HH:mm' }}): {{ p.ultimoErro }}</span></div>
+            <div class="alerta aviso">
+              <mat-icon>warning</mat-icon>
+              <span>Último erro ({{ p.ultimoErroEm | date: 'dd/MM HH:mm' }}): {{ p.ultimoErro }}</span>
+            </div>
           }
+
           @if (p.ultimas.length) {
             <div class="tabela-rolagem">
               <table class="dados">
-                <thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Modelo</th><th class="num">Buscas</th><th class="num">Tokens</th><th class="num">Custo</th><th>Situação</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Tipo</th>
+                    <th>Descrição</th>
+                    <th>Modelo</th>
+                    <th class="num">Buscas</th>
+                    <th class="num">Tokens</th>
+                    <th class="num">Custo</th>
+                    <th>Situação</th>
+                  </tr>
+                </thead>
                 <tbody>
                   @for (u of p.ultimas; track u.id) {
                     <tr>
-                      <td>{{ u.data | date: 'dd/MM/yyyy HH:mm' }}</td><td>{{ u.tipo }}</td><td>{{ u.descricao }}</td><td>{{ nomeModelo(p, u.modelo) }}</td>
-                      <td class="num">{{ u.buscasWeb }}</td><td class="num">{{ (u.tokensEntrada + u.tokensSaida) | number }}</td>
+                      <td>{{ u.data | date: 'dd/MM/yyyy HH:mm' }}</td>
+                      <td>{{ u.tipo }}</td>
+                      <td>{{ u.descricao }}</td>
+                      <td>{{ nomeModelo(p, u.modelo) }}</td>
+                      <td class="num">{{ u.buscasWeb }}</td>
+                      <td class="num">{{ (u.tokensEntrada + u.tokensSaida) | number }}</td>
                       <td class="num">{{ u.custoUsd | currency: 'USD': 'symbol': '1.4-4' }}</td>
-                      <td class="quebra">@if (u.sucesso) { <span class="ok-txt">OK</span> } @else { <span class="erro-txt" [matTooltip]="u.erro || ''">Falha</span> }</td>
+                      <td class="quebra">
+                        @if (u.sucesso) {
+                          <span class="ok-txt">OK</span>
+                        } @else {
+                          <span class="erro-txt" [matTooltip]="u.erro || ''">Falha</span>
+                        }
+                      </td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
           } @else {
-            <p class="muted">Nenhuma chamada registrada ainda.</p>
+            <p class="muted">Nenhuma chamada Gemini registrada ainda.</p>
           }
         </mat-card-content>
       </mat-card>
@@ -128,75 +256,134 @@ const API = '/api/v1/ia';
     }
   `,
   styles: `
-    .status { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 14px; margin: 8px 0 16px; flex-wrap: wrap;
+    .status {
+      display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 14px; margin: 8px 0 16px; flex-wrap: wrap;
       > mat-icon { font-size: 36px; width: 36px; height: 36px; }
       > div { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 260px; }
       strong { font-size: 18px; }
-      &.ok { background: #dff5e3; color: #0f5223; } &.ruim { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); } }
-    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 16px; }
+      &.ok { background: #dff5e3; color: #0f5223; }
+      &.ruim { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+    }
+    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 16px; margin-bottom: 16px; }
     .cheio { width: 100%; }
     .botoes { display: flex; gap: 8px; flex-wrap: wrap; }
     .modelos { margin-bottom: 8px; flex-wrap: wrap; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px;
+    .linha-teto { display: flex; gap: 12px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+    .campo-teto { max-width: 190px; }
+    .barra-teto { margin-top: 4px; display: flex; flex-direction: column; gap: 6px; }
+    .barra-topo { display: flex; justify-content: space-between; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px;
       div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--mat-sys-surface-container); }
-      span, small { font-size: 12px; color: var(--mat-sys-on-surface-variant); } strong { font-size: 22px; } }
-    .ok-txt { color: #146c2e; font-weight: 600; } .erro-txt { color: var(--mat-sys-error); font-weight: 600; cursor: help; }
+      span, small { font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+      strong { font-size: 22px; }
+    }
+    .ok-txt { color: #146c2e; font-weight: 600; }
+    .erro-txt { color: var(--mat-sys-error); font-weight: 600; cursor: help; }
     td.quebra { white-space: normal; }
   `,
 })
 export class Ia implements OnInit {
-  private http = inject(HttpClient);
-  private snack = inject(MatSnackBar);
-  p = signal<PainelIa | null>(null);
-  teste = signal<ResultadoTeste | null>(null);
-  testando = signal(false);
-  salvando = signal(false);
-  mostrar = signal(false);
-  erro = signal<string | null>(null);
+  private readonly geminiSvc = inject(IaGeminiService);
+  private readonly snack = inject(MatSnackBar);
+
+  readonly p = signal<PainelGeminiDto | null>(null);
+  readonly teste = signal<ResultadoTesteGeminiDto | null>(null);
+  readonly testando = signal(false);
+  readonly salvando = signal(false);
+  readonly mostrar = signal(false);
+  readonly erro = signal<string | null>(null);
+
   novaChave = '';
+  tetoEditavel = 20;
 
-  ngOnInit() { this.carregar(); }
+  readonly percentualTeto = computed(() => {
+    const painel = this.p();
+    if (!painel || painel.status.tetoMensalUsd <= 0) return 0;
+    return Math.min(100, (painel.status.gastoMesUsd / painel.status.tetoMensalUsd) * 100);
+  });
 
-  carregar() {
-    this.http.get<PainelIa>(API).subscribe({ next: p => this.p.set(p), error: e => this.erro.set(mensagemErro(e)) });
+  ngOnInit(): void {
+    void this.carregar();
   }
 
-  salvar() {
+  async carregar(): Promise<void> {
+    try {
+      const painel = await this.geminiSvc.painelGemini();
+      this.p.set(painel);
+      this.tetoEditavel = painel.status.tetoMensalUsd;
+    } catch (e: unknown) {
+      this.erro.set(mensagemErro(e));
+    }
+  }
+
+  async salvarChave(): Promise<void> {
     if (!this.novaChave.trim()) return;
     this.erro.set(null);
     this.salvando.set(true);
-    this.http.put<StatusChave>(`${API}/chave`, { chave: this.novaChave }).subscribe({
-      next: () => {
-        this.salvando.set(false);
-        this.novaChave = '';
-        this.mostrar.set(false);
-        this.snack.open('Chave validada e salva. Testando créditos…', 'OK', { duration: 3000 });
-        this.carregar();
-        this.testar();
-      },
-      error: e => { this.salvando.set(false); this.erro.set(mensagemErro(e)); },
-    });
+    try {
+      await this.geminiSvc.configurarGemini({ chave: this.novaChave.trim() });
+      this.novaChave = '';
+      this.mostrar.set(false);
+      this.snack.open('Chave Gemini salva. Testando conexão…', 'OK', { duration: 3000 });
+      await this.carregar();
+      await this.testar();
+    } catch (e: unknown) {
+      this.erro.set(mensagemErro(e));
+    } finally {
+      this.salvando.set(false);
+    }
   }
 
-  remover() {
-    if (!confirm('Remover a chave da pesquisa online? O cálculo otimizado passará a usar os valores padrão ou da planilha.')) return;
-    this.http.delete(`${API}/chave`).subscribe(() => { this.teste.set(null); this.carregar(); });
+  async removerChave(): Promise<void> {
+    if (!confirm('Remover a chave Gemini salva no banco?')) return;
+    try {
+      await this.geminiSvc.removerChaveGemini();
+      this.teste.set(null);
+      await this.carregar();
+    } catch (e: unknown) {
+      this.erro.set(mensagemErro(e));
+    }
   }
 
-  trocarModelo(modelo: string) {
-    this.http.put(`${API}/modelo`, { modelo }).subscribe({
-      next: () => { this.snack.open('Modelo atualizado.', 'OK', { duration: 2500 }); this.carregar(); },
-      error: e => this.snack.open(mensagemErro(e), 'OK', { duration: 4000 }),
-    });
+  async trocarModelo(modelo: string): Promise<void> {
+    try {
+      await this.geminiSvc.configurarGemini({ modelo });
+      this.snack.open('Modelo Gemini atualizado.', 'OK', { duration: 2500 });
+      await this.carregar();
+    } catch (e: unknown) {
+      this.snack.open(mensagemErro(e), 'OK', { duration: 4000 });
+    }
   }
 
-  testar() {
+  async salvarTeto(): Promise<void> {
+    this.salvando.set(true);
+    try {
+      await this.geminiSvc.configurarGemini({ tetoMensalUsd: Number(this.tetoEditavel) });
+      this.snack.open('Teto mensal atualizado.', 'OK', { duration: 2500 });
+      await this.carregar();
+    } catch (e: unknown) {
+      this.snack.open(mensagemErro(e), 'OK', { duration: 4000 });
+    } finally {
+      this.salvando.set(false);
+    }
+  }
+
+  async testar(): Promise<void> {
     this.testando.set(true);
-    this.http.post<ResultadoTeste>(`${API}/testar`, {}).subscribe({
-      next: t => { this.testando.set(false); this.teste.set(t); this.carregar(); },
-      error: e => { this.testando.set(false); this.erro.set(mensagemErro(e)); },
-    });
+    this.erro.set(null);
+    try {
+      const res = await this.geminiSvc.testarGemini();
+      this.teste.set(res);
+      await this.carregar();
+    } catch (e: unknown) {
+      this.erro.set(mensagemErro(e));
+    } finally {
+      this.testando.set(false);
+    }
   }
 
-  nomeModelo(p: PainelIa, id: string) { return p.modelos.find(m => m.id === id)?.nome ?? id; }
+  nomeModelo(p: PainelGeminiDto, id: string): string {
+    return p.modelos.find(m => m.id === id)?.nome ?? id;
+  }
 }

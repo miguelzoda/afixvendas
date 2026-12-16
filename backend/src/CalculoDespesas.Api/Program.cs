@@ -1,12 +1,14 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Serialization;
+using CalculoDespesas.Domain.Ia;
 using CalculoDespesas.Domain.Seguranca;
 using CalculoDespesas.Domain.Servicos;
 using CalculoDespesas.Domain.Viagem;
 using CalculoDespesas.Infrastructure;
 using CalculoDespesas.Infrastructure.Auth;
 using CalculoDespesas.Infrastructure.Data;
+using CalculoDespesas.Infrastructure.Ia;
 using CalculoDespesas.Infrastructure.Pesquisa;
 using CalculoDespesas.Infrastructure.Servicos;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -100,6 +102,7 @@ using (var scope = app.Services.CreateScope())
 
     await db.GarantirSeedAsync(authOptions.InitialAdminEmail, adminHash);
     await app.Services.GetRequiredService<ChaveAnthropic>().CarregarAsync(db);
+    await app.Services.GetRequiredService<GeminiConfigService>().CarregarAsync(db);
 }
 
 app.UseExceptionHandler(e => e.Run(async ctx =>
@@ -110,6 +113,7 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
         ValidacaoException v => (400, new { erro = "Dados inválidos", detalhes = v.Erros }),
         ValidacaoServicosException vs => (400, new { erro = "Dados inválidos", detalhes = vs.Erros }),
         ValidacaoViagemV2Exception vv => (400, new { erro = "Dados inválidos", detalhes = vv.Erros }),
+        ValidacaoIaException via => (400, new { erro = via.Erros.FirstOrDefault() ?? "Erro na requisição de IA", detalhes = via.Erros }),
         CalculoDespesas.Domain.Inventario.ValidacaoInventarioException vi => (400, new { erro = "Dados inválidos", detalhes = vi.Erros }),
         InvalidOperationException io => (400, new { erro = io.Message, detalhes = new List<string>() }),
         _ => (500, new { erro = "Erro interno: " + ex?.Message, detalhes = new List<string>() }),

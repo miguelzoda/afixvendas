@@ -1,5 +1,6 @@
 using CalculoDespesas.Infrastructure.Auth;
 using CalculoDespesas.Infrastructure.Data;
+using CalculoDespesas.Infrastructure.Ia;
 using CalculoDespesas.Infrastructure.Localidade;
 using CalculoDespesas.Infrastructure.Pesquisa;
 using CalculoDespesas.Infrastructure.Servicos;
@@ -25,10 +26,17 @@ public static class DependencyInjection
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ChaveAnthropic>();
+        services.AddSingleton<GeminiConfigService>();
         services.AddScoped<AuthService>();
         services.AddScoped<AuditoriaService>();
         services.AddScoped<IProvedorPesquisaPrecos, ClaudePesquisaPrecos>();
         services.AddScoped<PesquisaPrecosService>();
+        services.AddScoped<GeminiIaService>();
+        services.AddHttpClient<IGeminiClient, GeminiHttpClient>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(60);
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("AfixVendas-AFIXCODE/1.0");
+        });
         services.AddScoped<EstimativaService>();
         services.AddScoped<ParametrosService>();
         services.AddScoped<ServicosOrcamentoService>();
