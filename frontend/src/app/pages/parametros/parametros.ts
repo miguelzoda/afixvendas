@@ -11,15 +11,17 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTabsModule } from '@angular/material/tabs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiService, mensagemErro } from '../../core/api.service';
 import { ImportacaoPlanilha, InfoUf, ParametroRegional, ParametrosGerais, ResultadoImportacao, StatusChave } from '../../core/models';
+import { ParametrosServicosTab } from './parametros-servicos';
 
 @Component({
   selector: 'app-parametros',
   imports: [
     FormsModule, RouterLink, DatePipe, CurrencyPipe, DecimalPipe, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
-    MatSelectModule, MatSlideToggleModule, MatCheckboxModule, MatProgressBarModule,
+    MatSelectModule, MatSlideToggleModule, MatCheckboxModule, MatProgressBarModule, MatTabsModule, ParametrosServicosTab,
   ],
   templateUrl: './parametros.html',
   styles: `

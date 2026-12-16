@@ -10,8 +10,14 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard, roleGuard(['Admin', 'Comercial'])],
-    loadComponent: () => import('./pages/inicio/inicio').then(m => m.Inicio),
+    loadComponent: () => import('./pages/servicos/servicos').then(m => m.ServicosPage),
     title: 'AfixVendas · Ativo Imobilizado',
+  },
+  {
+    path: 'servicos/:id',
+    canActivate: [authGuard, roleGuard(['Admin', 'Comercial'])],
+    loadComponent: () => import('./pages/servicos/servicos').then(m => m.ServicosPage),
+    title: 'AfixVendas · Orçamento de Serviços',
   },
   {
     path: 'calculo/:modo',

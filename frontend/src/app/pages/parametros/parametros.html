@@ -1,5 +1,14 @@
 <h1>Parâmetros</h1>
-<p class="muted">Valores usados no cálculo padrão — equivalentes à aba "Config. Est. despesas" da tabela de vendas.</p>
+<p class="muted">Configurações editáveis pelo Glauco para Serviços, Margens, Cargos, Catálogos e Viagem.</p>
+
+<mat-tab-group animationDuration="150ms">
+  <mat-tab label="Serviços (Ativo Imobilizado)">
+    <div style="padding-top: 14px;">
+      <app-parametros-servicos />
+    </div>
+  </mat-tab>
+  <mat-tab label="Viagem &amp; Planilha (CPMS)">
+    <div style="padding-top: 14px;">
 
 @if (erro()) {
   <div class="alerta erro"><mat-icon>error</mat-icon><span>{{ erro() }}</span></div>
@@ -251,3 +260,6 @@
     <button mat-button [disabled]="!alterados().size" (click)="carregar()">Descartar</button>
   </mat-card-actions>
 </mat-card>
+    </div>
+  </mat-tab>
+</mat-tab-group>

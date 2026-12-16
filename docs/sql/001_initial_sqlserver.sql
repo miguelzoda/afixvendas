@@ -11,6 +11,51 @@ CREATE TABLE [AuditoriaLogs] (
 GO
 
 
+CREATE TABLE [CargosMdo] (
+    [Id] int NOT NULL IDENTITY,
+    [Codigo] nvarchar(40) NOT NULL,
+    [Nome] nvarchar(120) NOT NULL,
+    [Grupo] nvarchar(30) NOT NULL,
+    [SalarioMensal] decimal(18,4) NOT NULL,
+    [HorasMes] decimal(18,4) NOT NULL,
+    [PercentualEncargos] decimal(18,4) NOT NULL,
+    [CustoHoraBaseOverride] decimal(18,4) NULL,
+    [Ativo] bit NOT NULL,
+    CONSTRAINT [PK_CargosMdo] PRIMARY KEY ([Id])
+);
+GO
+
+
+CREATE TABLE [CatalogoCivil] (
+    [Id] int NOT NULL IDENTITY,
+    [Codigo] nvarchar(40) NOT NULL,
+    [Nome] nvarchar(160) NOT NULL,
+    [Categoria] nvarchar(60) NOT NULL,
+    [ValorCompleta] decimal(18,4) NOT NULL,
+    [ValorSomenteVu] decimal(18,4) NOT NULL,
+    [ValorSeguros] decimal(18,4) NOT NULL,
+    [AcrescimoDistanciaPct] decimal(18,4) NOT NULL,
+    [Ativo] bit NOT NULL,
+    CONSTRAINT [PK_CatalogoCivil] PRIMARY KEY ([Id])
+);
+GO
+
+
+CREATE TABLE [CatalogoPlacas] (
+    [Id] int NOT NULL IDENTITY,
+    [Codigo] nvarchar(40) NOT NULL,
+    [Nome] nvarchar(160) NOT NULL,
+    [Fornecedor] nvarchar(80) NOT NULL,
+    [Unidade] nvarchar(20) NOT NULL,
+    [QtdMinima] int NOT NULL,
+    [PrecoMinimo] decimal(18,4) NOT NULL,
+    [PrecoSugerido] decimal(18,4) NOT NULL,
+    [Ativo] bit NOT NULL,
+    CONSTRAINT [PK_CatalogoPlacas] PRIMARY KEY ([Id])
+);
+GO
+
+
 CREATE TABLE [Configuracoes] (
     [Chave] nvarchar(120) NOT NULL,
     [Valor] nvarchar(max) NOT NULL,
@@ -59,6 +104,101 @@ CREATE TABLE [Inventarios] (
     [ResponseJson] nvarchar(max) NOT NULL,
     [CriadoEm] datetime2 NOT NULL,
     CONSTRAINT [PK_Inventarios] PRIMARY KEY ([Id])
+);
+GO
+
+
+CREATE TABLE [MatrizesSetorPorte] (
+    [Id] int NOT NULL IDENTITY,
+    [SetorId] int NOT NULL,
+    [SetorNome] nvarchar(120) NOT NULL,
+    [OrdemFaixa] int NOT NULL,
+    [FaixaDescricao] nvarchar(80) NOT NULL,
+    [ItensMin] int NOT NULL,
+    [ItensMax] int NULL,
+    [ProdFisico] int NOT NULL,
+    [ProdContabil] int NOT NULL,
+    [ProdAvaliacao] int NOT NULL,
+    [ProdReconstituicao] int NOT NULL,
+    [HorasSaneamento] int NOT NULL,
+    [PrazoDias] int NOT NULL,
+    CONSTRAINT [PK_MatrizesSetorPorte] PRIMARY KEY ([Id])
+);
+GO
+
+
+CREATE TABLE [OrcamentosServicos] (
+    [Id] uniqueidentifier NOT NULL,
+    [OrcamentoOrigemId] uniqueidentifier NULL,
+    [Revisao] int NOT NULL,
+    [Titulo] nvarchar(200) NOT NULL,
+    [ClienteCnpj] nvarchar(24) NULL,
+    [ClienteNome] nvarchar(200) NULL,
+    [SetorId] int NOT NULL,
+    [Status] nvarchar(30) NOT NULL,
+    [TotalServicos] decimal(18,4) NOT NULL,
+    [TotalExtras] decimal(18,4) NOT NULL,
+    [TotalProposta] decimal(18,4) NOT NULL,
+    [RequerAprovacao] bit NOT NULL,
+    [AprovadoPor] nvarchar(180) NULL,
+    [AprovadoEm] datetime2 NULL,
+    [CriadoPor] nvarchar(180) NOT NULL,
+    [CriadoEm] datetime2 NOT NULL,
+    [AtualizadoEm] datetime2 NOT NULL,
+    [RequestJson] nvarchar(max) NOT NULL,
+    [ResponseJson] nvarchar(max) NOT NULL,
+    [SnapshotParametrosJson] nvarchar(max) NOT NULL,
+    CONSTRAINT [PK_OrcamentosServicos] PRIMARY KEY ([Id])
+);
+GO
+
+
+CREATE TABLE [ParametrosComerciaisServicos] (
+    [Id] int NOT NULL,
+    [AdmComPercentual] decimal(18,4) NOT NULL,
+    [ImpostoPatrimonio] decimal(18,4) NOT NULL,
+    [ImpostoSolAdm] decimal(18,4) NOT NULL,
+    [FatorPorteAte1000] decimal(18,4) NOT NULL,
+    [FatorPorteAte3000] decimal(18,4) NOT NULL,
+    [FatorPorteAcima3000] decimal(18,4) NOT NULL,
+    [TetoDenominadorV1] decimal(18,4) NOT NULL,
+    [MargemDesespero] decimal(18,4) NOT NULL,
+    [MargemMinimo] decimal(18,4) NOT NULL,
+    [MargemPadrao] decimal(18,4) NOT NULL,
+    [MargemDesejavel] decimal(18,4) NOT NULL,
+    [MargemAlta] decimal(18,4) NOT NULL,
+    [MargemExcelente] decimal(18,4) NOT NULL,
+    [MargemTop] decimal(18,4) NOT NULL,
+    [Trimestre1] decimal(18,4) NOT NULL,
+    [Trimestre2] decimal(18,4) NOT NULL,
+    [Trimestre3] decimal(18,4) NOT NULL,
+    [Trimestre4] decimal(18,4) NOT NULL,
+    [AdicPremium] decimal(18,4) NOT NULL,
+    [AdicPadrao] decimal(18,4) NOT NULL,
+    [AdicLowCost] decimal(18,4) NOT NULL,
+    [PrazoAte30] decimal(18,4) NOT NULL,
+    [PrazoAte60] decimal(18,4) NOT NULL,
+    [PrazoAte90] decimal(18,4) NOT NULL,
+    [PrazoMais120] decimal(18,4) NOT NULL,
+    [PisoInv] decimal(18,4) NOT NULL,
+    [PisoCtb] decimal(18,4) NOT NULL,
+    [PisoInvCtb] decimal(18,4) NOT NULL,
+    [PisoAval] decimal(18,4) NOT NULL,
+    [MinimoItensContabil] int NOT NULL,
+    [LimiarConsultoriaItens] int NOT NULL,
+    [AuxiliaresPorSupervisor] int NOT NULL,
+    [PctCampoPleno] decimal(18,4) NOT NULL,
+    [PctCampoJunior] decimal(18,4) NOT NULL,
+    [HorasGerenteInvRemoto] decimal(18,4) NOT NULL,
+    [HorasCoordInvRemoto] decimal(18,4) NOT NULL,
+    [PctCtbSenior] decimal(18,4) NOT NULL,
+    [PctCtbPleno] decimal(18,4) NOT NULL,
+    [PctCtbJunior] decimal(18,4) NOT NULL,
+    [PctCtbGestao] decimal(18,4) NOT NULL,
+    [PctAvalEngenheiro] decimal(18,4) NOT NULL,
+    [PctAvalAuxiliar] decimal(18,4) NOT NULL,
+    [AtualizadoEm] datetime2 NOT NULL,
+    CONSTRAINT [PK_ParametrosComerciaisServicos] PRIMARY KEY ([Id])
 );
 GO
 
@@ -162,7 +302,31 @@ CREATE INDEX [IX_AuditoriaLogs_CriadoEm] ON [AuditoriaLogs] ([CriadoEm]);
 GO
 
 
+CREATE UNIQUE INDEX [IX_CargosMdo_Codigo] ON [CargosMdo] ([Codigo]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_CatalogoCivil_Codigo] ON [CatalogoCivil] ([Codigo]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_CatalogoPlacas_Codigo] ON [CatalogoPlacas] ([Codigo]);
+GO
+
+
 CREATE INDEX [IX_Estimativas_CriadoEm] ON [Estimativas] ([CriadoEm]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_MatrizesSetorPorte_SetorId_OrdemFaixa] ON [MatrizesSetorPorte] ([SetorId], [OrdemFaixa]);
+GO
+
+
+CREATE INDEX [IX_OrcamentosServicos_CriadoEm] ON [OrcamentosServicos] ([CriadoEm]);
+GO
+
+
+CREATE INDEX [IX_OrcamentosServicos_Status] ON [OrcamentosServicos] ([Status]);
 GO
 
 

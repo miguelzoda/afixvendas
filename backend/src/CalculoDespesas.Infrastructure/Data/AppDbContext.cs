@@ -2,6 +2,8 @@ using System.Reflection;
 using System.Text.Json;
 using CalculoDespesas.Domain;
 using CalculoDespesas.Domain.Seguranca;
+using CalculoDespesas.Domain.Servicos;
+using CalculoDespesas.Infrastructure.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -50,7 +52,7 @@ public class UsoIa
 {
     public int Id { get; set; }
     public DateTime Data { get; set; } = DateTime.UtcNow;
-    public string Tipo { get; set; } = "Pesquisa";       // Pesquisa | Teste
+    public string Tipo { get; set; } = "Pesquisa";
     public string Descricao { get; set; } = "";
     public string Modelo { get; set; } = "";
     public long TokensEntrada { get; set; }
@@ -77,6 +79,39 @@ public class InventarioSalvo
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 }
 
+public enum StatusOrcamentoServico
+{
+    Rascunho,
+    AguardandoAprovacao,
+    Aprovado,
+    EnviadoCompras,
+}
+
+/// <summary>Orçamento de Ativo Imobilizado (Serviços) com snapshot imutável dos parâmetros da data.</summary>
+public class OrcamentoServico
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid? OrcamentoOrigemId { get; set; }
+    public int Revisao { get; set; } = 1;
+    public string Titulo { get; set; } = "";
+    public string? ClienteCnpj { get; set; }
+    public string? ClienteNome { get; set; }
+    public int SetorId { get; set; } = 3;
+    public StatusOrcamentoServico Status { get; set; } = StatusOrcamentoServico.Rascunho;
+    public decimal TotalServicos { get; set; }
+    public decimal TotalExtras { get; set; }
+    public decimal TotalProposta { get; set; }
+    public bool RequerAprovacao { get; set; }
+    public string? AprovadoPor { get; set; }
+    public DateTime? AprovadoEm { get; set; }
+    public string CriadoPor { get; set; } = "";
+    public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
+    public DateTime AtualizadoEm { get; set; } = DateTime.UtcNow;
+    public string RequestJson { get; set; } = "";
+    public string ResponseJson { get; set; } = "";
+    public string SnapshotParametrosJson { get; set; } = "";
+}
+
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<ParametroRegional> ParametrosRegionais => Set<ParametroRegional>();
@@ -89,6 +124,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<UsoIa> UsosIa => Set<UsoIa>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<AuditoriaLog> AuditoriaLogs => Set<AuditoriaLog>();
+
+    // Fase 1 — Ativo Imobilizado (Serviços)
+    public DbSet<CargoMdo> CargosMdo => Set<CargoMdo>();
+    public DbSet<MatrizSetorPorte> MatrizesSetorPorte => Set<MatrizSetorPorte>();
+    public DbSet<ParametrosComerciaisServicos> ParametrosComerciaisServicos => Set<ParametrosComerciaisServicos>();
+    public DbSet<ItemCatalogoPlaca> CatalogoPlacas => Set<ItemCatalogoPlaca>();
+    public DbSet<ItemCatalogoCivil> CatalogoCivil => Set<ItemCatalogoCivil>();
+    public DbSet<OrcamentoServico> OrcamentosServicos => Set<OrcamentoServico>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -110,7 +153,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         b.Entity<ParametrosGerais>(e =>
         {
-            // No SQL Server, inserir Id = 1 em coluna IDENTITY falha sem ValueGeneratedNever.
             e.Property(p => p.Id).ValueGeneratedNever();
             e.Property(p => p.CidadeOrigem).HasMaxLength(120);
             e.Property(p => p.UfOrigem).HasMaxLength(4);
@@ -130,17 +172,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(p => p.CriadoEm);
         });
 
-        b.Entity<ImportacaoPlanilha>(e =>
-        {
-            e.Property(p => p.Arquivo).HasMaxLength(260);
-        });
-
+        b.Entity<ImportacaoPlanilha>(e => e.Property(p => p.Arquivo).HasMaxLength(260));
         b.Entity<UsoIa>(e =>
         {
             e.Property(u => u.Tipo).HasMaxLength(40);
             e.Property(u => u.Modelo).HasMaxLength(80);
         });
-
         b.Entity<InventarioSalvo>(e =>
         {
             e.Property(i => i.Titulo).HasMaxLength(200);
@@ -165,6 +202,52 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(a => a.CriadoEm);
         });
 
+        b.Entity<CargoMdo>(e =>
+        {
+            e.Property(c => c.Codigo).HasMaxLength(40);
+            e.Property(c => c.Nome).HasMaxLength(120);
+            e.Property(c => c.Grupo).HasMaxLength(30);
+            e.HasIndex(c => c.Codigo).IsUnique();
+        });
+
+        b.Entity<MatrizSetorPorte>(e =>
+        {
+            e.Property(m => m.SetorNome).HasMaxLength(120);
+            e.Property(m => m.FaixaDescricao).HasMaxLength(80);
+            e.HasIndex(m => new { m.SetorId, m.OrdemFaixa }).IsUnique();
+        });
+
+        b.Entity<ParametrosComerciaisServicos>(e => e.Property(p => p.Id).ValueGeneratedNever());
+
+        b.Entity<ItemCatalogoPlaca>(e =>
+        {
+            e.Property(p => p.Codigo).HasMaxLength(40);
+            e.Property(p => p.Nome).HasMaxLength(160);
+            e.Property(p => p.Fornecedor).HasMaxLength(80);
+            e.Property(p => p.Unidade).HasMaxLength(20);
+            e.HasIndex(p => p.Codigo).IsUnique();
+        });
+
+        b.Entity<ItemCatalogoCivil>(e =>
+        {
+            e.Property(c => c.Codigo).HasMaxLength(40);
+            e.Property(c => c.Nome).HasMaxLength(160);
+            e.Property(c => c.Categoria).HasMaxLength(60);
+            e.HasIndex(c => c.Codigo).IsUnique();
+        });
+
+        b.Entity<OrcamentoServico>(e =>
+        {
+            e.Property(o => o.Titulo).HasMaxLength(200);
+            e.Property(o => o.ClienteCnpj).HasMaxLength(24);
+            e.Property(o => o.ClienteNome).HasMaxLength(200);
+            e.Property(o => o.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(o => o.AprovadoPor).HasMaxLength(180);
+            e.Property(o => o.CriadoPor).HasMaxLength(180);
+            e.HasIndex(o => o.CriadoEm);
+            e.HasIndex(o => o.Status);
+        });
+
         var isSqlite = Database.IsSqlite();
         foreach (var entityType in b.Model.GetEntityTypes())
         {
@@ -173,8 +256,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 if (prop.ClrType == typeof(decimal))
                 {
                     if (isSqlite) prop.SetValueConverter(new ValueConverter<decimal, double>(v => (double)v, v => (decimal)v));
-                    else prop.SetPrecision(18);
-                    if (!isSqlite) prop.SetScale(4);
+                    else
+                    {
+                        prop.SetPrecision(18);
+                        prop.SetScale(4);
+                    }
                 }
                 else if (prop.ClrType == typeof(decimal?))
                 {
@@ -191,7 +277,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
-        // Datas gravadas em UTC; ao ler, marca como UTC para o JSON sair com "Z".
         c.Properties<DateTime>().HaveConversion<UtcConverter>();
     }
 
@@ -241,9 +326,36 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             });
             await SaveChangesAsync();
         }
+
+        // Seed Fase 1 (idempotente)
+        if (!await ParametrosComerciaisServicos.AnyAsync())
+        {
+            ParametrosComerciaisServicos.Add(new ParametrosComerciaisServicos { Id = 1, AtualizadoEm = DateTime.UtcNow });
+            await SaveChangesAsync();
+        }
+        if (!await CargosMdo.AnyAsync())
+        {
+            CargosMdo.AddRange(ServicosSeedData.Cargos());
+            await SaveChangesAsync();
+        }
+        if (!await MatrizesSetorPorte.AnyAsync())
+        {
+            MatrizesSetorPorte.AddRange(ServicosSeedData.Matrizes());
+            await SaveChangesAsync();
+        }
+        if (!await CatalogoPlacas.AnyAsync())
+        {
+            CatalogoPlacas.AddRange(ServicosSeedData.Placas());
+            await SaveChangesAsync();
+        }
+        if (!await CatalogoCivil.AnyAsync())
+        {
+            CatalogoCivil.AddRange(ServicosSeedData.Civil());
+            await SaveChangesAsync();
+        }
     }
 
-    /// <summary>Adiciona colunas novas em bancos SQLite criados por versões anteriores (sem migrations).</summary>
+    /// <summary>Adiciona colunas/tabelas em bancos SQLite criados por versões anteriores.</summary>
     private async Task AtualizarEsquemaAsync()
     {
         var conn = Database.GetDbConnection();
@@ -271,6 +383,41 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         await Database.ExecuteSqlRawAsync(
             "CREATE TABLE IF NOT EXISTS AuditoriaLogs (Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, UsuarioEmail TEXT NOT NULL, " +
             "Perfil TEXT NOT NULL, Acao TEXT NOT NULL, Entidade TEXT NOT NULL, DetalhesJson TEXT NULL, CriadoEm TEXT NOT NULL);");
+
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS CargosMdo (Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, Codigo TEXT NOT NULL UNIQUE, Nome TEXT NOT NULL, " +
+            "Grupo TEXT NOT NULL, SalarioMensal REAL NOT NULL, HorasMes REAL NOT NULL, PercentualEncargos REAL NOT NULL, CustoHoraBaseOverride REAL NULL, Ativo INTEGER NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS MatrizesSetorPorte (Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, SetorId INTEGER NOT NULL, SetorNome TEXT NOT NULL, " +
+            "OrdemFaixa INTEGER NOT NULL, FaixaDescricao TEXT NOT NULL, ItensMin INTEGER NOT NULL, ItensMax INTEGER NULL, " +
+            "ProdFisico INTEGER NOT NULL, ProdContabil INTEGER NOT NULL, ProdAvaliacao INTEGER NOT NULL, ProdReconstituicao INTEGER NOT NULL, " +
+            "HorasSaneamento INTEGER NOT NULL, PrazoDias INTEGER NOT NULL, UNIQUE(SetorId, OrdemFaixa));");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS ParametrosComerciaisServicos (Id INTEGER NOT NULL PRIMARY KEY, AdmComPercentual REAL NOT NULL, " +
+            "ImpostoPatrimonio REAL NOT NULL, ImpostoSolAdm REAL NOT NULL, FatorPorteAte1000 REAL NOT NULL, FatorPorteAte3000 REAL NOT NULL, " +
+            "FatorPorteAcima3000 REAL NOT NULL, TetoDenominadorV1 REAL NOT NULL, MargemDesespero REAL NOT NULL, MargemMinimo REAL NOT NULL, " +
+            "MargemPadrao REAL NOT NULL, MargemDesejavel REAL NOT NULL, MargemAlta REAL NOT NULL, MargemExcelente REAL NOT NULL, MargemTop REAL NOT NULL, " +
+            "Trimestre1 REAL NOT NULL, Trimestre2 REAL NOT NULL, Trimestre3 REAL NOT NULL, Trimestre4 REAL NOT NULL, " +
+            "AdicPremium REAL NOT NULL, AdicPadrao REAL NOT NULL, AdicLowCost REAL NOT NULL, " +
+            "PrazoAte30 REAL NOT NULL, PrazoAte60 REAL NOT NULL, PrazoAte90 REAL NOT NULL, PrazoMais120 REAL NOT NULL, " +
+            "PisoInv REAL NOT NULL, PisoCtb REAL NOT NULL, PisoInvCtb REAL NOT NULL, PisoAval REAL NOT NULL, " +
+            "MinimoItensContabil INTEGER NOT NULL, LimiarConsultoriaItens INTEGER NOT NULL, AuxiliaresPorSupervisor INTEGER NOT NULL, " +
+            "PctCampoPleno REAL NOT NULL, PctCampoJunior REAL NOT NULL, HorasGerenteInvRemoto REAL NOT NULL, HorasCoordInvRemoto REAL NOT NULL, " +
+            "PctCtbSenior REAL NOT NULL, PctCtbPleno REAL NOT NULL, PctCtbJunior REAL NOT NULL, PctCtbGestao REAL NOT NULL, " +
+            "PctAvalEngenheiro REAL NOT NULL, PctAvalAuxiliar REAL NOT NULL, AtualizadoEm TEXT NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS CatalogoPlacas (Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, Codigo TEXT NOT NULL UNIQUE, Nome TEXT NOT NULL, " +
+            "Fornecedor TEXT NOT NULL, Unidade TEXT NOT NULL, QtdMinima INTEGER NOT NULL, PrecoMinimo REAL NOT NULL, PrecoSugerido REAL NOT NULL, Ativo INTEGER NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS CatalogoCivil (Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, Codigo TEXT NOT NULL UNIQUE, Nome TEXT NOT NULL, " +
+            "Categoria TEXT NOT NULL, ValorCompleta REAL NOT NULL, ValorSomenteVu REAL NOT NULL, ValorSeguros REAL NOT NULL, AcrescimoDistanciaPct REAL NOT NULL, Ativo INTEGER NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS OrcamentosServicos (Id TEXT NOT NULL PRIMARY KEY, OrcamentoOrigemId TEXT NULL, Revisao INTEGER NOT NULL, " +
+            "Titulo TEXT NOT NULL, ClienteCnpj TEXT NULL, ClienteNome TEXT NULL, SetorId INTEGER NOT NULL, Status TEXT NOT NULL, " +
+            "TotalServicos REAL NOT NULL, TotalExtras REAL NOT NULL, TotalProposta REAL NOT NULL, RequerAprovacao INTEGER NOT NULL, " +
+            "AprovadoPor TEXT NULL, AprovadoEm TEXT NULL, CriadoPor TEXT NOT NULL, CriadoEm TEXT NOT NULL, AtualizadoEm TEXT NOT NULL, " +
+            "RequestJson TEXT NOT NULL, ResponseJson TEXT NOT NULL, SnapshotParametrosJson TEXT NOT NULL);");
+
         if (colunas.Count > 0 && !colunas.Contains(nameof(Domain.ParametrosGerais.CustoKmCarro)))
             await Database.ExecuteSqlRawAsync(
                 "ALTER TABLE ParametrosGerais ADD COLUMN CustoKmCarro REAL NOT NULL DEFAULT 0.8;" +

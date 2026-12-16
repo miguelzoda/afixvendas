@@ -28,6 +28,11 @@ public class AppDbContextSqlServerTests
 
         Assert.Equal(54, await db.ParametrosRegionais.CountAsync());
         Assert.Equal(1, await db.ParametrosGerais.CountAsync());
+        Assert.Equal(17, await db.CargosMdo.CountAsync());
+        Assert.Equal(72, await db.MatrizesSetorPorte.CountAsync());
+        Assert.Equal(1, await db.ParametrosComerciaisServicos.CountAsync());
+        Assert.Equal(9, await db.CatalogoPlacas.CountAsync());
+        Assert.Equal(10, await db.CatalogoCivil.CountAsync());
         var admin = await db.Usuarios.SingleAsync();
         Assert.Equal(PerfilUsuario.Admin, admin.Perfil);
         Assert.Equal("admin@afixcode.com.br", admin.Email);
@@ -54,6 +59,12 @@ public class AppDbContextSqlServerTests
         var ddl = db.Database.GenerateCreateScript();
         Assert.Contains("CREATE TABLE [Usuarios]", ddl);
         Assert.Contains("CREATE TABLE [AuditoriaLogs]", ddl);
+        Assert.Contains("CREATE TABLE [CargosMdo]", ddl);
+        Assert.Contains("CREATE TABLE [MatrizesSetorPorte]", ddl);
+        Assert.Contains("CREATE TABLE [ParametrosComerciaisServicos]", ddl);
+        Assert.Contains("CREATE TABLE [CatalogoPlacas]", ddl);
+        Assert.Contains("CREATE TABLE [CatalogoCivil]", ddl);
+        Assert.Contains("CREATE TABLE [OrcamentosServicos]", ddl);
         Assert.Contains("decimal(18,4)", ddl);
         Assert.DoesNotContain("AUTOINCREMENT", ddl, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("PRAGMA", ddl, StringComparison.OrdinalIgnoreCase);

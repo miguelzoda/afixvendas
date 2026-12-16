@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<PesquisaPrecosService>();
         services.AddScoped<EstimativaService>();
         services.AddScoped<ParametrosService>();
+        services.AddScoped<ServicosOrcamentoService>();
         services.AddHttpClient<LocalidadeService>(c =>
         {
             c.Timeout = TimeSpan.FromSeconds(10);

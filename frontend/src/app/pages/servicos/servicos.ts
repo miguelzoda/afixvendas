@@ -1,0 +1,350 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { MatCardModule } from '@angular/material/card';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { AuthService } from '../../core/auth.service';
+import { ServicosService } from '../../core/servicos.service';
+import {
+  CalculoServicosRequest,
+  CalculoServicosResponse,
+  CivilSelecionadaInput,
+  ItemAdicionalInput,
+  OrcamentoServicoResumoDto,
+  PlacaSelecionadaInput,
+  SETORES_AFIXCODE,
+  SnapshotReferenciasServicosDto,
+} from '../../core/servicos.models';
+
+@Component({
+  selector: 'app-servicos',
+  imports: [
+    FormsModule,
+    DecimalPipe,
+    RouterLink,
+    MatCardModule,
+    MatTabsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+    MatExpansionModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
+  ],
+  templateUrl: './servicos.html',
+  styleUrl: './servicos.scss',
+})
+export class ServicosPage implements OnInit {
+  private readonly svc = inject(ServicosService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly auth = inject(AuthService);
+
+  readonly setores = SETORES_AFIXCODE;
+  readonly referencias = signal<SnapshotReferenciasServicosDto | null>(null);
+  readonly resultado = signal<CalculoServicosResponse | null>(null);
+  readonly resumoSalvo = signal<OrcamentoServicoResumoDto | null>(null);
+
+  readonly carregando = signal(false);
+  readonly buscandoCnpj = signal(false);
+  readonly salvando = signal(false);
+  readonly erro = signal<string | null>(null);
+  readonly avisoCnpj = signal<string | null>(null);
+  readonly feedback = signal<string | null>(null);
+  readonly copiadoCrm = signal(false);
+
+  req: CalculoServicosRequest = this.criarPadrao();
+  private timerCalculo: ReturnType<typeof setTimeout> | null = null;
+
+  readonly horasEditadasCount = computed(() =>
+    Object.keys(this.req.horasPorCargoOverride ?? {}).length,
+  );
+
+  async ngOnInit(): Promise<void> {
+    this.carregando.set(true);
+    try {
+      const refs = await this.svc.referencias();
+      this.referencias.set(refs);
+
+      const id = this.route.snapshot.paramMap.get('id');
+      if (id) {
+        const detalhe = await this.svc.obterOrcamento(id);
+        this.resumoSalvo.set(detalhe.resumo);
+        this.req = {
+          ...detalhe.request,
+          horasPorCargoOverride: detalhe.request.horasPorCargoOverride ?? {},
+          placas: detalhe.request.placas ?? [],
+          avaliacoesCivis: detalhe.request.avaliacoesCivis ?? [],
+          itensAdicionais: detalhe.request.itensAdicionais ?? [],
+        };
+        this.resultado.set(detalhe.response);
+      } else {
+        await this.recalcular();
+      }
+    } catch {
+      this.erro.set('Não foi possível carregar os parâmetros iniciais de Serviços.');
+    } finally {
+      this.carregando.set(false);
+    }
+  }
+
+  agendarCalculo(): void {
+    if (this.timerCalculo) clearTimeout(this.timerCalculo);
+    this.timerCalculo = setTimeout(() => {
+      void this.recalcular();
+    }, 180);
+  }
+
+  async recalcular(): Promise<void> {
+    this.erro.set(null);
+    try {
+      const res = await this.svc.calcular(this.req);
+      this.resultado.set(res);
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Erro ao calcular o orçamento.'));
+    }
+  }
+
+  async consultarCnpj(): Promise<void> {
+    const cnpj = (this.req.cnpj ?? '').replace(/\D/g, '');
+    if (cnpj.length !== 14) {
+      this.avisoCnpj.set('Informe os 14 dígitos do CNPJ.');
+      return;
+    }
+    this.avisoCnpj.set(null);
+    this.buscandoCnpj.set(true);
+    try {
+      const emp = await this.svc.consultarCnpj(cnpj);
+      this.req.cnpj = emp.cnpj;
+      this.req.razaoSocial = emp.razaoSocial;
+      this.req.cnaeCodigo = emp.cnaeCodigo ?? null;
+      this.req.cnaeDescricao = emp.cnaeDescricao ?? null;
+      this.req.setorId = emp.setorId;
+      if (!this.req.titulo) this.req.titulo = emp.nomeFantasia || emp.razaoSocial;
+      this.avisoCnpj.set(
+        emp.setorPorCnae
+          ? `CNAE ${emp.cnaeCodigo} → Setor "${emp.setorNome}" identificado.`
+          : 'CNPJ localizado. Setor padrão aplicado (ajuste se necessário).',
+      );
+      await this.recalcular();
+    } catch {
+      this.avisoCnpj.set('CNPJ não encontrado na BrasilAPI. Preencha manualmente.');
+    } finally {
+      this.buscandoCnpj.set(false);
+    }
+  }
+
+  alterarHorasCargo(etapa: string, cargoCodigo: string, valor: number): void {
+    const horas = Number.isFinite(valor) && valor >= 0 ? valor : 0;
+    const atual = { ...(this.req.horasPorCargoOverride ?? {}) };
+    atual[`${etapa}:${cargoCodigo}`] = horas;
+    this.req.horasPorCargoOverride = atual;
+    this.agendarCalculo();
+  }
+
+  limparHorasManuais(): void {
+    this.req.horasPorCargoOverride = {};
+    void this.recalcular();
+  }
+
+  // ---- Blocos Opcionais ----
+  adicionarPlaca(): void {
+    const primeira = this.referencias()?.placas[0];
+    if (!primeira) return;
+    const item: PlacaSelecionadaInput = {
+      codigo: primeira.codigo,
+      quantidade: Math.max(primeira.qtdMinima, this.req.qtdInventario || 0),
+      valorUnitarioOverride: null,
+    };
+    this.req.placas = [...this.req.placas, item];
+    void this.recalcular();
+  }
+
+  copiarQtdInventarioParaPlaca(idx: number): void {
+    const lista = [...this.req.placas];
+    if (!lista[idx]) return;
+    lista[idx] = { ...lista[idx], quantidade: Math.max(0, this.req.qtdInventario) };
+    this.req.placas = lista;
+    void this.recalcular();
+  }
+
+  removerPlaca(idx: number): void {
+    this.req.placas = this.req.placas.filter((_, i) => i !== idx);
+    void this.recalcular();
+  }
+
+  adicionarCivil(): void {
+    const primeiro = this.referencias()?.civil[0];
+    if (!primeiro) return;
+    const item: CivilSelecionadaInput = {
+      codigo: primeiro.codigo,
+      quantidade: 1,
+      escopo: 'Completa',
+      distancia300a500Km: false,
+      valorUnitarioOverride: null,
+    };
+    this.req.avaliacoesCivis = [...this.req.avaliacoesCivis, item];
+    void this.recalcular();
+  }
+
+  removerCivil(idx: number): void {
+    this.req.avaliacoesCivis = this.req.avaliacoesCivis.filter((_, i) => i !== idx);
+    void this.recalcular();
+  }
+
+  adicionarAdicional(): void {
+    const item: ItemAdicionalInput = {
+      descricao: '',
+      unidade: 'Serv',
+      quantidade: 1,
+      valorUnitario: 0,
+    };
+    this.req.itensAdicionais = [...this.req.itensAdicionais, item];
+  }
+
+  removerAdicional(idx: number): void {
+    this.req.itensAdicionais = this.req.itensAdicionais.filter((_, i) => i !== idx);
+    void this.recalcular();
+  }
+
+  // ---- Persistência & Fluxo ----
+  async salvar(): Promise<void> {
+    this.erro.set(null);
+    this.feedback.set(null);
+    this.salvando.set(true);
+    try {
+      const id = this.resumoSalvo()?.id ?? null;
+      const detalhe = await this.svc.salvarOrcamento(this.req, id);
+      this.resumoSalvo.set(detalhe.resumo);
+      this.resultado.set(detalhe.response);
+      this.feedback.set(`Orçamento salvo (Rev. ${detalhe.resumo.revisao}) com snapshot congelado.`);
+      if (!id) {
+        void this.router.navigate(['/servicos', detalhe.resumo.id], { replaceUrl: true });
+      }
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Erro ao salvar orçamento.'));
+    } finally {
+      this.salvando.set(false);
+    }
+  }
+
+  async duplicarRevisao(): Promise<void> {
+    const id = this.resumoSalvo()?.id;
+    if (!id) return;
+    this.salvando.set(true);
+    try {
+      const nova = await this.svc.duplicarRevisao(id);
+      this.resumoSalvo.set(nova.resumo);
+      this.req = nova.request;
+      this.resultado.set(nova.response);
+      this.feedback.set(`Revisão ${nova.resumo.revisao} criada.`);
+      void this.router.navigate(['/servicos', nova.resumo.id]);
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Erro ao criar revisão.'));
+    } finally {
+      this.salvando.set(false);
+    }
+  }
+
+  async solicitarAprovacao(): Promise<void> {
+    const id = this.resumoSalvo()?.id;
+    if (!id) return;
+    try {
+      const resumo = await this.svc.solicitarAprovacao(id);
+      this.resumoSalvo.set(resumo);
+      this.feedback.set('Enviado para aprovação do Glauco.');
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Erro ao solicitar aprovação.'));
+    }
+  }
+
+  async aprovar(): Promise<void> {
+    const id = this.resumoSalvo()?.id;
+    if (!id) return;
+    try {
+      const resumo = await this.svc.aprovar(id);
+      this.resumoSalvo.set(resumo);
+      this.feedback.set('Orçamento aprovado.');
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Erro ao aprovar orçamento.'));
+    }
+  }
+
+  copiarTabelaCrm(): void {
+    const itens = this.resultado()?.itensProposta ?? [];
+    if (itens.length === 0) return;
+    const linhas = [
+      ['Qtd.', 'Un.', 'Item', 'Valor unit.', 'Desconto', 'Total'].join('\t'),
+      ...itens.map(i => [
+        i.quantidade.toLocaleString('pt-BR'),
+        i.unidade,
+        i.item,
+        i.valorUnitario.toFixed(2).replace('.', ','),
+        `${i.descontoPercentual}%`,
+        i.total.toFixed(2).replace('.', ','),
+      ].join('\t')),
+    ];
+    void navigator.clipboard.writeText(linhas.join('\n')).then(() => {
+      this.copiadoCrm.set(true);
+      setTimeout(() => this.copiadoCrm.set(false), 2200);
+    });
+  }
+
+  private criarPadrao(): CalculoServicosRequest {
+    return {
+      titulo: '',
+      cnpj: '',
+      razaoSocial: '',
+      cnaeCodigo: null,
+      cnaeDescricao: null,
+      setorId: 6,
+      qtdInventario: 5000,
+      qtdContabil: 5000,
+      incluirSaneamento: true,
+      incluirCpcs: false,
+      qtdAvaliacao: 5000,
+      diasVisitaTecnicaEngenheiro: 0,
+      trocaPlacasAntigas: false,
+      baseContabilDesorganizada: false,
+      ambienteRestritoIndustrial: false,
+      percentualJaEmplaquetado: 0,
+      produtividadeInvOverride: null,
+      produtividadeCtbOverride: null,
+      produtividadeAvalOverride: null,
+      tecnicosCampoDesejados: null,
+      empresaFaturamento: 'Patrimonio',
+      margemPreset: 'Padrao',
+      margemPersonalizada: null,
+      trimestre: 2,
+      tipoServico: 'Padrao',
+      prazoPagamento: 'Ate30',
+      regimeDespesasViagem: 'Reembolso',
+      descontoPercentual: 0,
+      horasPorCargoOverride: {},
+      placas: [],
+      avaliacoesCivis: [],
+      itensAdicionais: [],
+    };
+  }
+
+  private extrairErro(e: unknown, fallback: string): string {
+    if (e instanceof HttpErrorResponse) {
+      const body = e.error as { erro?: string; detalhes?: string[] } | null;
+      if (body?.detalhes?.length) return body.detalhes.join(' ');
+      if (body?.erro) return body.erro;
+    }
+    return fallback;
+  }
+}
