@@ -4,6 +4,7 @@ using CalculoDespesas.Infrastructure.Crm;
 using CalculoDespesas.Infrastructure.Data;
 using CalculoDespesas.Infrastructure.Ia;
 using CalculoDespesas.Infrastructure.Localidade;
+using CalculoDespesas.Infrastructure.Mcp;
 using CalculoDespesas.Infrastructure.Pesquisa;
 using CalculoDespesas.Infrastructure.Servicos;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<PesquisaPrecosService>();
         services.AddScoped<GeminiIaService>();
         services.AddScoped<ComprasService>();
+        services.AddScoped<OAuthMcpService>();
+        services.AddScoped<McpToolDispatcher>();
         services.AddHttpClient<IAfixCrmClient, AfixCrmHttpClient>(c =>
         {
             c.Timeout = TimeSpan.FromSeconds(30);

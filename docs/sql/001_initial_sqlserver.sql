@@ -127,6 +127,45 @@ CREATE TABLE [MatrizesSetorPorte] (
 GO
 
 
+CREATE TABLE [OAuthClientes] (
+    [ClientId] nvarchar(80) NOT NULL,
+    [ClientName] nvarchar(160) NOT NULL,
+    [RedirectUrisJson] nvarchar(1000) NOT NULL,
+    [TokenEndpointAuthMethod] nvarchar(40) NOT NULL,
+    [CriadoEm] datetime2 NOT NULL,
+    CONSTRAINT [PK_OAuthClientes] PRIMARY KEY ([ClientId])
+);
+GO
+
+
+CREATE TABLE [OAuthCodigos] (
+    [CodeHash] nvarchar(64) NOT NULL,
+    [ClientId] nvarchar(80) NOT NULL,
+    [UsuarioId] uniqueidentifier NOT NULL,
+    [RedirectUri] nvarchar(500) NOT NULL,
+    [CodeChallenge] nvarchar(128) NOT NULL,
+    [Scope] nvarchar(200) NOT NULL,
+    [ExpiraEm] datetime2 NOT NULL,
+    [UsadoEm] datetime2 NULL,
+    [CriadoEm] datetime2 NOT NULL,
+    CONSTRAINT [PK_OAuthCodigos] PRIMARY KEY ([CodeHash])
+);
+GO
+
+
+CREATE TABLE [OAuthRefreshTokens] (
+    [TokenHash] nvarchar(64) NOT NULL,
+    [ClientId] nvarchar(80) NOT NULL,
+    [UsuarioId] uniqueidentifier NOT NULL,
+    [Scope] nvarchar(200) NOT NULL,
+    [ExpiraEm] datetime2 NOT NULL,
+    [RevogadoEm] datetime2 NULL,
+    [CriadoEm] datetime2 NOT NULL,
+    CONSTRAINT [PK_OAuthRefreshTokens] PRIMARY KEY ([TokenHash])
+);
+GO
+
+
 CREATE TABLE [OrcamentosServicos] (
     [Id] uniqueidentifier NOT NULL,
     [OrcamentoOrigemId] uniqueidentifier NULL,
@@ -395,6 +434,22 @@ GO
 
 
 CREATE UNIQUE INDEX [IX_MatrizesSetorPorte_SetorId_OrdemFaixa] ON [MatrizesSetorPorte] ([SetorId], [OrdemFaixa]);
+GO
+
+
+CREATE INDEX [IX_OAuthCodigos_ExpiraEm] ON [OAuthCodigos] ([ExpiraEm]);
+GO
+
+
+CREATE INDEX [IX_OAuthCodigos_UsuarioId] ON [OAuthCodigos] ([UsuarioId]);
+GO
+
+
+CREATE INDEX [IX_OAuthRefreshTokens_ExpiraEm] ON [OAuthRefreshTokens] ([ExpiraEm]);
+GO
+
+
+CREATE INDEX [IX_OAuthRefreshTokens_UsuarioId] ON [OAuthRefreshTokens] ([UsuarioId]);
 GO
 
 

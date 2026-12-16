@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Serialization;
+using CalculoDespesas.Api.Controllers;
 using CalculoDespesas.Domain.Compras;
 using CalculoDespesas.Domain.Crm;
 using CalculoDespesas.Domain.Ia;
@@ -16,6 +17,7 @@ using CalculoDespesas.Infrastructure.Pesquisa;
 using CalculoDespesas.Infrastructure.Servicos;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.IdentityModel.Tokens;
 
@@ -56,6 +58,21 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(authOptions.JwtSecret)),
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromMinutes(2),
+        };
+        o.Events = new JwtBearerEvents
+        {
+            OnChallenge = ctx =>
+            {
+                if (ctx.Request.Path.StartsWithSegments("/mcp"))
+                {
+                    ctx.HandleResponse();
+                    var baseUrl = OAuthMcpController.ObterBaseUrlPublica(ctx.Request, builder.Configuration);
+                    ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    ctx.Response.Headers.WWWAuthenticate =
+                        $"Bearer realm=\"AfixVendas\", resource_metadata=\"{baseUrl}/.well-known/oauth-protected-resource\"";
+                }
+                return Task.CompletedTask;
+            },
         };
     });
 builder.Services.AddAuthorization();
@@ -128,6 +145,10 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
     await ctx.Response.WriteAsJsonAsync(corpo);
 }));
 
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
+});
 app.UseResponseCompression();
 app.UseCors();
 

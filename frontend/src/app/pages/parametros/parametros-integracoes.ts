@@ -1,6 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,6 +15,19 @@ import { ComprasService } from '../../core/compras.service';
 import { StatusAppDespesasDto } from '../../core/compras.models';
 import { CrmService } from '../../core/crm.service';
 import { ResultadoTesteCrmDto, StatusCrmConfigDto } from '../../core/crm.models';
+
+interface McpClienteDto {
+  clientId: string;
+  clientName: string;
+  redirectUris: string[];
+  criadoEm: string;
+}
+
+interface McpStatusAdminDto {
+  clientesRegistrados: number;
+  sessoesRefreshAtivas: number;
+  clientes: McpClienteDto[];
+}
 
 @Component({
   selector: 'app-parametros-integracoes',
@@ -130,6 +145,41 @@ import { ResultadoTesteCrmDto, StatusCrmConfigDto } from '../../core/crm.models'
           }
         </mat-card-content>
       </mat-card>
+
+      <!-- Servidor MCP (Claude & ChatGPT) -->
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>Servidor MCP (/mcp · Claude &amp; ChatGPT)</mat-card-title>
+          <mat-card-subtitle>OAuth 2.1 + PKCE S256 + Dynamic Client Registration (HTTPS público no IIS)</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="alerta info" style="margin-bottom: 12px;">
+            <mat-icon>hub</mat-icon>
+            <span>
+              URL do conector: <code>{{ mcpUrl }}</code>
+              <button mat-button type="button" (click)="copiarMcpUrl()">Copiar URL</button>
+            </span>
+          </div>
+
+          @if (mcp(); as m) {
+            <p class="muted">
+              Clientes registrados (DCR): <strong>{{ m.clientesRegistrados }}</strong> ·
+              Sessões refresh ativas: <strong>{{ m.sessoesRefreshAtivas }}</strong>
+            </p>
+            @if (m.clientes.length > 0) {
+              <ul class="lista-mcp">
+                @for (cli of m.clientes; track cli.clientId) {
+                  <li><strong>{{ cli.clientName }}</strong> · <code>{{ cli.clientId }}</code></li>
+                }
+              </ul>
+            }
+          }
+
+          <button mat-stroked-button color="warn" type="button" (click)="revogarSessoesMcp()" [disabled]="revogandoMcp()">
+            <mat-icon>logout</mat-icon> {{ revogandoMcp() ? 'Revogando…' : 'Revogar todas as sessões MCP' }}
+          </button>
+        </mat-card-content>
+      </mat-card>
     </div>
   `,
   styles: `
@@ -137,21 +187,27 @@ import { ResultadoTesteCrmDto, StatusCrmConfigDto } from '../../core/crm.models'
     .col-form { display: flex; flex-direction: column; gap: 6px; }
     .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn-primario { background: var(--navy-700, #002449) !important; color: #ffffff !important; }
+    .lista-mcp { margin: 8px 0 12px; padding-left: 18px; font-size: 0.86rem; }
   `,
 })
 export class ParametrosIntegracoesTab implements OnInit {
   private readonly crmSvc = inject(CrmService);
   private readonly comprasSvc = inject(ComprasService);
+  private readonly http = inject(HttpClient);
   private readonly snack = inject(MatSnackBar);
 
   readonly crm = signal<StatusCrmConfigDto | null>(null);
   readonly appStatus = signal<StatusAppDespesasDto | null>(null);
+  readonly mcp = signal<McpStatusAdminDto | null>(null);
   readonly testeCrm = signal<ResultadoTesteCrmDto | null>(null);
   readonly testeApp = signal<{ ok: boolean; mensagem: string } | null>(null);
 
   readonly salvando = signal(false);
   readonly testandoCrm = signal(false);
   readonly testandoApp = signal(false);
+  readonly revogandoMcp = signal(false);
+
+  readonly mcpUrl = typeof window !== 'undefined' ? `${window.location.origin}/mcp` : '/mcp';
 
   baseUrlEdit = 'https://sistemas.afixcode.com.br/afixcrm-api';
   ambienteEdit: 'teste' | 'producao' = 'teste';
@@ -163,14 +219,16 @@ export class ParametrosIntegracoesTab implements OnInit {
 
   async carregar(): Promise<void> {
     try {
-      const [c, app] = await Promise.all([
+      const [c, app, mcp] = await Promise.all([
         this.crmSvc.obterConfig(),
         this.comprasSvc.statusAppDespesas(),
+        firstValueFrom(this.http.get<McpStatusAdminDto>('/api/v1/mcp/admin/status')),
       ]);
       this.crm.set(c);
       this.baseUrlEdit = c.baseUrl;
       this.ambienteEdit = c.ambiente;
       this.appStatus.set(app);
+      this.mcp.set(mcp);
     } catch (e: unknown) {
       this.snack.open(mensagemErro(e), 'OK', { duration: 4000 });
     }
@@ -224,6 +282,26 @@ export class ParametrosIntegracoesTab implements OnInit {
       this.snack.open(mensagemErro(e), 'OK', { duration: 4000 });
     } finally {
       this.testandoApp.set(false);
+    }
+  }
+
+  copiarMcpUrl(): void {
+    void navigator.clipboard.writeText(this.mcpUrl).then(() => {
+      this.snack.open('URL /mcp copiada!', 'OK', { duration: 2200 });
+    });
+  }
+
+  async revogarSessoesMcp(): Promise<void> {
+    if (!confirm('Revogar todas as sessões OAuth MCP ativas? Claude e ChatGPT precisarão autenticar novamente.')) return;
+    this.revogandoMcp.set(true);
+    try {
+      const res = await firstValueFrom(this.http.post<{ mensagem: string }>('/api/v1/mcp/admin/revogar-sessoes', {}));
+      this.snack.open(res.mensagem, 'OK', { duration: 3000 });
+      await this.carregar();
+    } catch (e: unknown) {
+      this.snack.open(mensagemErro(e), 'OK', { duration: 4000 });
+    } finally {
+      this.revogandoMcp.set(false);
     }
   }
 }

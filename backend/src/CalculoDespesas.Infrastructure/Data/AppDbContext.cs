@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using CalculoDespesas.Domain;
 using CalculoDespesas.Domain.Compras;
+using CalculoDespesas.Domain.Mcp;
 using CalculoDespesas.Domain.Seguranca;
 using CalculoDespesas.Domain.Servicos;
 using CalculoDespesas.Domain.Viagem;
@@ -139,6 +140,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     // Fase 4 — Central de Compras
     public DbSet<ProjetoCompra> ProjetosCompras => Set<ProjetoCompra>();
     public DbSet<LancamentoCompra> LancamentosCompras => Set<LancamentoCompra>();
+
+    // Fase 5 — OAuth 2.1 / MCP Server
+    public DbSet<OAuthCliente> OAuthClientes => Set<OAuthCliente>();
+    public DbSet<OAuthCodigoAutorizacao> OAuthCodigos => Set<OAuthCodigoAutorizacao>();
+    public DbSet<OAuthRefreshToken> OAuthRefreshTokens => Set<OAuthRefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -292,6 +298,37 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(l => l.LancadoPor).HasMaxLength(180);
             e.HasIndex(l => new { l.ProjetoCompraId, l.IdExterno });
             e.HasIndex(l => l.DataDespesa);
+        });
+
+        b.Entity<OAuthCliente>(e =>
+        {
+            e.HasKey(c => c.ClientId);
+            e.Property(c => c.ClientId).HasMaxLength(80);
+            e.Property(c => c.ClientName).HasMaxLength(160);
+            e.Property(c => c.RedirectUrisJson).HasMaxLength(1000);
+            e.Property(c => c.TokenEndpointAuthMethod).HasMaxLength(40);
+        });
+
+        b.Entity<OAuthCodigoAutorizacao>(e =>
+        {
+            e.HasKey(c => c.CodeHash);
+            e.Property(c => c.CodeHash).HasMaxLength(64);
+            e.Property(c => c.ClientId).HasMaxLength(80);
+            e.Property(c => c.RedirectUri).HasMaxLength(500);
+            e.Property(c => c.CodeChallenge).HasMaxLength(128);
+            e.Property(c => c.Scope).HasMaxLength(200);
+            e.HasIndex(c => c.UsuarioId);
+            e.HasIndex(c => c.ExpiraEm);
+        });
+
+        b.Entity<OAuthRefreshToken>(e =>
+        {
+            e.HasKey(t => t.TokenHash);
+            e.Property(t => t.TokenHash).HasMaxLength(64);
+            e.Property(t => t.ClientId).HasMaxLength(80);
+            e.Property(t => t.Scope).HasMaxLength(200);
+            e.HasIndex(t => t.UsuarioId);
+            e.HasIndex(t => t.ExpiraEm);
         });
 
         var isSqlite = Database.IsSqlite();
@@ -483,6 +520,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             "CREATE TABLE IF NOT EXISTS LancamentosCompras (Id TEXT NOT NULL PRIMARY KEY, ProjetoCompraId TEXT NOT NULL, Categoria TEXT NOT NULL, " +
             "DataDespesa TEXT NOT NULL, Descricao TEXT NOT NULL, Fornecedor TEXT NULL, Valor REAL NOT NULL, NumeroNfOuRecibo TEXT NULL, " +
             "Observacao TEXT NULL, JustificativaEstouro TEXT NULL, Origem TEXT NOT NULL, IdExterno TEXT NULL, LancadoPor TEXT NOT NULL, CriadoEm TEXT NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS OAuthClientes (ClientId TEXT NOT NULL PRIMARY KEY, ClientName TEXT NOT NULL, " +
+            "RedirectUrisJson TEXT NOT NULL, TokenEndpointAuthMethod TEXT NOT NULL, CriadoEm TEXT NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS OAuthCodigos (CodeHash TEXT NOT NULL PRIMARY KEY, ClientId TEXT NOT NULL, UsuarioId TEXT NOT NULL, " +
+            "RedirectUri TEXT NOT NULL, CodeChallenge TEXT NOT NULL, Scope TEXT NOT NULL, ExpiraEm TEXT NOT NULL, UsadoEm TEXT NULL, CriadoEm TEXT NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS OAuthRefreshTokens (TokenHash TEXT NOT NULL PRIMARY KEY, ClientId TEXT NOT NULL, UsuarioId TEXT NOT NULL, " +
+            "Scope TEXT NOT NULL, ExpiraEm TEXT NOT NULL, RevogadoEm TEXT NULL, CriadoEm TEXT NOT NULL);");
 
         if (colunas.Count > 0 && !colunas.Contains(nameof(Domain.ParametrosGerais.CustoKmCarro)))
             await Database.ExecuteSqlRawAsync(
