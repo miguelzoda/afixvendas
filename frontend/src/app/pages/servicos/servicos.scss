@@ -41,36 +41,29 @@
 
 .layout-duas-colunas {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 310px;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  gap: 16px;
   align-items: start;
 }
 
 .aba-corpo {
-  padding-top: 16px;
+  padding-top: 12px;
 }
-
-.card-pad {
-  padding: 20px;
-}
-
-.campo-cnpj { max-width: 220px; }
-.campo-grande { flex: 2 1 280px !important; }
 
 .grid-escopo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
 }
 
 .bloco-frente {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px;
-  border-radius: 12px;
+  padding: 12px;
+  border-radius: 10px;
   background: var(--surface-app, #f5f7fa);
-  border: 1px solid var(--gray-200, #d6dce5);
+  border: 1px solid rgba(19, 27, 46, 0.08);
 }
 
 .frente-titulo {
@@ -145,37 +138,37 @@
 
 .raiox-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
 .raiox-item {
-  padding: 12px;
-  border-radius: 12px;
+  padding: 10px;
+  border-radius: 10px;
   background: var(--surface-app, #f5f7fa);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  span { font-size: 0.78rem; color: var(--text-secondary, #4c5770); }
-  strong { font-size: 1rem; color: var(--text-primary, #131b2e); }
+  gap: 2px;
+  span { font-size: 0.74rem; color: var(--text-secondary, #4c5770); }
+  strong { font-size: 0.92rem; color: var(--text-primary, #131b2e); }
 }
 
 .acoes-aprovacao {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 /* COLUNA DIREITA FIXA */
 .coluna-resumo {
   position: sticky;
-  top: 20px;
+  top: 16px;
 }
 
 .resumo-vivo {
-  border-top: 4px solid var(--navy-700, #002449);
+  padding: 14px !important;
 }
 
 .resumo-topo {
@@ -183,48 +176,49 @@
   align-items: center;
   justify-content: space-between;
   font-weight: 700;
-  margin-bottom: 14px;
+  font-size: 0.9rem;
+  margin-bottom: 10px;
 }
 
 .pill-ok {
-  font-size: 0.75rem;
-  padding: 3px 10px;
+  font-size: 0.72rem;
+  padding: 2px 8px;
   border-radius: 999px;
   background: #dff5e3;
   color: #0f5223;
 }
 
 .pill-alerta {
-  font-size: 0.75rem;
-  padding: 3px 10px;
+  font-size: 0.72rem;
+  padding: 2px 8px;
   border-radius: 999px;
   background: #fdecec;
   color: #8c1d18;
 }
 
 .resumo-total {
-  padding: 14px;
-  border-radius: 12px;
+  padding: 12px;
+  border-radius: 10px;
   background: var(--navy-700, #002449);
   color: #ffffff;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-bottom: 14px;
-  small { color: rgba(255, 255, 255, 0.75); font-size: 0.78rem; }
-  strong { font-size: 1.45rem; color: var(--accent-primary, #17d3ff); }
+  gap: 2px;
+  margin-bottom: 12px;
+  small { color: rgba(255, 255, 255, 0.75); font-size: 0.74rem; }
+  strong { font-size: 1.28rem; color: var(--accent-primary, #17d3ff); }
 }
 
 .resumo-linhas {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-bottom: 12px;
+  gap: 6px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--gray-200, #d6dce5);
   div {
     display: flex;
     justify-content: space-between;
-    font-size: 0.88rem;
+    font-size: 0.82rem;
   }
 }
 

@@ -23,52 +23,47 @@
   <mat-card-header><mat-card-title>Cabeçalho</mat-card-title></mat-card-header>
   <mat-card-content>
     <div class="linha">
-      <mat-form-field class="largo">
-        <mat-label>Título / cliente (opcional)</mat-label>
+      <mat-form-field class="w-lg">
+        <mat-label>Título / cliente</mat-label>
         <input matInput [ngModel]="cab().titulo" (ngModelChange)="atualizarCab({ titulo: $event })" />
       </mat-form-field>
-      <mat-form-field>
-        <mat-label>Produtividade padrão</mat-label>
+      <mat-form-field class="w-sm">
+        <mat-label>Produtividade</mat-label>
         <input matInput type="number" min="1" [ngModel]="cab().produtividadePadrao" (ngModelChange)="mudarProdutividadePadrao($event)"
                [placeholder]="'' + produtividadeSistema()" />
-        <span matTextSuffix>itens/dia/téc.</span>
-        <mat-hint>Vazio = {{ produtividadeSistema() }} (planilha)</mat-hint>
+        <span matTextSuffix>itens/d</span>
       </mat-form-field>
-      <mat-form-field>
-        <mat-label>Vr. refeição padrão</mat-label>
+      <mat-form-field class="w-sm">
+        <mat-label>Refeição</mat-label>
         <span matTextPrefix>R$&nbsp;</span>
         <input matInput type="number" min="0" step="0.01" [ngModel]="cab().valorRefeicaoPadrao"
                (ngModelChange)="atualizarCab({ valorRefeicaoPadrao: $event === '' ? null : $event })" />
-        <mat-hint>
-          @if (usaPesquisa()) { Vazio = média online de almoço e jantar } @else { Usado só no cálculo otimizado }
-        </mat-hint>
       </mat-form-field>
     </div>
 
     <div class="linha">
       <mat-button-toggle-group class="tipo-prazo" [value]="tipoPrazo()" (change)="tipoPrazo.set($event.value)" aria-label="Tipo de prazo">
-        <mat-button-toggle value="dias">Prazo em dias</mat-button-toggle>
-        <mat-button-toggle value="data">Prazo em data</mat-button-toggle>
+        <mat-button-toggle value="dias">Prazo (dias)</mat-button-toggle>
+        <mat-button-toggle value="data">Prazo (data)</mat-button-toggle>
       </mat-button-toggle-group>
       @if (tipoPrazo() === 'dias') {
-        <mat-form-field>
-          <mat-label>Prazo máximo do projeto</mat-label>
+        <mat-form-field class="w-sm">
+          <mat-label>Prazo máximo</mat-label>
           <input matInput type="number" min="1" [ngModel]="cab().prazoDias" (ngModelChange)="atualizarCab({ prazoDias: $event || null })" />
-          <span matTextSuffix>dias úteis</span>
+          <span matTextSuffix>dias</span>
         </mat-form-field>
       } @else {
-        <mat-form-field>
-          <mat-label>Data limite do projeto</mat-label>
+        <mat-form-field class="w-sm">
+          <mat-label>Data limite</mat-label>
           <input matInput type="date" [ngModel]="cab().prazoData" (ngModelChange)="atualizarCab({ prazoData: $event || null })" />
         </mat-form-field>
       }
-      <mat-form-field>
-        <mat-label>Início dos trabalhos</mat-label>
+      <mat-form-field class="w-sm">
+        <mat-label>Início</mat-label>
         <input matInput type="date" [ngModel]="cab().dataInicio" (ngModelChange)="atualizarCab({ dataInicio: $event || null })" />
-        <mat-hint>Vazio = próximo dia útil</mat-hint>
       </mat-form-field>
-      <mat-form-field>
-        <mat-label>Meio de transporte (todas as unidades)</mat-label>
+      <mat-form-field class="w-md">
+        <mat-label>Transporte</mat-label>
         <mat-select [value]="transporteGeral()" (selectionChange)="aplicarTransporteATodas($event.value)">
           @for (t of transportes; track t.valor) {
             <mat-option [value]="t.valor"><mat-icon>{{ t.icone }}</mat-icon>{{ t.nome }}</mat-option>
@@ -77,42 +72,39 @@
             <mat-option value="misto" disabled>Diferente por unidade</mat-option>
           }
         </mat-select>
-        <mat-hint>Pode ser trocado em cada unidade</mat-hint>
       </mat-form-field>
-      <mat-form-field>
-        <mat-label>Execução das unidades</mat-label>
+      <mat-form-field class="w-md">
+        <mat-label>Execução</mat-label>
         <mat-select [value]="cab().execucao" (selectionChange)="atualizarCab({ execucao: $event.value })">
-          <mat-option value="Paralela">Em paralelo (equipes simultâneas)</mat-option>
-          <mat-option value="Sequencial">Sequencial (mesma equipe)</mat-option>
-          <mat-option value="Mista">Mista (quem termina vai para outro local)</mat-option>
+          <mat-option value="Paralela">Paralela</mat-option>
+          <mat-option value="Sequencial">Sequencial</mat-option>
+          <mat-option value="Mista">Mista</mat-option>
         </mat-select>
       </mat-form-field>
     </div>
     <div class="logistica-opcoes">
       <mat-checkbox [checked]="cab().agruparProximos !== false" (change)="atualizarCab({ agruparProximos: $event.checked })"
-                    matTooltip="Locais próximos (raio em Parâmetros) ficam na hospedagem do maior e são feitos em bate-volta, somando os itens">
-        Agrupar locais próximos em polos (uma hospedagem)
+                    matTooltip="Locais próximos ficam na hospedagem do maior em bate-volta">
+        Agrupar polos
       </mat-checkbox>
       <mat-checkbox [checked]="cab().otimizarRota !== false" (change)="atualizarCab({ otimizarRota: $event.checked })"
-                    matTooltip="Ordem de visita saindo da base; na execução sequencial de carro, o deslocamento segue a rota">
-        Otimizar a rota de visita
+                    matTooltip="Ordem de visita saindo da base">
+        Otimizar rota
       </mat-checkbox>
     </div>
 
     <div class="planejamento">
-      <div class="plan-titulo"><mat-icon>groups</mat-icon><b>Planejamento da equipe</b>
-        <span class="muted">Informe o prazo máximo (acima) e/ou o total de técnicos: o sistema distribui os técnicos entre os locais pela quantidade de itens e produtividade.</span></div>
+      <div class="plan-titulo"><mat-icon>groups</mat-icon><b>Planejamento da equipe</b></div>
       <div class="linha">
-        <mat-form-field>
-          <mat-label>Total de técnicos disponíveis</mat-label>
-          <input matInput type="number" min="1" [ngModel]="cab().tecnicosDisponiveis" (ngModelChange)="atualizarCab({ tecnicosDisponiveis: $event || null })" />
-          <mat-hint>Vazio = calcula a equipe mínima para o prazo</mat-hint>
+        <mat-form-field class="w-sm">
+          <mat-label>Técnicos</mat-label>
+          <input matInput type="number" min="1" [ngModel]="cab().tecnicosDisponiveis" (ngModelChange)="atualizarCab({ tecnicosDisponiveis: $event || null })" placeholder="Auto" />
         </mat-form-field>
-        <mat-form-field>
+        <mat-form-field class="w-lg">
           <mat-label>Objetivo</mat-label>
           <mat-select [value]="cab().objetivoDistribuicao ?? 'UsarTodos'" (selectionChange)="atualizarCab({ objetivoDistribuicao: $event.value })">
-            <mat-option value="UsarTodos">Usar todos os técnicos (terminar antes)</mat-option>
-            <mat-option value="MinimoParaPrazo">Mínimo de técnicos que cumpre o prazo (menor custo)</mat-option>
+            <mat-option value="UsarTodos">Usar todos (terminar antes)</mat-option>
+            <mat-option value="MinimoParaPrazo">Mínimo para o prazo (menor custo)</mat-option>
           </mat-select>
         </mat-form-field>
         <button mat-flat-button class="btn-distribuir" (click)="sugerirDistribuicao()" [disabled]="distribuindo() || !podeDistribuir()">

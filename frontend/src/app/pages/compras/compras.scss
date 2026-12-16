@@ -24,8 +24,8 @@
 
 .compras-layout {
   display: grid;
-  grid-template-columns: 310px minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 14px;
   align-items: start;
 }
 
@@ -102,18 +102,18 @@
 
 .grid-caixinhas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
 }
 
 .caixinha-card {
-  padding: 14px;
-  border-top: 4px solid #16a34a;
+  padding: 12px !important;
+  border-left: 3px solid #16a34a;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  &.amarelo { border-top-color: #d97706; }
-  &.vermelho { border-top-color: #dc2626; }
+  gap: 6px;
+  &.amarelo { border-left-color: #d97706; }
+  &.vermelho { border-left-color: #dc2626; }
 }
 
 .caixinha-topo {
@@ -141,7 +141,6 @@
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
-  mat-form-field { flex: 1 1 130px; }
 }
 
 .btn-lancar { min-height: 44px; }

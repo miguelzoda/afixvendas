@@ -1,8 +1,8 @@
 <div class="cabecalho-pagina">
   <div>
-    <h1>Ativo Imobilizado · Serviços</h1>
+    <h1>Ativo Imobilizado</h1>
     <p class="muted">
-      Motor oficial por hora
+      Serviços por hora
       @if (resumoSalvo(); as r) {
         · <span class="badge-rev">Rev. {{ r.revisao }}</span>
         · <span class="badge-status" [class.aprovado]="r.status === 'Aprovado'" [class.pendente]="r.status === 'AguardandoAprovacao'">{{ r.status }}</span>
@@ -10,7 +10,7 @@
     </p>
   </div>
   <div class="acoes-topo">
-    <a mat-stroked-button routerLink="/calculo/Padrao">
+    <a mat-button routerLink="/calculo/Padrao">
       <mat-icon>flight</mat-icon> Viagem (CPMS)
     </a>
     @if (resumoSalvo()) {
@@ -32,29 +32,28 @@
 }
 
 <div class="layout-duas-colunas">
-  <!-- COLUNA ESQUERDA: 3 ABAS ENXUTAS -->
+  <!-- COLUNA ESQUERDA: 4 ABAS ENXUTAS -->
   <div class="coluna-principal">
-    <mat-tab-group animationDuration="150ms">
-      <!-- ABA 1: CLIENTE & ESCOPO -->
-      <mat-tab label="1. Cliente & Escopo">
+    <mat-tab-group mat-stretch-tabs="false" animationDuration="120ms">
+      <!-- ABA 1: ESCOPO -->
+      <mat-tab label="1. Escopo">
         <div class="aba-corpo">
-          <mat-accordion style="display: block; margin-bottom: 14px;">
-            <mat-expansion-panel class="hig-card painel-ia-escopo">
+          <mat-accordion style="display: block; margin-bottom: 10px;">
+            <mat-expansion-panel class="hig-card">
               <mat-expansion-panel-header>
                 <mat-panel-title>
-                  <mat-icon style="margin-right: 8px; color: var(--navy-700, #002449);">auto_awesome</mat-icon>
-                  Preencher por texto ou planilha (IA)
+                  <mat-icon style="margin-right: 8px; font-size: 18px; width: 18px; height: 18px; color: var(--navy-700, #002449);">auto_awesome</mat-icon>
+                  Extrair de texto / planilha (IA)
                 </mat-panel-title>
-                <mat-panel-description>Cole mensagem do cliente ou CSV para extrair CNPJ, itens e cidades</mat-panel-description>
               </mat-expansion-panel-header>
 
-              <mat-form-field appearance="outline" style="width: 100%; margin-top: 8px;">
-                <mat-label>Texto do e-mail, WhatsApp ou tabela de unidades</mat-label>
+              <mat-form-field class="w-full" style="margin-top: 6px;">
+                <mat-label>Cole mensagem do cliente ou CSV</mat-label>
                 <textarea
                   matInput
-                  rows="4"
+                  rows="3"
                   [(ngModel)]="textoEscopoIa"
-                  placeholder="Ex.: CNPJ 12.345.678/0001-90 - 4.500 bens no físico e contábil. Matriz Campinas/SP (3.000 itens) e CD Joinville/SC (1.500 itens)."
+                  placeholder="Ex.: CNPJ 12.345.678/0001-90 · 4.500 bens · Campinas/SP e Joinville/SC"
                 ></textarea>
               </mat-form-field>
 
@@ -68,7 +67,7 @@
                   [disabled]="extraindoEscopoIa() || !textoEscopoIa.trim()"
                 >
                   <mat-icon>auto_awesome</mat-icon>
-                  {{ extraindoEscopoIa() ? 'Extraindo…' : 'Extrair com IA' }}
+                  {{ extraindoEscopoIa() ? 'Extraindo…' : 'Extrair' }}
                 </button>
               </div>
 
@@ -137,9 +136,9 @@
           </mat-accordion>
 
           <mat-card class="card-pad">
-            <h2>Cliente & Setor</h2>
+            <h2>Cliente &amp; Setor</h2>
             <div class="linha">
-              <mat-form-field appearance="outline" class="campo-cnpj">
+              <mat-form-field class="w-md">
                 <mat-label>CNPJ</mat-label>
                 <input matInput [(ngModel)]="req.cnpj" placeholder="00.000.000/0001-00" (keyup.enter)="consultarCnpj()" />
                 <button mat-icon-button matSuffix type="button" (click)="consultarCnpj()" [disabled]="buscandoCnpj()" matTooltip="Buscar na Receita">
@@ -147,12 +146,12 @@
                 </button>
               </mat-form-field>
 
-              <mat-form-field appearance="outline" class="campo-grande">
+              <mat-form-field class="w-lg">
                 <mat-label>Razão Social / Cliente</mat-label>
                 <input matInput [(ngModel)]="req.razaoSocial" (ngModelChange)="agendarCalculo()" />
               </mat-form-field>
 
-              <mat-form-field appearance="outline">
+              <mat-form-field class="w-md">
                 <mat-label>Setor (CNAE)</mat-label>
                 <mat-select [(ngModel)]="req.setorId" (ngModelChange)="agendarCalculo()">
                   @for (s of setores; track s.id) {
@@ -160,18 +159,16 @@
                   }
                 </mat-select>
               </mat-form-field>
+
+              <mat-form-field class="w-lg">
+                <mat-label>Título do orçamento</mat-label>
+                <input matInput [(ngModel)]="req.titulo" placeholder="Ex.: Planta Campinas + CD" />
+              </mat-form-field>
             </div>
 
             @if (avisoCnpj()) {
               <div class="alerta info"><mat-icon>apartment</mat-icon><span>{{ avisoCnpj() }}</span></div>
             }
-
-            <div class="linha">
-              <mat-form-field appearance="outline">
-                <mat-label>Título do orçamento</mat-label>
-                <input matInput [(ngModel)]="req.titulo" placeholder="Ex.: Planta Campinas + CD" />
-              </mat-form-field>
-            </div>
           </mat-card>
 
           <mat-card class="card-pad">
@@ -179,19 +176,21 @@
             <div class="grid-escopo">
               <div class="bloco-frente">
                 <span class="frente-titulo">Inventário Físico</span>
-                <mat-form-field appearance="outline">
-                  <mat-label>Itens Físico</mat-label>
-                  <input matInput type="number" min="0" [(ngModel)]="req.qtdInventario" (ngModelChange)="agendarCalculo()" />
-                </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Técnicos campo (opcional)</mat-label>
-                  <input matInput type="number" min="1" [(ngModel)]="req.tecnicosCampoDesejados" placeholder="Automático" (ngModelChange)="agendarCalculo()" />
-                </mat-form-field>
+                <div class="linha">
+                  <mat-form-field class="w-sm">
+                    <mat-label>Itens Físico</mat-label>
+                    <input matInput type="number" min="0" [(ngModel)]="req.qtdInventario" (ngModelChange)="agendarCalculo()" />
+                  </mat-form-field>
+                  <mat-form-field class="w-sm">
+                    <mat-label>Téc. campo (opc.)</mat-label>
+                    <input matInput type="number" min="1" [(ngModel)]="req.tecnicosCampoDesejados" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
+                  </mat-form-field>
+                </div>
               </div>
 
               <div class="bloco-frente">
                 <span class="frente-titulo">Conciliação Contábil</span>
-                <mat-form-field appearance="outline">
+                <mat-form-field class="w-sm">
                   <mat-label>Itens Contábil</mat-label>
                   <input matInput type="number" min="0" [(ngModel)]="req.qtdContabil" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
@@ -203,14 +202,16 @@
 
               <div class="bloco-frente">
                 <span class="frente-titulo">Avaliação de Bens</span>
-                <mat-form-field appearance="outline">
-                  <mat-label>Itens Avaliação</mat-label>
-                  <input matInput type="number" min="0" [(ngModel)]="req.qtdAvaliacao" (ngModelChange)="agendarCalculo()" />
-                </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Visita técnica Eng. (dias)</mat-label>
-                  <input matInput type="number" min="0" [(ngModel)]="req.diasVisitaTecnicaEngenheiro" (ngModelChange)="agendarCalculo()" />
-                </mat-form-field>
+                <div class="linha">
+                  <mat-form-field class="w-sm">
+                    <mat-label>Itens Avaliação</mat-label>
+                    <input matInput type="number" min="0" [(ngModel)]="req.qtdAvaliacao" (ngModelChange)="agendarCalculo()" />
+                  </mat-form-field>
+                  <mat-form-field class="w-xs">
+                    <mat-label>Eng. (dias)</mat-label>
+                    <input matInput type="number" min="0" [(ngModel)]="req.diasVisitaTecnicaEngenheiro" (ngModelChange)="agendarCalculo()" />
+                  </mat-form-field>
+                </div>
               </div>
             </div>
           </mat-card>
@@ -218,30 +219,29 @@
           <mat-accordion>
             <mat-expansion-panel class="hig-card">
               <mat-expansion-panel-header>
-                <mat-panel-title>Complexidade operacional &amp; Produtividades</mat-panel-title>
-                <mat-panel-description>Ajustes de campo e overrides manuais</mat-panel-description>
+                <mat-panel-title>Complexidade &amp; Produtividade</mat-panel-title>
               </mat-expansion-panel-header>
               <div class="toggles-complexidade">
-                <mat-slide-toggle [(ngModel)]="req.trocaPlacasAntigas" (ngModelChange)="agendarCalculo()">Troca de placas antigas (-10% prod.)</mat-slide-toggle>
-                <mat-slide-toggle [(ngModel)]="req.ambienteRestritoIndustrial" (ngModelChange)="agendarCalculo()">Ambiente industrial restrito (-10% prod.)</mat-slide-toggle>
-                <mat-slide-toggle [(ngModel)]="req.baseContabilDesorganizada" (ngModelChange)="agendarCalculo()">Base contábil desorganizada (+20% san.)</mat-slide-toggle>
+                <mat-slide-toggle [(ngModel)]="req.trocaPlacasAntigas" (ngModelChange)="agendarCalculo()">Troca de placas (-10%)</mat-slide-toggle>
+                <mat-slide-toggle [(ngModel)]="req.ambienteRestritoIndustrial" (ngModelChange)="agendarCalculo()">Ambiente restrito (-10%)</mat-slide-toggle>
+                <mat-slide-toggle [(ngModel)]="req.baseContabilDesorganizada" (ngModelChange)="agendarCalculo()">Base desorganizada (+20%)</mat-slide-toggle>
               </div>
-              <div class="linha" style="margin-top: 12px;">
-                <mat-form-field appearance="outline">
-                  <mat-label>% já emplaquetado</mat-label>
+              <div class="linha" style="margin-top: 10px;">
+                <mat-form-field class="w-xs">
+                  <mat-label>% emplaq.</mat-label>
                   <input matInput type="number" min="0" max="100" [(ngModel)]="req.percentualJaEmplaquetado" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Prod. Físico/dia (override)</mat-label>
-                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeInvOverride" placeholder="Auto tabela" (ngModelChange)="agendarCalculo()" />
+                <mat-form-field class="w-sm">
+                  <mat-label>Prod. Físico/d</mat-label>
+                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeInvOverride" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Prod. Contábil/dia (override)</mat-label>
-                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeCtbOverride" placeholder="Auto tabela" (ngModelChange)="agendarCalculo()" />
+                <mat-form-field class="w-sm">
+                  <mat-label>Prod. Contábil/d</mat-label>
+                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeCtbOverride" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Prod. Avaliação/dia (override)</mat-label>
-                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeAvalOverride" placeholder="Auto tabela" (ngModelChange)="agendarCalculo()" />
+                <mat-form-field class="w-sm">
+                  <mat-label>Prod. Aval./d</mat-label>
+                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeAvalOverride" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
               </div>
             </mat-expansion-panel>
@@ -252,18 +252,18 @@
       <!-- ABA 2: EQUIPE & COMERCIAL -->
       <mat-tab label="2. Equipe & Comercial">
         <div class="aba-corpo">
-          <mat-card class="card-pad painel-glauco">
-            <h2>Seletores Comerciais (Glauco)</h2>
+          <mat-card class="card-pad">
+            <h2>Seletores Comerciais</h2>
             <div class="linha">
-              <mat-form-field appearance="outline">
+              <mat-form-field class="w-md">
                 <mat-label>Faturamento</mat-label>
                 <mat-select [(ngModel)]="req.empresaFaturamento" (ngModelChange)="agendarCalculo()">
-                  <mat-option value="Patrimonio">AFIXCODE PATRIMÔNIO (17,60%)</mat-option>
-                  <mat-option value="SolAdm">AFIXCODE SOL. ADM. (13,84%)</mat-option>
+                  <mat-option value="Patrimonio">PATRIMÔNIO (17,60%)</mat-option>
+                  <mat-option value="SolAdm">SOL. ADM. (13,84%)</mat-option>
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field appearance="outline">
+              <mat-form-field class="w-md">
                 <mat-label>Margem</mat-label>
                 <mat-select [(ngModel)]="req.margemPreset" (ngModelChange)="agendarCalculo()">
                   <mat-option value="Desespero">Desespero (8%)</mat-option>
@@ -278,36 +278,34 @@
               </mat-form-field>
 
               @if (req.margemPreset === 'Personalizada') {
-                <mat-form-field appearance="outline">
-                  <mat-label>Margem % (ex: 0.22)</mat-label>
+                <mat-form-field class="w-xs">
+                  <mat-label>Margem</mat-label>
                   <input matInput type="number" step="0.01" min="0" max="0.8" [(ngModel)]="req.margemPersonalizada" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
               }
 
-              <mat-form-field appearance="outline">
+              <mat-form-field class="w-sm">
                 <mat-label>Trimestre</mat-label>
                 <mat-select [(ngModel)]="req.trimestre" (ngModelChange)="agendarCalculo()">
-                  <mat-option [value]="1">1º Trimestre (0%)</mat-option>
-                  <mat-option [value]="2">2º Trimestre (+1,0%)</mat-option>
-                  <mat-option [value]="3">3º Trimestre (+1,5%)</mat-option>
-                  <mat-option [value]="4">4º Trimestre (+1,0%)</mat-option>
+                  <mat-option [value]="1">1º Trim (0%)</mat-option>
+                  <mat-option [value]="2">2º Trim (+1%)</mat-option>
+                  <mat-option [value]="3">3º Trim (+1,5%)</mat-option>
+                  <mat-option [value]="4">4º Trim (+1%)</mat-option>
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field appearance="outline">
-                <mat-label>Prazo pagamento</mat-label>
+              <mat-form-field class="w-sm">
+                <mat-label>Prazo</mat-label>
                 <mat-select [(ngModel)]="req.prazoPagamento" (ngModelChange)="agendarCalculo()">
-                  <mat-option value="Ate30">Até 30 dias (0%)</mat-option>
-                  <mat-option value="Ate60">Até 60 dias (+0,5%)</mat-option>
-                  <mat-option value="Ate90">Até 90 dias (+1,0%)</mat-option>
-                  <mat-option value="Mais120">120+ dias (+1,5%)</mat-option>
+                  <mat-option value="Ate30">Até 30d (0%)</mat-option>
+                  <mat-option value="Ate60">Até 60d (+0,5%)</mat-option>
+                  <mat-option value="Ate90">Até 90d (+1%)</mat-option>
+                  <mat-option value="Mais120">120+ d (+1,5%)</mat-option>
                 </mat-select>
               </mat-form-field>
-            </div>
 
-            <div class="linha">
-              <mat-form-field appearance="outline">
-                <mat-label>Padrão do serviço</mat-label>
+              <mat-form-field class="w-sm">
+                <mat-label>Padrão</mat-label>
                 <mat-select [(ngModel)]="req.tipoServico" (ngModelChange)="agendarCalculo()">
                   <mat-option value="Padrao">Padrão (0%)</mat-option>
                   <mat-option value="Premium">Premium (+25%)</mat-option>
@@ -315,16 +313,16 @@
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field appearance="outline">
+              <mat-form-field class="w-md">
                 <mat-label>Viagem na NF</mat-label>
                 <mat-select [(ngModel)]="req.regimeDespesasViagem" (ngModelChange)="agendarCalculo()">
                   <mat-option value="Reembolso">Reembolso / ND (0%)</mat-option>
-                  <mat-option value="InclusasNaNf">Inclusas na NF (Gross-up)</mat-option>
+                  <mat-option value="InclusasNaNf">Inclusas na NF</mat-option>
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field appearance="outline">
-                <mat-label>Desconto (%)</mat-label>
+              <mat-form-field class="w-xs">
+                <mat-label>Desc. %</mat-label>
                 <input matInput type="number" min="0" max="50" step="0.5" [(ngModel)]="req.descontoPercentual" (ngModelChange)="agendarCalculo()" />
               </mat-form-field>
             </div>
@@ -490,15 +488,12 @@
         </div>
       </mat-tab>
 
-      <!-- ABA 3: UNIDADES, VIAGEM & MAPA -->
-      <mat-tab label="3. Unidades, Viagem &amp; Mapa">
+      <!-- ABA 3: VIAGEM & MAPA -->
+      <mat-tab label="3. Viagem &amp; Mapa">
         <div class="aba-corpo">
           <mat-card class="card-pad">
             <div class="topo-equipe">
-              <div>
-                <h2>Unidades &amp; Logística (Base SP · Raio 120 km)</h2>
-                <p class="muted">Busca instantânea nas 5.571 cidades IBGE + aeroporto mais próximo + polos 40 km.</p>
-              </div>
+              <h2>Unidades &amp; Viagem (Base SP · 120 km)</h2>
               <div class="acoes-extras">
                 <button
                   mat-stroked-button
@@ -507,38 +502,47 @@
                   [disabled]="cotandoViagemIa() || unidadesViagem.length === 0"
                 >
                   <mat-icon>travel_explore</mat-icon>
-                  {{ cotandoViagemIa() ? 'Cotando IA…' : 'Atualizar preços online (IA)' }}
+                  {{ cotandoViagemIa() ? 'Cotando…' : 'Preços IA' }}
                 </button>
                 @if (temOverridesIaViagem()) {
                   <button mat-button type="button" (click)="limparPrecosIaViagem()">
-                    <mat-icon>restart_alt</mat-icon> Limpar preços IA
+                    <mat-icon>restart_alt</mat-icon> Limpar IA
                   </button>
                 }
                 <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="calcularViagem()" [disabled]="calculandoViagem()">
-                  <mat-icon>calculate</mat-icon> {{ calculandoViagem() ? 'Calculando...' : 'Calcular Viagem' }}
+                  <mat-icon>calculate</mat-icon> {{ calculandoViagem() ? 'Calculando...' : 'Calcular' }}
                 </button>
               </div>
             </div>
 
             @if (resumoCotacaoIa(); as rIa) {
-              <div class="alerta info" style="margin-bottom: 12px;">
+              <div class="alerta info" style="margin-bottom: 10px;">
                 <mat-icon>auto_awesome</mat-icon>
                 <span>{{ rIa }}</span>
               </div>
             }
 
             <div class="linha">
-              <mat-form-field appearance="outline">
-                <mat-label>Nome da unidade</mat-label>
+              <mat-form-field class="w-md">
+                <mat-label>Unidade</mat-label>
                 <input matInput [(ngModel)]="novaUnidadeNome" placeholder="Ex.: CD Joinville" />
               </mat-form-field>
-              <mat-form-field appearance="outline">
-                <mat-label>Buscar Cidade (IBGE)</mat-label>
-                <input matInput [(ngModel)]="termoCidade" (ngModelChange)="pesquisarMunicipio()" placeholder="Digite ao menos 2 letras..." />
+              <mat-form-field class="w-lg">
+                <mat-label>Cidade (IBGE)</mat-label>
+                <input matInput [(ngModel)]="termoCidade" (ngModelChange)="pesquisarMunicipio()" placeholder="Digite 2+ letras" />
               </mat-form-field>
-              <mat-form-field appearance="outline" style="max-width: 140px;">
+              <mat-form-field class="w-xs">
                 <mat-label>Itens</mat-label>
                 <input matInput type="number" min="1" [(ngModel)]="novaUnidadeItens" />
+              </mat-form-field>
+              <mat-slide-toggle [(ngModel)]="agruparPolos" (ngModelChange)="calcularViagem()">Polos 40 km</mat-slide-toggle>
+              <mat-form-field class="w-md">
+                <mat-label>Finais de semana</mat-label>
+                <mat-select [(ngModel)]="estrategiaFds" (ngModelChange)="calcularViagem()">
+                  <mat-option value="AutomaticoMaisBarato">Automático (menor)</mat-option>
+                  <mat-option value="SempreFicar">Sempre ficar</mat-option>
+                  <mat-option value="SempreVoltar">Sempre voltar</mat-option>
+                </mat-select>
               </mat-form-field>
             </div>
 
@@ -547,23 +551,11 @@
                 @for (m of buscaCidade(); track m.ibge) {
                   <button type="button" class="ibge-item" (click)="adicionarUnidadeDeBusca(m)">
                     <strong>{{ m.nome }}/{{ m.uf }}</strong>
-                    <span>Aeroporto {{ m.aeroportoIata }} ({{ m.kmAeroporto }} km)</span>
+                    <span>{{ m.aeroportoIata }} ({{ m.kmAeroporto }} km)</span>
                   </button>
                 }
               </div>
             }
-
-            <div class="linha" style="margin-top: 8px; align-items: center;">
-              <mat-slide-toggle [(ngModel)]="agruparPolos" (ngModelChange)="calcularViagem()">Agrupar polos (40 km)</mat-slide-toggle>
-              <mat-form-field appearance="outline" style="max-width: 240px;">
-                <mat-label>Finais de semana (FDS)</mat-label>
-                <mat-select [(ngModel)]="estrategiaFds" (ngModelChange)="calcularViagem()">
-                  <mat-option value="AutomaticoMaisBarato">Automático (menor custo)</mat-option>
-                  <mat-option value="SempreFicar">Sempre ficar no destino</mat-option>
-                  <mat-option value="SempreVoltar">Sempre voltar p/ base</mat-option>
-                </mat-select>
-              </mat-form-field>
-            </div>
 
             <div class="tabela-rolagem">
               <table class="dados">
@@ -694,8 +686,8 @@
         </div>
       </mat-tab>
 
-      <!-- ABA 4: PROPOSTA ITENS P&S & RAIO-X -->
-      <mat-tab label="4. Proposta (Itens P&amp;S)">
+      <!-- ABA 4: PROPOSTA -->
+      <mat-tab label="4. Proposta">
         @if (resultado(); as res) {
           <div class="aba-corpo">
             <mat-card class="card-pad">

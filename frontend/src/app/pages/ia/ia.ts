@@ -32,9 +32,7 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
   ],
   template: `
     <h1>IA · Google Gemini</h1>
-    <p class="muted">
-      Chave da API Gemini usada nos dois pontos cirúrgicos do AfixVendas: cotação online de viagem (Google Search) e extração de escopo por texto/planilha.
-    </p>
+    <p class="muted">Cotação online de viagem e extração de escopo com teto mensal.</p>
 
     @if (p(); as p) {
       <div
@@ -145,8 +143,8 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
             }
 
             <div class="linha-teto">
-              <mat-form-field appearance="outline" class="campo-teto">
-                <mat-label>Teto mensal (US\$)</mat-label>
+              <mat-form-field class="w-sm">
+                <mat-label>Teto (US\$)</mat-label>
                 <input matInput type="number" min="0" max="1000" step="1" [(ngModel)]="tetoEditavel" />
               </mat-form-field>
               <button mat-stroked-button type="button" (click)="salvarTeto()" [disabled]="salvando()">

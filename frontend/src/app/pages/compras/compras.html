@@ -1,7 +1,7 @@
 <div class="cabecalho-pagina">
   <div>
     <h1>Central de Compras</h1>
-    <p class="muted">Budget congelado por caixinha, lançamento rápido e leitura do App AFIX Despesas.</p>
+    <p class="muted">Budget por caixinha &amp; App AFIX Despesas</p>
   </div>
   <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="exibirNovoProjeto.set(!exibirNovoProjeto())">
     <mat-icon>{{ exibirNovoProjeto() ? 'close' : 'add' }}</mat-icon>
@@ -164,7 +164,7 @@
       <mat-card class="card-pad">
         <h2>Lançamento Rápido</h2>
         <div class="barra-lancamento">
-          <mat-form-field appearance="outline">
+          <mat-form-field class="w-md">
             <mat-label>Caixinha</mat-label>
             <mat-select [(ngModel)]="lancamento.categoria">
               <mat-option value="Aereo">Aéreo</mat-option>
@@ -176,28 +176,28 @@
             </mat-select>
           </mat-form-field>
 
-          <mat-form-field appearance="outline">
+          <mat-form-field class="w-sm">
             <mat-label>Data</mat-label>
             <input matInput type="date" [(ngModel)]="lancamento.dataDespesa" />
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="campo-grande">
+          <mat-form-field class="w-lg">
             <mat-label>Descrição</mat-label>
             <input matInput [(ngModel)]="lancamento.descricao" placeholder="Ex.: Hotel Íbis 3 diárias" />
           </mat-form-field>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Fornecedor (opc.)</mat-label>
+          <mat-form-field class="w-md">
+            <mat-label>Fornecedor</mat-label>
             <input matInput [(ngModel)]="lancamento.fornecedor" />
           </mat-form-field>
 
-          <mat-form-field appearance="outline">
+          <mat-form-field class="w-sm">
             <mat-label>Valor (R\$)</mat-label>
             <input matInput type="number" min="0.01" step="0.01" [(ngModel)]="lancamento.valor" />
           </mat-form-field>
 
-          <mat-form-field appearance="outline">
-            <mat-label>NF / Recibo</mat-label>
+          <mat-form-field class="w-xs">
+            <mat-label>NF/Rec.</mat-label>
             <input matInput [(ngModel)]="lancamento.numeroNfOuRecibo" />
           </mat-form-field>
 
@@ -205,7 +205,7 @@
             mat-flat-button
             color="primary"
             type="button"
-            class="btn-primario btn-lancar"
+            class="btn-primario"
             (click)="lancarRapido()"
             [disabled]="salvando() || !lancamento.descricao.trim() || lancamento.valor <= 0"
           >

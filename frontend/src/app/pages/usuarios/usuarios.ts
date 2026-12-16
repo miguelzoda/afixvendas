@@ -32,19 +32,19 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
     <mat-card class="card-pad">
       <h2>Novo usuário</h2>
       <form (ngSubmit)="criar()" class="linha">
-        <mat-form-field appearance="outline">
+        <mat-form-field class="w-md">
           <mat-label>Nome</mat-label>
           <input matInput name="nome" [(ngModel)]="novoNome" required />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field class="w-md">
           <mat-label>Usuário ou e-mail</mat-label>
           <input matInput type="text" name="email" [(ngModel)]="novoEmail" required />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field class="w-sm">
           <mat-label>Senha (mín. 8)</mat-label>
           <input matInput type="password" name="senha" [(ngModel)]="novaSenha" required />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field class="w-sm">
           <mat-label>Perfil</mat-label>
           <mat-select name="perfil" [(ngModel)]="novoPerfil">
             <mat-option value="Comercial">Comercial</mat-option>
