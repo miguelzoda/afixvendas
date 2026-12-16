@@ -118,7 +118,12 @@ interface McpStatusAdminDto {
       <!-- App AFIX Despesas -->
       <mat-card appearance="outlined">
         <mat-card-header>
-          <mat-card-title>App AFIX Despesas (afixotk001 · Somente Leitura)</mat-card-title>
+          <mat-card-title>
+            App AFIX Despesas (afixotk001 · Somente Leitura)
+            @if (!appStatus()?.configurada) {
+              <span class="pill pill-neutro" style="margin-left: 8px; vertical-align: middle;">Em breve</span>
+            }
+          </mat-card-title>
           <mat-card-subtitle>Leitura de TBLDES001, TBLDES010 (CDDESPESA = 6 KM) e TBLDES007</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
@@ -129,12 +134,12 @@ interface McpStatusAdminDto {
                 @if (app.configurada) {
                   Conexão somente-leitura ativa ({{ app.origem }}).
                 } @else {
-                  Conexão <code>ConnectionStrings:AfixDespesasReadOnly</code> não configurada no servidor/IIS. A Central de Compras funciona normalmente com lançamentos manuais.
+                  Recurso desabilitado no momento (implementação futura). Quando ativado no servidor/IIS, permitirá importar automaticamente as despesas lançadas pelos técnicos no app mobile. A Central de Compras já funciona normalmente com lançamentos diretos.
                 }
               </span>
             </div>
             <button mat-stroked-button type="button" (click)="testarApp()" [disabled]="!app.configurada || testandoApp()">
-              <mat-icon>sync_alt</mat-icon> {{ testandoApp() ? 'Testando SQL…' : 'Testar leitura SQL' }}
+              <mat-icon>sync_alt</mat-icon> {{ app.configurada ? (testandoApp() ? 'Testando SQL…' : 'Testar leitura SQL') : 'Integração futura (desabilitada)' }}
             </button>
             @if (testeApp(); as ta) {
               <div class="alerta" [class.ok]="ta.ok" [class.erro]="!ta.ok" style="margin-top: 12px;">

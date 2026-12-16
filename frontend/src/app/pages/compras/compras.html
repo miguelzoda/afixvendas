@@ -391,8 +391,14 @@
             <button mat-stroked-button type="button" class="btn-ghost-navy" (click)="exibirConfigProjeto.set(!exibirConfigProjeto())">
               <mat-icon>tune</mat-icon> Configurar
             </button>
-            <button mat-stroked-button type="button" class="btn-ghost-navy" (click)="sincronizarApp()" [disabled]="sincronizando() || !codigoProjetoEdit.trim()">
-              <mat-icon>sync</mat-icon> {{ sincronizando() ? 'Sincronizando…' : 'Sincronizar App' }}
+            <button
+              mat-stroked-button
+              type="button"
+              class="btn-ghost-navy"
+              [disabled]="true"
+              matTooltip="Integração com o App AFIX Despesas será habilitada em versão futura."
+            >
+              <mat-icon>sync</mat-icon> Sincronizar App · Em breve
             </button>
             <button mat-flat-button type="button" class="btn-destaque" (click)="abrirLancamentoPara()">
               <mat-icon>add_card</mat-icon> Lançar Despesa
@@ -786,7 +792,7 @@
             <span class="hero-pill">{{ d.totalProjetos }} projeto(s)</span>
             <span class="hero-cod">{{ d.quantidadeLancamentosCompras + d.quantidadeLancamentosApp }} lançamento(s)</span>
             <span class="hero-pill" [class.ok]="d.appDespesasConectado">
-              {{ d.appDespesasConectado ? 'App Campo Conectado' : 'App Campo Offline' }}
+              {{ d.appDespesasConectado ? 'App Campo Conectado' : 'App de Campo · Em breve' }}
             </span>
           </div>
           <h2>Consolidado Financeiro &amp; Viagens</h2>
@@ -951,6 +957,9 @@
             <h2>Pessoal de Campo (App AFIX Despesas)</h2>
             <p class="muted">Ranking de despesas por técnico sincronizadas do aplicativo mobile.</p>
           </div>
+          @if (!d.appDespesasConectado) {
+            <span class="pill pill-neutro">Em breve</span>
+          }
         </div>
 
         @if (d.porTecnicoApp.length > 0) {
@@ -985,7 +994,7 @@
           }
         } @else {
           <div class="kanban-vazio" style="padding: 24px;">
-            Nenhuma despesa do App de Campo sincronizada ainda. Abra um projeto em <strong>Projetos &amp; Clientes</strong>, informe o Cód. Projeto (OS) e clique em <strong>Sincronizar App</strong>.
+            Recurso previsto para implementação futura. Assim que o App AFIX Despesas for integrado, o ranking por técnico e os gastos de campo aparecerão aqui automaticamente.
           </div>
         }
       </mat-card>
