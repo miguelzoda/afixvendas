@@ -139,8 +139,16 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
         ValidacaoCrmException vcrm => (400, new { erro = vcrm.Erros.FirstOrDefault() ?? "Erro na integração AfixCRM", detalhes = vcrm.Erros }),
         CalculoDespesas.Domain.Inventario.ValidacaoInventarioException vi => (400, new { erro = "Dados inválidos", detalhes = vi.Erros }),
         InvalidOperationException io => (400, new { erro = io.Message, detalhes = new List<string>() }),
-        _ => (500, new { erro = "Erro interno: " + ex?.Message, detalhes = new List<string>() }),
+        _ => (500, new
+        {
+            erro = app.Environment.IsDevelopment()
+                ? "Erro interno: " + ex?.Message
+                : "Erro interno no servidor. Tente novamente ou contate o suporte.",
+            detalhes = new List<string>(),
+        }),
     };
+    if (status >= 500 && ex is not null)
+        ctx.RequestServices.GetRequiredService<ILogger<Program>>().LogError(ex, "Erro não tratado em {Method} {Path}", ctx.Request.Method, ctx.Request.Path);
     ctx.Response.StatusCode = status;
     await ctx.Response.WriteAsJsonAsync(corpo);
 }));
@@ -148,6 +156,13 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
 app.UseForwardedHeaders(new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
+});
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    ctx.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+    ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await next();
 });
 app.UseResponseCompression();
 app.UseCors();
@@ -165,7 +180,7 @@ app.UseStaticFiles(new StaticFileOptions
     {
         var nome = ctx.File.Name;
         ctx.Context.Response.Headers.CacheControl = nome == "index.html" ? "no-cache"
-            : System.Text.RegularExpressions.Regex.IsMatch(nome, @"-[A-Za-z0-9]{8,}\.(js|css)$") ? "public, max-age=31536000, immutable"
+            : System.Text.RegularExpressions.Regex.IsMatch(nome, @"-[A-Za-z0-9_-]{8,}\.(js|css)$") ? "public, max-age=31536000, immutable"
             : "public, max-age=3600";
     },
 });
@@ -178,13 +193,16 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok", sistema = "AfixVenda
    .AllowAnonymous();
 app.MapFallback(async ctx =>
 {
-    if (Path.HasExtension(ctx.Request.Path.Value))
+    if (ctx.Request.Path.StartsWithSegments("/api")
+        || ctx.Request.Path.StartsWithSegments("/swagger")
+        || Path.HasExtension(ctx.Request.Path.Value))
     {
         ctx.Response.StatusCode = StatusCodes.Status404NotFound;
         return;
     }
 
     ctx.Response.ContentType = "text/html; charset=utf-8";
+    ctx.Response.Headers.CacheControl = "no-cache";
     var indexPath = Path.Combine(
         app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"),
         "index.html");
