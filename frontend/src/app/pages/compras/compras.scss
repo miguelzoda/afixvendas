@@ -1,0 +1,167 @@
+.cabecalho-pagina {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.btn-primario {
+  background: var(--navy-700, #002449) !important;
+  color: #ffffff !important;
+}
+
+.card-pad { padding: 20px; }
+.campo-grande { flex: 2 1 220px; }
+
+.grid-budgets-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+
+.compras-layout {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.projetos-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 540px;
+  overflow-y: auto;
+}
+
+.proj-item {
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--gray-200, #d6dce5);
+  background: var(--surface-app, #f5f7fa);
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  &.ativo {
+    border-color: var(--navy-700, #002449);
+    background: #eef6ff;
+  }
+}
+
+.proj-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill-status {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--navy-50, #e8edf3);
+  color: var(--navy-700, #002449);
+  font-weight: 600;
+}
+
+.proj-nums {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.painel-projeto {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kpis-compras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+  div {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--surface-app, #f5f7fa);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    span { font-size: 12px; color: var(--text-secondary, #4c5770); }
+    strong { font-size: 1.15rem; }
+  }
+}
+
+.grid-caixinhas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.caixinha-card {
+  padding: 14px;
+  border-top: 4px solid #16a34a;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  &.amarelo { border-top-color: #d97706; }
+  &.vermelho { border-top-color: #dc2626; }
+}
+
+.caixinha-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pct-badge {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.caixinha-valores {
+  display: flex;
+  justify-content: space-between;
+  div { display: flex; flex-direction: column; font-size: 13px; }
+  span { font-size: 11px; color: var(--text-secondary, #4c5770); }
+}
+
+.estouro { color: #dc2626; }
+
+.barra-lancamento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  mat-form-field { flex: 1 1 130px; }
+}
+
+.btn-lancar { min-height: 44px; }
+
+.badge-origem {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--navy-50, #e8edf3);
+  color: var(--navy-700, #002449);
+  font-weight: 600;
+  &.app { background: #d6f7ff; color: #003e5c; }
+}
+
+.justif-tag {
+  font-size: 12px;
+  color: #8c1d18;
+  margin-top: 2px;
+}
+
+@media (max-width: 980px) {
+  .compras-layout { grid-template-columns: 1fr; }
+}

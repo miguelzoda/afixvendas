@@ -67,6 +67,8 @@ public class AppDbContextSqlServerTests
         Assert.Contains("CREATE TABLE [CatalogoCivil]", ddl);
         Assert.Contains("CREATE TABLE [OrcamentosServicos]", ddl);
         Assert.Contains("CREATE TABLE [ParametrosViagemV2]", ddl);
+        Assert.Contains("CREATE TABLE [ProjetosCompras]", ddl);
+        Assert.Contains("CREATE TABLE [LancamentosCompras]", ddl);
         Assert.Contains("decimal(18,4)", ddl);
         Assert.DoesNotContain("AUTOINCREMENT", ddl, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("PRAGMA", ddl, StringComparison.OrdinalIgnoreCase);

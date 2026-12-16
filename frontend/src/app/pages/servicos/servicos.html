@@ -773,12 +773,129 @@
                       <mat-icon>send</mat-icon> Solicitar aprovação do Glauco
                     </button>
                   }
-                  @if (auth.ehAdmin() && sal.status !== 'Aprovado') {
+                  @if (auth.ehAdmin() && sal.status !== 'Aprovado' && sal.status !== 'EnviadoCompras') {
                     <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="aprovar()">
                       <mat-icon>verified</mat-icon> Aprovar orçamento
                     </button>
                   }
+                  <button mat-stroked-button type="button" (click)="enviarParaCompras()" [disabled]="enviandoCompras()">
+                    <mat-icon>shopping_bag</mat-icon> {{ enviandoCompras() ? 'Enviando…' : 'Enviar p/ Central de Compras' }}
+                  </button>
                 </div>
+              }
+            </mat-card>
+
+            <!-- INTEGRAÇÃO AFIXCRM (PROPOSTA DIRETA) -->
+            <mat-card class="card-pad">
+              <div class="topo-equipe">
+                <div>
+                  <h2>Enviar para AfixCRM</h2>
+                  <p class="muted">Publique os Itens P&amp;S diretamente em um negócio do AfixCRM.</p>
+                </div>
+                @if (crmStatus(); as cs) {
+                  <span class="tag-edit" [class.tag-alerta]="cs.ambiente === 'producao'">
+                    {{ cs.ambiente === 'producao' ? 'PRODUÇÃO' : 'BANCO DE TESTES' }}
+                  </span>
+                }
+              </div>
+
+              @if (!crmStatus()?.configurada) {
+                <div class="alerta info">
+                  <mat-icon>info</mat-icon>
+                  <span>AfixCRM não configurado. Peça ao Admin para cadastrar o token em Parâmetros → Integrações.</span>
+                </div>
+              } @else {
+                <div class="linha">
+                  <mat-form-field appearance="outline" class="campo-grande">
+                    <mat-label>Buscar empresa no AfixCRM</mat-label>
+                    <input matInput [(ngModel)]="crmBuscaEmpresa" [placeholder]="req.razaoSocial || 'Nome ou CNPJ'" (keyup.enter)="buscarEmpresasCrm()" />
+                  </mat-form-field>
+                  <button mat-stroked-button type="button" (click)="buscarEmpresasCrm()" [disabled]="carregandoCrm()">
+                    <mat-icon>search</mat-icon> {{ carregandoCrm() ? 'Buscando…' : 'Buscar no CRM' }}
+                  </button>
+                </div>
+
+                @if (crmEmpresas().length > 0 || crmNegocios().length > 0) {
+                  <div class="linha">
+                    <mat-form-field appearance="outline">
+                      <mat-label>Empresa CRM</mat-label>
+                      <mat-select [(ngModel)]="crmEmpresaSelecionadaId" (ngModelChange)="carregarNegociosCrm()">
+                        @for (e of crmEmpresas(); track e.id) {
+                          <mat-option [value]="e.id">{{ e.nome }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline">
+                      <mat-label>Negócio (Deal)</mat-label>
+                      <mat-select [(ngModel)]="crmDealSelecionadoId">
+                        @for (n of crmNegocios(); track n.id) {
+                          <mat-option [value]="n.id">{{ n.titulo }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline">
+                      <mat-label>Modelo de Proposta</mat-label>
+                      <mat-select [(ngModel)]="crmModelId">
+                        @for (m of crmRefs()?.modelos ?? []; track m.id) {
+                          <mat-option [value]="m.id">{{ m.nome }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline">
+                      <mat-label>Forma de Pagamento</mat-label>
+                      <mat-select [(ngModel)]="crmPaymentFormId">
+                        @for (fp of crmRefs()?.formasPagamento ?? []; track fp.id) {
+                          <mat-option [value]="fp.id">{{ fp.nome }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+
+                  @if (crmRefs(); as refs) {
+                    @if (refs.catalogo.length > 0) {
+                      <div class="tabela-rolagem" style="margin-bottom: 12px;">
+                        <table class="dados">
+                          <thead><tr><th>Item P&amp;S</th><th>Item no Catálogo AfixCRM</th></tr></thead>
+                          <tbody>
+                            @for (it of res.itensProposta; track $index) {
+                              <tr>
+                                <td>{{ it.item }}</td>
+                                <td>
+                                  <select class="inp-txt" [(ngModel)]="crmCatalogoPorItem[$index]">
+                                    @for (cat of refs.catalogo; track cat.id) {
+                                      <option [value]="cat.id">{{ cat.nome }}</option>
+                                    }
+                                  </select>
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    }
+                  }
+
+                  <div class="acoes-extras">
+                    <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="publicarPropostaCrm()" [disabled]="publicandoCrm() || !crmDealSelecionadoId">
+                      <mat-icon>cloud_upload</mat-icon> {{ publicandoCrm() ? 'Publicando…' : 'Publicar Proposta no AfixCRM' }}
+                    </button>
+                  </div>
+                }
+
+                @if (resultadoCrm(); as rc) {
+                  <div class="alerta ok" style="margin-top: 12px;">
+                    <mat-icon>check_circle</mat-icon>
+                    <span>
+                      {{ rc.mensagem }} · Proposta ID: <strong>{{ rc.proposalId }}</strong>
+                      @if (rc.linkPublico) {
+                        · <a [href]="rc.linkPublico" target="_blank" rel="noopener noreferrer">Abrir link público</a>
+                      }
+                    </span>
+                  </div>
+                }
               }
             </mat-card>
           </div>

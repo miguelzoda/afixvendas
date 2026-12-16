@@ -16,12 +16,13 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiService, mensagemErro } from '../../core/api.service';
 import { ImportacaoPlanilha, InfoUf, ParametroRegional, ParametrosGerais, ResultadoImportacao, StatusChave } from '../../core/models';
 import { ParametrosServicosTab } from './parametros-servicos';
+import { ParametrosIntegracoesTab } from './parametros-integracoes';
 
 @Component({
   selector: 'app-parametros',
   imports: [
     FormsModule, RouterLink, DatePipe, CurrencyPipe, DecimalPipe, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
-    MatSelectModule, MatSlideToggleModule, MatCheckboxModule, MatProgressBarModule, MatTabsModule, ParametrosServicosTab,
+    MatSelectModule, MatSlideToggleModule, MatCheckboxModule, MatProgressBarModule, MatTabsModule, ParametrosServicosTab, ParametrosIntegracoesTab,
   ],
   templateUrl: './parametros.html',
   styles: `

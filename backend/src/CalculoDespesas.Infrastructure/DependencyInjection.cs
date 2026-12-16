@@ -1,4 +1,6 @@
 using CalculoDespesas.Infrastructure.Auth;
+using CalculoDespesas.Infrastructure.Compras;
+using CalculoDespesas.Infrastructure.Crm;
 using CalculoDespesas.Infrastructure.Data;
 using CalculoDespesas.Infrastructure.Ia;
 using CalculoDespesas.Infrastructure.Localidade;
@@ -27,11 +29,19 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ChaveAnthropic>();
         services.AddSingleton<GeminiConfigService>();
+        services.AddSingleton<AfixCrmConfigService>();
+        services.AddSingleton<IIntegracaoDespesasTecnicos, AfixDespesasSqlReader>();
         services.AddScoped<AuthService>();
         services.AddScoped<AuditoriaService>();
         services.AddScoped<IProvedorPesquisaPrecos, ClaudePesquisaPrecos>();
         services.AddScoped<PesquisaPrecosService>();
         services.AddScoped<GeminiIaService>();
+        services.AddScoped<ComprasService>();
+        services.AddHttpClient<IAfixCrmClient, AfixCrmHttpClient>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(30);
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("AfixVendas-AFIXCODE/1.0");
+        });
         services.AddHttpClient<IGeminiClient, GeminiHttpClient>(c =>
         {
             c.Timeout = TimeSpan.FromSeconds(60);

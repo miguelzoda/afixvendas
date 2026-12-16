@@ -291,6 +291,29 @@ CREATE TABLE [PesquisasCache] (
 GO
 
 
+CREATE TABLE [ProjetosCompras] (
+    [Id] uniqueidentifier NOT NULL,
+    [OrcamentoServicoId] uniqueidentifier NULL,
+    [CodigoProjeto] nvarchar(60) NULL,
+    [CrmDealId] nvarchar(80) NULL,
+    [Titulo] nvarchar(200) NOT NULL,
+    [ClienteNome] nvarchar(200) NOT NULL,
+    [ClienteCnpj] nvarchar(24) NULL,
+    [Status] nvarchar(30) NOT NULL,
+    [BudgetAereo] decimal(18,4) NOT NULL,
+    [BudgetHospedagem] decimal(18,4) NOT NULL,
+    [BudgetVeiculoCombustivel] decimal(18,4) NOT NULL,
+    [BudgetAlimentacao] decimal(18,4) NOT NULL,
+    [BudgetPlacasInsumos] decimal(18,4) NOT NULL,
+    [BudgetOutros] decimal(18,4) NOT NULL,
+    [CriadoPor] nvarchar(180) NOT NULL,
+    [CriadoEm] datetime2 NOT NULL,
+    [AtualizadoEm] datetime2 NOT NULL,
+    CONSTRAINT [PK_ProjetosCompras] PRIMARY KEY ([Id])
+);
+GO
+
+
 CREATE TABLE [UsosIa] (
     [Id] int NOT NULL IDENTITY,
     [Data] datetime2 NOT NULL,
@@ -322,6 +345,27 @@ CREATE TABLE [Usuarios] (
 GO
 
 
+CREATE TABLE [LancamentosCompras] (
+    [Id] uniqueidentifier NOT NULL,
+    [ProjetoCompraId] uniqueidentifier NOT NULL,
+    [Categoria] nvarchar(40) NOT NULL,
+    [DataDespesa] datetime2 NOT NULL,
+    [Descricao] nvarchar(240) NOT NULL,
+    [Fornecedor] nvarchar(160) NULL,
+    [Valor] decimal(18,4) NOT NULL,
+    [NumeroNfOuRecibo] nvarchar(80) NULL,
+    [Observacao] nvarchar(400) NULL,
+    [JustificativaEstouro] nvarchar(400) NULL,
+    [Origem] nvarchar(40) NOT NULL,
+    [IdExterno] nvarchar(120) NULL,
+    [LancadoPor] nvarchar(180) NOT NULL,
+    [CriadoEm] datetime2 NOT NULL,
+    CONSTRAINT [PK_LancamentosCompras] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_LancamentosCompras_ProjetosCompras_ProjetoCompraId] FOREIGN KEY ([ProjetoCompraId]) REFERENCES [ProjetosCompras] ([Id]) ON DELETE CASCADE
+);
+GO
+
+
 CREATE INDEX [IX_AuditoriaLogs_CriadoEm] ON [AuditoriaLogs] ([CriadoEm]);
 GO
 
@@ -342,6 +386,14 @@ CREATE INDEX [IX_Estimativas_CriadoEm] ON [Estimativas] ([CriadoEm]);
 GO
 
 
+CREATE INDEX [IX_LancamentosCompras_DataDespesa] ON [LancamentosCompras] ([DataDespesa]);
+GO
+
+
+CREATE INDEX [IX_LancamentosCompras_ProjetoCompraId_IdExterno] ON [LancamentosCompras] ([ProjetoCompraId], [IdExterno]);
+GO
+
+
 CREATE UNIQUE INDEX [IX_MatrizesSetorPorte_SetorId_OrdemFaixa] ON [MatrizesSetorPorte] ([SetorId], [OrdemFaixa]);
 GO
 
@@ -359,6 +411,18 @@ GO
 
 
 CREATE INDEX [IX_PesquisasCache_Chave] ON [PesquisasCache] ([Chave]);
+GO
+
+
+CREATE INDEX [IX_ProjetosCompras_CodigoProjeto] ON [ProjetosCompras] ([CodigoProjeto]);
+GO
+
+
+CREATE INDEX [IX_ProjetosCompras_CriadoEm] ON [ProjetosCompras] ([CriadoEm]);
+GO
+
+
+CREATE INDEX [IX_ProjetosCompras_OrcamentoServicoId] ON [ProjetosCompras] ([OrcamentoServicoId]);
 GO
 
 

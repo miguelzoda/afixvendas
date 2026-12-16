@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using CalculoDespesas.Domain;
+using CalculoDespesas.Domain.Compras;
 using CalculoDespesas.Domain.Seguranca;
 using CalculoDespesas.Domain.Servicos;
 using CalculoDespesas.Domain.Viagem;
@@ -135,6 +136,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<OrcamentoServico> OrcamentosServicos => Set<OrcamentoServico>();
     public DbSet<ParametrosViagemV2> ParametrosViagemV2 => Set<ParametrosViagemV2>();
 
+    // Fase 4 — Central de Compras
+    public DbSet<ProjetoCompra> ProjetosCompras => Set<ProjetoCompra>();
+    public DbSet<LancamentoCompra> LancamentosCompras => Set<LancamentoCompra>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Configuracao>(e =>
@@ -254,6 +259,39 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(o => o.CriadoPor).HasMaxLength(180);
             e.HasIndex(o => o.CriadoEm);
             e.HasIndex(o => o.Status);
+        });
+
+        b.Entity<ProjetoCompra>(e =>
+        {
+            e.Property(p => p.Titulo).HasMaxLength(200);
+            e.Property(p => p.ClienteNome).HasMaxLength(200);
+            e.Property(p => p.ClienteCnpj).HasMaxLength(24);
+            e.Property(p => p.CodigoProjeto).HasMaxLength(60);
+            e.Property(p => p.CrmDealId).HasMaxLength(80);
+            e.Property(p => p.CriadoPor).HasMaxLength(180);
+            e.Property(p => p.Status).HasConversion<string>().HasMaxLength(30);
+            e.HasIndex(p => p.CodigoProjeto);
+            e.HasIndex(p => p.OrcamentoServicoId);
+            e.HasIndex(p => p.CriadoEm);
+            e.HasMany(p => p.Lancamentos)
+                .WithOne()
+                .HasForeignKey(l => l.ProjetoCompraId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<LancamentoCompra>(e =>
+        {
+            e.Property(l => l.Categoria).HasConversion<string>().HasMaxLength(40);
+            e.Property(l => l.Origem).HasConversion<string>().HasMaxLength(40);
+            e.Property(l => l.Descricao).HasMaxLength(240);
+            e.Property(l => l.Fornecedor).HasMaxLength(160);
+            e.Property(l => l.NumeroNfOuRecibo).HasMaxLength(80);
+            e.Property(l => l.Observacao).HasMaxLength(400);
+            e.Property(l => l.JustificativaEstouro).HasMaxLength(400);
+            e.Property(l => l.IdExterno).HasMaxLength(120);
+            e.Property(l => l.LancadoPor).HasMaxLength(180);
+            e.HasIndex(l => new { l.ProjetoCompraId, l.IdExterno });
+            e.HasIndex(l => l.DataDespesa);
         });
 
         var isSqlite = Database.IsSqlite();
@@ -436,6 +474,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             "RaioCarroBaseKm INTEGER NOT NULL, RaioPoloKm INTEGER NOT NULL, AlimentacaoBateVolta REAL NOT NULL, AlimentacaoPernoite REAL NOT NULL, " +
             "CustoKmTaxaUnica REAL NOT NULL, LocomocaoDiariaSemCarro REAL NOT NULL, TarifaOnibusKm REAL NOT NULL, PercentualOutros REAL NOT NULL, " +
             "HorasTrocaLocal REAL NOT NULL, CustoTrocaLocalSemCarro REAL NOT NULL, AtualizadoEm TEXT NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS ProjetosCompras (Id TEXT NOT NULL PRIMARY KEY, OrcamentoServicoId TEXT NULL, CodigoProjeto TEXT NULL, " +
+            "CrmDealId TEXT NULL, Titulo TEXT NOT NULL, ClienteNome TEXT NOT NULL, ClienteCnpj TEXT NULL, Status TEXT NOT NULL, " +
+            "BudgetAereo REAL NOT NULL, BudgetHospedagem REAL NOT NULL, BudgetVeiculoCombustivel REAL NOT NULL, BudgetAlimentacao REAL NOT NULL, " +
+            "BudgetPlacasInsumos REAL NOT NULL, BudgetOutros REAL NOT NULL, CriadoPor TEXT NOT NULL, CriadoEm TEXT NOT NULL, AtualizadoEm TEXT NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS LancamentosCompras (Id TEXT NOT NULL PRIMARY KEY, ProjetoCompraId TEXT NOT NULL, Categoria TEXT NOT NULL, " +
+            "DataDespesa TEXT NOT NULL, Descricao TEXT NOT NULL, Fornecedor TEXT NULL, Valor REAL NOT NULL, NumeroNfOuRecibo TEXT NULL, " +
+            "Observacao TEXT NULL, JustificativaEstouro TEXT NULL, Origem TEXT NOT NULL, IdExterno TEXT NULL, LancadoPor TEXT NOT NULL, CriadoEm TEXT NOT NULL);");
 
         if (colunas.Count > 0 && !colunas.Contains(nameof(Domain.ParametrosGerais.CustoKmCarro)))
             await Database.ExecuteSqlRawAsync(

@@ -18,6 +18,15 @@ import { ServicosService } from '../../core/servicos.service';
 import { ViagemV2Service } from '../../core/viagem-v2.service';
 import { IaGeminiService } from '../../core/ia-gemini.service';
 import { CotacaoCidadeIaResultado, EscopoExtraidoIaResponse } from '../../core/ia-gemini.models';
+import { ComprasService } from '../../core/compras.service';
+import { CrmService } from '../../core/crm.service';
+import {
+  CrmEmpresaDto,
+  CrmNegocioDto,
+  CrmPublicarPropostaResponse,
+  CrmReferenciasPropostaDto,
+  StatusCrmPublicoDto,
+} from '../../core/crm.models';
 import { RelatorioViagemPdfService } from '../../core/relatorio-viagem-pdf.service';
 import { MapaViagemComponent } from '../../shared/mapa-viagem';
 import {
@@ -63,6 +72,8 @@ export class ServicosPage implements OnInit {
   private readonly svc = inject(ServicosService);
   private readonly viagemSvc = inject(ViagemV2Service);
   private readonly geminiSvc = inject(IaGeminiService);
+  private readonly comprasSvc = inject(ComprasService);
+  private readonly crmSvc = inject(CrmService);
   private readonly pdfSvc = inject(RelatorioViagemPdfService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -85,6 +96,25 @@ export class ServicosPage implements OnInit {
   readonly cotandoViagemIa = signal(false);
   readonly cotacoesIaPorChave = signal<Record<string, CotacaoCidadeIaResultado>>({});
   readonly resumoCotacaoIa = signal<string | null>(null);
+
+  // Fase 4: Compras + AfixCRM
+  readonly enviandoCompras = signal(false);
+  readonly crmStatus = signal<StatusCrmPublicoDto | null>(null);
+  readonly crmEmpresas = signal<CrmEmpresaDto[]>([]);
+  readonly crmNegocios = signal<CrmNegocioDto[]>([]);
+  readonly crmRefs = signal<CrmReferenciasPropostaDto | null>(null);
+  readonly carregandoCrm = signal(false);
+  readonly publicandoCrm = signal(false);
+  readonly resultadoCrm = signal<CrmPublicarPropostaResponse | null>(null);
+  crmBuscaEmpresa = '';
+  crmEmpresaSelecionadaId = '';
+  crmDealSelecionadoId = '';
+  crmModelId = '';
+  crmPaymentFormId = '';
+  crmCatalogoPorItem: Record<number, string> = {};
+  crmGerarLink = true;
+  crmRegistrarNota = true;
+  crmValidadeDias = 15;
   termoCidade = '';
   novaUnidadeNome = '';
   novaUnidadeItens = 1000;
@@ -124,6 +154,7 @@ export class ServicosPage implements OnInit {
     try {
       const refs = await this.svc.referencias();
       this.referencias.set(refs);
+      void this.carregarStatusCrm();
 
       const id = this.route.snapshot.paramMap.get('id');
       if (id) {
@@ -525,6 +556,135 @@ export class ServicosPage implements OnInit {
     return this.unidadesViagem.some(
       u => u.hospedagemDiariaOverride != null || u.passagemAereaOverride != null || u.locacaoCarroDiariaOverride != null,
     );
+  }
+
+  // ---- Fase 4: Enviar para Compras & AfixCRM ----
+  async enviarParaCompras(): Promise<void> {
+    const res = this.resultado();
+    if (!res) return;
+    this.erro.set(null);
+    this.feedback.set(null);
+    this.enviandoCompras.set(true);
+    try {
+      const vr = this.viagemResultado()?.resumo;
+      const placas = res.itensProposta
+        .filter(i => /placa|etiqueta/i.test(i.item))
+        .reduce((acc: number, p) => acc + p.total, 0);
+      const criado = await this.comprasSvc.criarProjeto({
+        titulo: this.req.titulo?.trim() || this.req.razaoSocial?.trim() || 'Projeto Ativo Imobilizado',
+        clienteNome: this.req.razaoSocial?.trim() || 'Cliente AFIXCODE',
+        clienteCnpj: this.req.cnpj || null,
+        orcamentoServicoId: this.resumoSalvo()?.id ?? null,
+        crmDealId: this.crmDealSelecionadoId || null,
+        budgetAereo: vr?.aereo ?? 0,
+        budgetHospedagem: vr?.hospedagem ?? 0,
+        budgetVeiculoCombustivel: vr?.veiculoEDeslocamento ?? 0,
+        budgetAlimentacao: vr?.alimentacao ?? 0,
+        budgetPlacasInsumos: Math.round(placas * 100) / 100,
+        budgetOutros: (vr?.locomocao ?? 0) + (vr?.outros ?? 0),
+      });
+      this.feedback.set(`Projeto enviado para a Central de Compras (${criado.resumo.titulo}).`);
+      if (this.resumoSalvo()) {
+        this.resumoSalvo.update(r => (r ? { ...r, status: 'EnviadoCompras' } : r));
+      }
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Erro ao enviar projeto para Compras.'));
+    } finally {
+      this.enviandoCompras.set(false);
+    }
+  }
+
+  async carregarStatusCrm(): Promise<void> {
+    try {
+      this.crmStatus.set(await this.crmSvc.statusPublico());
+    } catch {
+      this.crmStatus.set(null);
+    }
+  }
+
+  async buscarEmpresasCrm(): Promise<void> {
+    this.carregandoCrm.set(true);
+    this.erro.set(null);
+    try {
+      const termo = this.crmBuscaEmpresa.trim() || this.req.razaoSocial?.trim() || '';
+      const [empresas, refs] = await Promise.all([
+        this.crmSvc.buscarEmpresas(termo),
+        this.crmRefs() ? Promise.resolve(this.crmRefs()!) : this.crmSvc.obterReferencias(),
+      ]);
+      this.crmEmpresas.set(empresas);
+      this.crmRefs.set(refs);
+      if (!this.crmModelId && refs.modelos.length > 0) this.crmModelId = refs.modelos[0].id;
+      if (!this.crmPaymentFormId && refs.formasPagamento.length > 0) this.crmPaymentFormId = refs.formasPagamento[0].id;
+
+      // Auto-sugestão de item de catálogo por nome
+      const itensPs = this.resultado()?.itensProposta ?? [];
+      const novoMapa: Record<number, string> = { ...this.crmCatalogoPorItem };
+      itensPs.forEach((it, idx) => {
+        if (novoMapa[idx]) return;
+        const nomeNorm = it.item.toLowerCase();
+        const match = refs.catalogo.find(c =>
+          c.nome.toLowerCase().includes(nomeNorm.slice(0, 12)) ||
+          nomeNorm.includes(c.nome.toLowerCase().slice(0, 12)),
+        );
+        if (match) novoMapa[idx] = match.id;
+        else if (refs.catalogo[0]) novoMapa[idx] = refs.catalogo[0].id;
+      });
+      this.crmCatalogoPorItem = novoMapa;
+
+      if (empresas.length === 1) {
+        this.crmEmpresaSelecionadaId = empresas[0].id;
+        await this.carregarNegociosCrm();
+      }
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Erro ao consultar AfixCRM.'));
+    } finally {
+      this.carregandoCrm.set(false);
+    }
+  }
+
+  async carregarNegociosCrm(): Promise<void> {
+    this.carregandoCrm.set(true);
+    try {
+      const lista = await this.crmSvc.listarNegocios(this.crmEmpresaSelecionadaId || undefined);
+      this.crmNegocios.set(lista);
+      if (lista.length === 1) this.crmDealSelecionadoId = lista[0].id;
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Erro ao listar negócios do AfixCRM.'));
+    } finally {
+      this.carregandoCrm.set(false);
+    }
+  }
+
+  async publicarPropostaCrm(): Promise<void> {
+    const res = this.resultado();
+    if (!res || !this.crmDealSelecionadoId) return;
+    this.erro.set(null);
+    this.publicandoCrm.set(true);
+    try {
+      const items = res.itensProposta.map((it, idx) => ({
+        catalogItemId: this.crmCatalogoPorItem[idx] || this.crmRefs()?.catalogo[0]?.id || '',
+        quantity: it.quantidade,
+        discountPercent: it.descontoPercentual,
+        unitPrice: it.valorUnitario,
+      })).filter(i => i.catalogItemId);
+
+      const resp = await this.crmSvc.publicarProposta(this.crmDealSelecionadoId, {
+        modelId: this.crmModelId || null,
+        paymentFormId: this.crmPaymentFormId || null,
+        validityDays: this.crmValidadeDias || 15,
+        notes: `Proposta AfixVendas · ${res.resumoComercial.setorNome} · Total R$ ${res.resumoComercial.totalProposta.toFixed(2)}`,
+        gerarLinkPublico: this.crmGerarLink,
+        registrarNotaResumo: this.crmRegistrarNota,
+        orcamentoServicoId: this.resumoSalvo()?.id ?? null,
+        items,
+      });
+      this.resultadoCrm.set(resp);
+      this.feedback.set(resp.mensagem);
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Falha ao publicar proposta no AfixCRM.'));
+    } finally {
+      this.publicandoCrm.set(false);
+    }
   }
 
   async calcularViagem(): Promise<void> {

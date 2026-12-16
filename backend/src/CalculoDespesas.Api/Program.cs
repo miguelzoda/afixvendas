@@ -1,12 +1,15 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Serialization;
+using CalculoDespesas.Domain.Compras;
+using CalculoDespesas.Domain.Crm;
 using CalculoDespesas.Domain.Ia;
 using CalculoDespesas.Domain.Seguranca;
 using CalculoDespesas.Domain.Servicos;
 using CalculoDespesas.Domain.Viagem;
 using CalculoDespesas.Infrastructure;
 using CalculoDespesas.Infrastructure.Auth;
+using CalculoDespesas.Infrastructure.Crm;
 using CalculoDespesas.Infrastructure.Data;
 using CalculoDespesas.Infrastructure.Ia;
 using CalculoDespesas.Infrastructure.Pesquisa;
@@ -103,6 +106,7 @@ using (var scope = app.Services.CreateScope())
     await db.GarantirSeedAsync(authOptions.InitialAdminEmail, adminHash);
     await app.Services.GetRequiredService<ChaveAnthropic>().CarregarAsync(db);
     await app.Services.GetRequiredService<GeminiConfigService>().CarregarAsync(db);
+    await app.Services.GetRequiredService<AfixCrmConfigService>().CarregarAsync(db);
 }
 
 app.UseExceptionHandler(e => e.Run(async ctx =>
@@ -114,6 +118,8 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
         ValidacaoServicosException vs => (400, new { erro = "Dados inválidos", detalhes = vs.Erros }),
         ValidacaoViagemV2Exception vv => (400, new { erro = "Dados inválidos", detalhes = vv.Erros }),
         ValidacaoIaException via => (400, new { erro = via.Erros.FirstOrDefault() ?? "Erro na requisição de IA", detalhes = via.Erros }),
+        ValidacaoComprasException vc => (400, new { erro = vc.Erros.FirstOrDefault() ?? "Dados inválidos em Compras", detalhes = vc.Erros }),
+        ValidacaoCrmException vcrm => (400, new { erro = vcrm.Erros.FirstOrDefault() ?? "Erro na integração AfixCRM", detalhes = vcrm.Erros }),
         CalculoDespesas.Domain.Inventario.ValidacaoInventarioException vi => (400, new { erro = "Dados inválidos", detalhes = vi.Erros }),
         InvalidOperationException io => (400, new { erro = io.Message, detalhes = new List<string>() }),
         _ => (500, new { erro = "Erro interno: " + ex?.Message, detalhes = new List<string>() }),
