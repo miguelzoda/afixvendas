@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using CalculoDespesas.Domain.Crm;
+using Microsoft.Extensions.Logging;
 
 namespace CalculoDespesas.Infrastructure.Crm;
 
@@ -13,7 +14,8 @@ namespace CalculoDespesas.Infrastructure.Crm;
 /// </summary>
 public class AfixCrmHttpClient(
     HttpClient http,
-    AfixCrmConfigService config) : IAfixCrmClient
+    AfixCrmConfigService config,
+    ILogger<AfixCrmHttpClient> log) : IAfixCrmClient
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
@@ -26,11 +28,11 @@ public class AfixCrmHttpClient(
         try
         {
             using var doc = await SendJsonAsync(HttpMethod.Get, "/api/crm/proposal-models", null, ct);
-            var modelos = ExtrairOpcoes(doc.RootElement);
+            var modelos = ExtrairOpcoes(doc.RootElement, apenasAtivos: true);
             return new ResultadoTesteCrmDto(
                 true,
                 config.Ambiente,
-                $"Conexão OK ({config.Ambiente.ToUpperInvariant()}) — {modelos.Count} modelo(s) de proposta lido(s).",
+                $"Conexão OK ({config.Ambiente.ToUpperInvariant()}) — {modelos.Count} modelo(s) de proposta ativo(s) lido(s).",
                 sw.ElapsedMilliseconds);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -49,14 +51,14 @@ public class AfixCrmHttpClient(
         foreach (var el in EnumerarLista(doc.RootElement))
         {
             var id = LerStr(el, "id", "companyId");
-            var nome = LerStr(el, "name", "nome", "razaoSocial", "nomeFantasia", "tradeName");
+            var nome = LerStr(el, "nome", "razaoSocial", "name", "nomeFantasia", "tradeName");
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(nome)) continue;
             lista.Add(new CrmEmpresaDto(
                 id,
                 nome,
                 LerStr(el, "cnpj", "document"),
-                LerStr(el, "city", "cidade"),
-                LerStr(el, "state", "uf")));
+                LerStr(el, "enderecoCidade", "city", "cidade"),
+                LerStr(el, "state", "uf", "enderecoUf")));
         }
         return lista;
     }
@@ -76,11 +78,11 @@ public class AfixCrmHttpClient(
             lista.Add(new CrmNegocioDto(
                 id,
                 titulo,
-                LerStr(el, "status"),
+                LerStr(el, "statusNome", "status"),
                 LerStr(el, "companyId"),
-                LerStr(el, "companyName", "empresaNome"),
+                LerStr(el, "nomeEmpresa", "companyName", "empresaNome"),
                 LerDecimal(el, "value", "valor", "amount"),
-                LerStr(el, "stageName", "etapa")));
+                LerStr(el, "nomeEtapa", "stageName", "etapa")));
         }
         return lista;
     }
@@ -95,8 +97,8 @@ public class AfixCrmHttpClient(
         using var docCat = await SendJsonAsync(HttpMethod.Get, catPath, null, ct);
 
         return new CrmReferenciasPropostaDto(
-            ExtrairOpcoes(docModelos.RootElement),
-            ExtrairOpcoes(docPag.RootElement),
+            ExtrairOpcoes(docModelos.RootElement, apenasAtivos: true),
+            ExtrairFormasPagamento(docPag.RootElement),
             ExtrairOpcoes(docCat.RootElement));
     }
 
@@ -135,6 +137,8 @@ public class AfixCrmHttpClient(
         var proposalId = LerStr(doc.RootElement, "id", "proposalId")
                          ?? (doc.RootElement.TryGetProperty("data", out var d) ? LerStr(d, "id", "proposalId") : null)
                          ?? "";
+        var sigla = LerStr(doc.RootElement, "sigla", "numero")
+                    ?? (doc.RootElement.TryGetProperty("data", out var dSigla) ? LerStr(dSigla, "sigla", "numero") : null);
 
         if (string.IsNullOrWhiteSpace(proposalId))
             throw new ValidacaoCrmException(["Proposta enviada, mas o AfixCRM não retornou o identificador da proposta."]);
@@ -147,12 +151,15 @@ public class AfixCrmHttpClient(
                 using var linkDoc = await SendJsonAsync(
                     HttpMethod.Post,
                     $"/api/crm/deals/{Uri.EscapeDataString(dealId.Trim())}/proposals/{Uri.EscapeDataString(proposalId)}/link",
-                    new { },
+                    null,
                     ct);
                 linkPublico = LerStr(linkDoc.RootElement, "url", "link", "publicUrl")
                               ?? (linkDoc.RootElement.TryGetProperty("data", out var ld) ? LerStr(ld, "url", "link", "publicUrl") : null);
             }
-            catch { }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogWarning(ex, "Falha ao gerar link público da proposta {ProposalId} no AfixCRM.", proposalId);
+            }
         }
 
         if (req.RegistrarNotaResumo && !string.IsNullOrWhiteSpace(req.Notes))
@@ -162,17 +169,21 @@ public class AfixCrmHttpClient(
                 await SendJsonAsync(
                     HttpMethod.Post,
                     $"/api/crm/deals/{Uri.EscapeDataString(dealId.Trim())}/data/notes/items",
-                    new { item = new { text = req.Notes, content = req.Notes } },
+                    new { item = new { title = "Proposta AfixVendas", body = req.Notes } },
                     ct);
             }
-            catch { }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogWarning(ex, "Falha ao registrar nota da proposta {ProposalId} no negócio {DealId} do AfixCRM.", proposalId, dealId);
+            }
         }
 
+        var rotuloNum = string.IsNullOrWhiteSpace(sigla) ? "" : $" #{sigla}";
         return new CrmPublicarPropostaResponse(
             proposalId,
             linkPublico,
             config.Ambiente,
-            $"Proposta criada no AfixCRM ({config.Ambiente.ToUpperInvariant()}).");
+            $"Proposta{rotuloNum} criada no AfixCRM ({config.Ambiente.ToUpperInvariant()}).");
     }
 
     private async Task<JsonDocument> SendJsonAsync(HttpMethod method, string relativeUrl, object? body, CancellationToken ct)
@@ -188,8 +199,8 @@ public class AfixCrmHttpClient(
         {
             using var req = new HttpRequestMessage(method, url);
             req.Headers.Add("X-Api-Key", token);
-            if (amb == "teste")
-                req.Headers.Add("X-Ambiente", "teste");
+            req.Headers.Add("X-Ambiente", amb == "producao" ? "producao" : "teste");
+            req.Headers.TryAddWithoutValidation("User-Agent", "AfixVendas/1.0");
 
             if (body is not null)
                 req.Content = new StringContent(JsonSerializer.Serialize(body, JsonOpts), Encoding.UTF8, "application/json");
@@ -233,11 +244,13 @@ public class AfixCrmHttpClient(
         return [];
     }
 
-    private static List<CrmOpcaoSimplesDto> ExtrairOpcoes(JsonElement root)
+    private static List<CrmOpcaoSimplesDto> ExtrairOpcoes(JsonElement root, bool apenasAtivos = false)
     {
         var lista = new List<CrmOpcaoSimplesDto>();
         foreach (var el in EnumerarLista(root))
         {
+            if (apenasAtivos && el.TryGetProperty("ativo", out var at) && at.ValueKind == JsonValueKind.False)
+                continue;
             var id = LerStr(el, "id", "codigo", "code");
             var nome = LerStr(el, "name", "nome", "title", "titulo", "description", "descricao");
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(nome)) continue;
@@ -248,6 +261,23 @@ public class AfixCrmHttpClient(
                 LerStr(el, "unit", "unidade")));
         }
         return lista;
+    }
+
+    private static List<CrmOpcaoSimplesDto> ExtrairFormasPagamento(JsonElement root)
+    {
+        var ordenadas = new List<(int Ordem, CrmOpcaoSimplesDto Dto)>();
+        foreach (var el in EnumerarLista(root))
+        {
+            var id = LerStr(el, "id", "codigo", "code");
+            var nome = LerStr(el, "name", "nome", "title", "titulo");
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(nome)) continue;
+            var cobranca = LerStr(el, "cobranca");
+            var nomeExibicao = string.IsNullOrWhiteSpace(cobranca) ? nome : $"{nome} ({cobranca})";
+            int ordem = string.Equals(cobranca, "P&S", StringComparison.OrdinalIgnoreCase) ? 0
+                : string.Equals(cobranca, "MRR", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+            ordenadas.Add((ordem, new CrmOpcaoSimplesDto(id, nomeExibicao, null, cobranca)));
+        }
+        return ordenadas.OrderBy(x => x.Ordem).Select(x => x.Dto).ToList();
     }
 
     private static string? LerStr(JsonElement el, params string[] nomes)

@@ -13,8 +13,10 @@ using CalculoDespesas.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CalculoDespesas.Tests;
 
@@ -150,6 +152,98 @@ public class ComprasECrmApiTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, syncResp.StatusCode);
         var sync = await syncResp.Content.ReadFromJsonAsync<ResultadoSyncAppTecnicosDto>(JsonOpts);
         Assert.Equal(1, sync!.Importados);
+    }
+
+    private sealed class FakeCrmHandler : HttpMessageHandler
+    {
+        public List<(HttpMethod Method, string Path, string? Body, string? Ambiente)> Chamadas { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri!.PathAndQuery;
+            var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            var amb = request.Headers.TryGetValues("X-Ambiente", out var vals) ? vals.FirstOrDefault() : null;
+            Chamadas.Add((request.Method, path, body, amb));
+
+            object respObj = path switch
+            {
+                var p when p.Contains("/api/crm/companies") => new
+                {
+                    items = new[] { new { id = "emp-real", nome = "AFIX LTDA", cnpj = "41.955.379/0001-70", enderecoCidade = "São Paulo" } }
+                },
+                var p when p.Contains("/api/crm/deals?status=Aberto") => new
+                {
+                    items = new[] { new { id = "deal-real", titulo = "Inventário", statusNome = "Aberto", companyId = "emp-real", nomeEmpresa = "AFIX LTDA", valor = 12000m, nomeEtapa = "Proposta" } }
+                },
+                var p when p.EndsWith("/api/crm/proposal-models") => new object[]
+                {
+                    new { id = "m-inativo", nome = "Antigo", ativo = false },
+                    new { id = "m-ativo", nome = "SERVIÇOS COMPLETA 2025/2026", ativo = true },
+                },
+                var p when p.EndsWith("/api/crm/proposal-payment-forms") => new object[]
+                {
+                    new { id = "pag-mrr", nome = "Mensalidade", cobranca = "MRR" },
+                    new { id = "pag-ps", nome = "2 parcelas", cobranca = "P&S" },
+                },
+                var p when p.Contains("/api/crm/proposal-catalog") => new object[]
+                {
+                    new { id = "cat-1", nome = "Inventário físico", preco = 0m, unidade = "UN" },
+                },
+                var p when p.EndsWith("/api/crm/deals/deal-real/proposals") => new { id = "prop-99", sigla = "20418" },
+                var p when p.EndsWith("/api/crm/deals/deal-real/proposals/prop-99/link") => new { url = "https://sistemas.afixcode.com.br/afixcrm/propostas/publica/tok" },
+                var p when p.EndsWith("/api/crm/deals/deal-real/data/notes/items") => new { ok = true },
+                _ => new { },
+            };
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(respObj), System.Text.Encoding.UTF8, "application/json"),
+            };
+        }
+    }
+
+    [Fact]
+    public async Task AfixCrmHttpClient_mapeia_payloads_reais_e_envia_nota_com_body()
+    {
+        var cfgBuilder = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["AfixCrm:BaseUrl"] = "https://sistemas.afixcode.com.br/afixcrm-api",
+            ["AfixCrm:ApiKey"] = "token-teste-123456",
+            ["AfixCrm:Ambiente"] = "teste",
+        });
+        var cfgSvc = new AfixCrmConfigService(cfgBuilder.Build());
+        var handler = new FakeCrmHandler();
+        var http = new HttpClient(handler);
+        var client = new AfixCrmHttpClient(http, cfgSvc, NullLogger<AfixCrmHttpClient>.Instance);
+
+        var emps = await client.BuscarEmpresasAsync("afix", CancellationToken.None);
+        Assert.Single(emps);
+        Assert.Equal("São Paulo", emps[0].Cidade);
+
+        var deals = await client.ListarNegociosAsync(null, CancellationToken.None);
+        Assert.Single(deals);
+        Assert.Equal("Aberto", deals[0].Status);
+        Assert.Equal("AFIX LTDA", deals[0].EmpresaNome);
+        Assert.Equal("Proposta", deals[0].Etapa);
+
+        var refs = await client.ObterReferenciasPropostaAsync(null, CancellationToken.None);
+        Assert.Single(refs.Modelos);
+        Assert.Equal("m-ativo", refs.Modelos[0].Id);
+        Assert.Equal("pag-ps", refs.FormasPagamento[0].Id);
+        Assert.Equal("2 parcelas (P&S)", refs.FormasPagamento[0].Nome);
+
+        var pub = await client.PublicarPropostaAsync("deal-real", new CrmPublicarPropostaRequest(
+            "m-ativo", "pag-ps", 15, "Resumo Proposta", true, true, null, [new("cat-1", 1m, 0m, 1000m)]),
+            CancellationToken.None);
+
+        Assert.Equal("prop-99", pub.ProposalId);
+        Assert.Contains("#20418", pub.Mensagem);
+        Assert.NotNull(pub.LinkPublico);
+
+        var notaCall = handler.Chamadas.Single(c => c.Path.EndsWith("/data/notes/items"));
+        Assert.Equal("teste", notaCall.Ambiente);
+        Assert.Contains("\"body\":\"Resumo Proposta\"", notaCall.Body);
+        Assert.Contains("\"title\":\"Proposta AfixVendas\"", notaCall.Body);
     }
 
     public void Dispose()

@@ -1182,9 +1182,12 @@
                   <mat-label>Buscar empresa no AfixCRM</mat-label>
                   <input matInput [(ngModel)]="crmBuscaEmpresa" [placeholder]="req.razaoSocial || 'Nome ou CNPJ'" (keyup.enter)="buscarEmpresasCrm()" />
                 </mat-form-field>
-                <div>
+                <div class="btn-group">
                   <button mat-stroked-button type="button" (click)="buscarEmpresasCrm()" [disabled]="carregandoCrm()">
                     <mat-icon>search</mat-icon> {{ carregandoCrm() ? 'Buscando…' : 'Buscar no CRM' }}
+                  </button>
+                  <button mat-stroked-button type="button" (click)="listarTodosNegociosAbertosCrm()" [disabled]="carregandoCrm()">
+                    <mat-icon>work_outline</mat-icon> Negócios abertos
                   </button>
                 </div>
               </div>
@@ -1195,7 +1198,7 @@
                     <mat-label>Empresa CRM</mat-label>
                     <mat-select [(ngModel)]="crmEmpresaSelecionadaId" (ngModelChange)="carregarNegociosCrm()">
                       @for (e of crmEmpresas(); track e.id) {
-                        <mat-option [value]="e.id">{{ e.nome }}</mat-option>
+                        <mat-option [value]="e.id">{{ e.nome }}@if (e.cnpj) { · {{ e.cnpj }} }</mat-option>
                       }
                     </mat-select>
                   </mat-form-field>
@@ -1204,7 +1207,7 @@
                     <mat-label>Negócio (Deal)</mat-label>
                     <mat-select [(ngModel)]="crmDealSelecionadoId">
                       @for (n of crmNegocios(); track n.id) {
-                        <mat-option [value]="n.id">{{ n.titulo }}</mat-option>
+                        <mat-option [value]="n.id">{{ n.titulo }}@if (n.etapa) { · {{ n.etapa }} }@if (n.empresaNome) { ({{ n.empresaNome }}) }</mat-option>
                       }
                     </mat-select>
                   </mat-form-field>

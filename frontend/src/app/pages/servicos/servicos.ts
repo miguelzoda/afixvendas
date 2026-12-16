@@ -983,7 +983,10 @@ export class ServicosPage implements OnInit {
       ]);
       this.crmEmpresas.set(empresas);
       this.crmRefs.set(refs);
-      if (!this.crmModelId && refs.modelos.length > 0) this.crmModelId = refs.modelos[0].id;
+      if (!this.crmModelId && refs.modelos.length > 0) {
+        const pref = refs.modelos.find(m => /servi/i.test(m.nome) && !/teste/i.test(m.nome));
+        this.crmModelId = (pref ?? refs.modelos[0]).id;
+      }
       if (!this.crmPaymentFormId && refs.formasPagamento.length > 0) this.crmPaymentFormId = refs.formasPagamento[0].id;
 
       const itensPs = this.resultado()?.itensProposta ?? [];
@@ -1003,12 +1006,36 @@ export class ServicosPage implements OnInit {
       if (empresas.length === 1) {
         this.crmEmpresaSelecionadaId = empresas[0].id;
         await this.carregarNegociosCrm();
+      } else if (empresas.length === 0) {
+        this.crmEmpresaSelecionadaId = '';
+        await this.carregarNegociosCrm();
       }
     } catch (e: unknown) {
       this.erro.set(this.extrairErro(e, 'Erro ao consultar AfixCRM.'));
     } finally {
       this.carregandoCrm.set(false);
     }
+  }
+
+  async listarTodosNegociosAbertosCrm(): Promise<void> {
+    this.crmEmpresaSelecionadaId = '';
+    if (!this.crmRefs()) {
+      this.carregandoCrm.set(true);
+      try {
+        this.crmRefs.set(await this.crmSvc.obterReferencias());
+        const refs = this.crmRefs()!;
+        if (!this.crmModelId && refs.modelos.length > 0) {
+          const pref = refs.modelos.find(m => /servi/i.test(m.nome) && !/teste/i.test(m.nome));
+          this.crmModelId = (pref ?? refs.modelos[0]).id;
+        }
+        if (!this.crmPaymentFormId && refs.formasPagamento.length > 0) this.crmPaymentFormId = refs.formasPagamento[0].id;
+      } catch (e: unknown) {
+        this.erro.set(this.extrairErro(e, 'Erro ao carregar referências do AfixCRM.'));
+      } finally {
+        this.carregandoCrm.set(false);
+      }
+    }
+    await this.carregarNegociosCrm();
   }
 
   async carregarNegociosCrm(): Promise<void> {
