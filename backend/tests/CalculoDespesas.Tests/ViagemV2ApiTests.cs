@@ -80,6 +80,9 @@ public class ViagemV2ApiTests : IDisposable
         Assert.NotNull(calc);
         Assert.Single(calc!.Unidades);
         Assert.Single(calc.Mapa.Pontos);
+        Assert.NotNull(calc.Mapa.Rotas);
+        Assert.Single(calc.Mapa.Rotas!);
+        Assert.True(calc.Mapa.Rotas![0].Pontos.Count >= 2);
 
         // 3. Exportar Excel cliente
         var excelResp = await client.PostAsJsonAsync("/api/v1/viagem/exportar/excel", req);
@@ -111,6 +114,26 @@ public class ViagemV2ApiTests : IDisposable
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
         var putOk = await client.PutAsJsonAsync("/api/v1/viagem/parametros", new ParametrosViagemV2 { RaioBateVoltaKm = 120 });
         Assert.Equal(HttpStatusCode.OK, putOk.StatusCode);
+
+        // 5. Viagem mista (Aéreo + PoloTransfer) popula Rotas corretamente na API
+        var reqMisto = new CalculoViagemV2Request
+        {
+            ClienteNome = "Cliente Multi",
+            ProdutividadePadrao = 150,
+            AgruparPolos = true,
+            Unidades =
+            [
+                new UnidadeViagemV2Input { Nome = "Manaus", Cidade = "Manaus", Uf = "AM", QtdeItens = 600, ModalOverride = ModalViagemV2.AviaoSemCarro, DistanciaKmOverride = 3800m },
+                new UnidadeViagemV2Input { Nome = "Blumenau", Cidade = "Blumenau", Uf = "SC", QtdeItens = 3000, ModalOverride = ModalViagemV2.Automatico, DistanciaKmOverride = 650m },
+                new UnidadeViagemV2Input { Nome = "Gaspar", Cidade = "Gaspar", Uf = "SC", QtdeItens = 600, ModalOverride = ModalViagemV2.Automatico, DistanciaKmOverride = 640m },
+            ],
+        };
+        var mistoResp = await client.PostAsJsonAsync("/api/v1/viagem/calcular", reqMisto);
+        Assert.Equal(HttpStatusCode.OK, mistoResp.StatusCode);
+        var misto = await mistoResp.Content.ReadFromJsonAsync<CalculoViagemV2Response>(JsonOpts);
+        Assert.NotNull(misto?.Mapa.Rotas);
+        Assert.Contains(misto!.Mapa.Rotas!, r => r.TipoTrajeto == "Aereo" && r.Pontos.Count == 28);
+        Assert.Contains(misto.Mapa.Rotas!, r => r.Modal == "PoloTransfer");
     }
 
     public void Dispose()

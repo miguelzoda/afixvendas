@@ -109,7 +109,7 @@ public class ServicosMotorTests
             MargemPreset = PresetMargem.Desespero, // 8% < 13% -> requer aprovação
             DescontoPercentual = 45m, // força preço abaixo do piso mínimo
             HorasPorCargoOverride = new Dictionary<string, decimal> { ["Campo:SUP_INV"] = 10m },
-            Placas = [new PlacaSelecionadaInput { Codigo = "PLAQ_ALUM_GRF", Quantidade = 1000, ValorUnitarioOverride = 0.40m }],
+            Placas = [new PlacaSelecionadaInput { Codigo = "plaq_alum", Quantidade = 1000, ValorUnitarioOverride = 0.40m }],
             AvaliacoesCivis = [new CivilSelecionadaInput { Codigo = "FAB_1", Quantidade = 2, Escopo = EscopoAvaliacaoCivil.Completa, Distancia300a500Km = true }],
             ItensAdicionais = [new ItemAdicionalInput { Descricao = "AfixPat Start Anual", Unidade = "Lic", Quantidade = 1, ValorUnitario = 1800m }],
         };
@@ -122,5 +122,51 @@ public class ServicosMotorTests
         Assert.Contains(res.ItensProposta, i => i.Grupo == "Civil" && i.Total == 7800m);
         Assert.Contains(res.ItensProposta, i => i.Grupo == "Adicional" && i.Total == 1800m);
         Assert.Equal(10000m, res.ResumoComercial.SubtotalExtras);
+    }
+
+    [Fact]
+    public void Montador_aceita_itens_customizados_e_preserva_codigos_legado_inativos()
+    {
+        var catalogoComLegadoInativo = Placas.Concat(
+        [
+            new ItemCatalogoPlaca
+            {
+                Codigo = "PLAQ_ALUM_GRF",
+                Nome = "Plaqueta Alumínio Legado",
+                Fornecedor = "GRF",
+                Unidade = "Un",
+                QtdMinima = 500,
+                PrecoMinimo = 0.50m,
+                PrecoSugerido = 0.60m,
+                Ativo = false,
+            }
+        ]).ToList();
+
+        var req = new CalculoServicosRequest
+        {
+            SetorId = 3,
+            QtdInventario = 1000,
+            Placas =
+            [
+                new PlacaSelecionadaInput { Codigo = "PLAQ_ALUM_GRF", Quantidade = 500 },
+                new PlacaSelecionadaInput
+                {
+                    Codigo = "livre_1",
+                    Quantidade = 200,
+                    ValorUnitarioOverride = 0.80m,
+                    CustomNome = "Placa Policarbonato 50x20",
+                    CustomUnidade = "un",
+                    CustomCustoUnitario = 1.00m,
+                },
+                new PlacaSelecionadaInput { Codigo = "inexistente_sem_nome", Quantidade = 100 },
+            ],
+        };
+
+        var res = CalculadoraServicos.Calcular(req, Padrao, Cargos, Matrizes, catalogoComLegadoInativo, Civil);
+
+        Assert.Contains(res.ItensProposta, i => i.Grupo == "Placas" && i.Item == "Plaqueta Alumínio Legado" && i.Total == 300m);
+        Assert.Contains(res.ItensProposta, i => i.Grupo == "Placas" && i.Item == "Placa Policarbonato 50x20" && i.AbaixoMinimoCatalogo && i.Total == 160m);
+        Assert.DoesNotContain(res.ItensProposta, i => i.Item.Contains("inexistente"));
+        Assert.Contains(res.Alertas, a => a.Contains("Placa Policarbonato 50x20"));
     }
 }

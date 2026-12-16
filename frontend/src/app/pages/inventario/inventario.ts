@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -33,6 +34,7 @@ const RASCUNHO = 'calculo-despesas:inventario-rascunho';
 })
 export class Inventario implements OnInit {
   private api = inject(InventarioService);
+  private route = inject(ActivatedRoute);
   private snack = inject(MatSnackBar);
 
   tiposLocal = TIPOS_LOCAL;
@@ -57,6 +59,7 @@ export class Inventario implements OnInit {
 
   private timer?: ReturnType<typeof setTimeout>;
   private seq = 0;
+  private iniciado = false;
 
   constructor() {
     effect(() => {
@@ -66,15 +69,42 @@ export class Inventario implements OnInit {
   }
 
   ngOnInit() {
-    try {
-      const r = JSON.parse(localStorage.getItem(RASCUNHO) ?? 'null');
-      if (r?.req) {
-        this.req.set({ ...novoInventario(), ...r.req, premissas: { ...PREMISSAS_PADRAO, ...r.req.premissas } });
-        this.idSalvo.set(r.id ?? null);
-      }
-    } catch { /* rascunho inválido */ }
     this.carregarSalvos();
-    this.agendar();
+    this.route.queryParamMap.subscribe(params => {
+      const id = params.get('id');
+      if (id) {
+        this.iniciado = true;
+        if (id !== this.idSalvo() || !this.resultado()) {
+          this.carregarPorId(id);
+        }
+        return;
+      }
+      if (!this.iniciado) {
+        this.iniciado = true;
+        try {
+          const r = JSON.parse(localStorage.getItem(RASCUNHO) ?? 'null');
+          if (r?.req) {
+            this.req.set({ ...novoInventario(), ...r.req, premissas: { ...PREMISSAS_PADRAO, ...r.req.premissas } });
+            this.idSalvo.set(r.id ?? null);
+          }
+        } catch { /* rascunho inválido */ }
+        this.agendar();
+      }
+    });
+  }
+
+  private carregarPorId(id: string) {
+    this.api.abrir(id).subscribe({
+      next: r => {
+        this.req.set({ ...novoInventario(), ...r, premissas: { ...PREMISSAS_PADRAO, ...r.premissas } });
+        this.idSalvo.set(id);
+        this.aba.set(3);
+        this.agendar();
+      },
+      error: e => {
+        this.snack.open('Não foi possível abrir o inventário salvo: ' + mensagemErro(e), 'OK', { duration: 4000 });
+      },
+    });
   }
 
   // ---------------- edição ----------------

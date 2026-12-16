@@ -15,38 +15,42 @@ import { AuthService } from '../../core/auth.service';
   template: `
     <div class="login-wrap">
       <mat-card class="login-card">
-        <div class="login-marca">
-          <span class="ponto" aria-hidden="true"></span>
-          <span>AFIXCODE</span>
-        </div>
-        <h1>AfixVendas</h1>
-        <p class="muted subtitulo">Entre com seu usuário corporativo.</p>
-
-        @if (erro()) {
-          <div class="alerta erro" role="alert">
-            <mat-icon>error</mat-icon>
-            <span>{{ erro() }}</span>
+        <header class="login-header">
+          <div class="login-marca">
+            <span class="ponto" aria-hidden="true"></span>
+            <span>AFIXCODE</span>
           </div>
-        }
+          <h1>AfixVendas</h1>
+          <p class="subtitulo">Acesso corporativo ao sistema comercial</p>
+        </header>
 
-        <form (ngSubmit)="entrar()" class="login-form">
-          <mat-form-field appearance="outline">
-            <mat-label>Usuário ou e-mail</mat-label>
-            <input matInput type="text" name="email" [(ngModel)]="email" required autocomplete="username" autofocus />
-          </mat-form-field>
+        <div class="login-body">
+          @if (erro()) {
+            <div class="alerta erro" role="alert">
+              <mat-icon>error</mat-icon>
+              <span>{{ erro() }}</span>
+            </div>
+          }
 
-          <mat-form-field appearance="outline">
-            <mat-label>Senha</mat-label>
-            <input matInput [type]="mostrarSenha() ? 'text' : 'password'" name="senha" [(ngModel)]="senha" required autocomplete="current-password" />
-            <button mat-icon-button matSuffix type="button" (click)="mostrarSenha.set(!mostrarSenha())" aria-label="Alternar visibilidade da senha">
-              <mat-icon>{{ mostrarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          <form (ngSubmit)="entrar()" class="login-form">
+            <mat-form-field appearance="outline" class="w-full">
+              <mat-label>Usuário ou e-mail</mat-label>
+              <input matInput type="text" name="email" [(ngModel)]="email" required autocomplete="username" autofocus />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="w-full">
+              <mat-label>Senha</mat-label>
+              <input matInput [type]="mostrarSenha() ? 'text' : 'password'" name="senha" [(ngModel)]="senha" required autocomplete="current-password" />
+              <button mat-icon-button matSuffix type="button" (click)="mostrarSenha.set(!mostrarSenha())" aria-label="Alternar visibilidade da senha">
+                <mat-icon>{{ mostrarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </mat-form-field>
+
+            <button mat-flat-button color="primary" type="submit" class="btn-entrar btn-primario" [disabled]="carregando()">
+              {{ carregando() ? 'Entrando...' : 'Entrar' }}
             </button>
-          </mat-form-field>
-
-          <button mat-flat-button color="primary" type="submit" class="btn-entrar" [disabled]="carregando()">
-            {{ carregando() ? 'Entrando...' : 'Entrar' }}
-          </button>
-        </form>
+          </form>
+        </div>
       </mat-card>
     </div>
   `,
@@ -57,44 +61,63 @@ import { AuthService } from '../../core/auth.service';
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 24px 16px;
       background: var(--surface-app, #f5f7fa);
     }
     .login-card {
       width: 100%;
-      max-width: 390px;
-      padding: 24px 24px;
+      max-width: 400px;
+      padding: 0 !important;
+      overflow: hidden;
+      border-radius: var(--radius-lg, 16px) !important;
+      border: 1px solid var(--border-subtle, #d6dce5);
+      box-shadow: var(--shadow-md) !important;
+    }
+    .login-header {
+      background: var(--navy-700, #002449);
+      color: var(--text-on-navy, #ffffff);
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid var(--border-on-navy, rgba(255, 255, 255, 0.14));
+    }
+    .login-header h1 {
+      color: var(--text-on-navy, #ffffff);
+      font-size: 1.45rem;
+      margin: 0 0 4px;
     }
     .login-marca {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.75rem;
+      font-size: 0.7rem;
       font-weight: 700;
       letter-spacing: 0.1em;
-      color: var(--navy-500, #0b3a66);
+      color: var(--text-on-navy-secondary, rgba(255, 255, 255, 0.72));
       margin-bottom: 10px;
     }
     .ponto {
       width: 10px;
       height: 10px;
       border-radius: 3px;
-      background: var(--accent-primary, #17d3ff);
+      background: var(--cyan-500, #17d3ff);
     }
     .subtitulo {
-      margin: 0 0 14px;
-      font-size: 0.9rem;
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-on-navy-secondary, rgba(255, 255, 255, 0.72));
+    }
+    .login-body {
+      padding: 22px 24px 24px;
+      background: var(--surface-card, #ffffff);
     }
     .login-form {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
     .btn-entrar {
       width: 100%;
-      margin-top: 6px;
-      background: var(--navy-700, #002449) !important;
-      color: #ffffff !important;
+      height: 40px !important;
+      margin-top: 4px;
     }
   `],
 })
@@ -117,7 +140,7 @@ export class LoginPage {
     } catch (e: unknown) {
       if (e instanceof HttpErrorResponse) {
         const body = e.error as { erro?: string } | null;
-        this.erro.set(body?.erro ?? 'Não foi possível entrar. Verifique e-mail e senha.');
+        this.erro.set(body?.erro ?? 'Não foi possível entrar. Verifique usuário e senha.');
       } else {
         this.erro.set('Erro inesperado ao autenticar.');
       }

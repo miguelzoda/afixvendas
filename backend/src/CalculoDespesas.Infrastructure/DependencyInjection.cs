@@ -7,6 +7,7 @@ using CalculoDespesas.Infrastructure.Localidade;
 using CalculoDespesas.Infrastructure.Mcp;
 using CalculoDespesas.Infrastructure.Pesquisa;
 using CalculoDespesas.Infrastructure.Servicos;
+using CalculoDespesas.Infrastructure.Viagem;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -53,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<EstimativaService>();
         services.AddScoped<ParametrosService>();
         services.AddScoped<ServicosOrcamentoService>();
+        services.AddScoped<ViagemRotaEnricher>();
         services.AddHttpClient<LocalidadeService>(c =>
         {
             c.Timeout = TimeSpan.FromSeconds(10);

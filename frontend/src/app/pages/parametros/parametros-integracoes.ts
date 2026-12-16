@@ -155,8 +155,8 @@ interface McpStatusAdminDto {
         <mat-card-content>
           <div class="alerta info" style="margin-bottom: 12px;">
             <mat-icon>hub</mat-icon>
-            <span>
-              URL do conector: <code>{{ mcpUrl }}</code>
+            <span class="mcp-url-linha">
+              URL do conector: <code class="url-code">{{ mcpUrl }}</code>
               <button mat-button type="button" (click)="copiarMcpUrl()">Copiar URL</button>
             </span>
           </div>
@@ -184,10 +184,12 @@ interface McpStatusAdminDto {
   `,
   styles: `
     .grade-int { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
-    .col-form { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+    .col-form { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+    .col-form mat-form-field { width: 100%; min-width: 0; }
     .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-primario { background: var(--navy-700, #002449) !important; color: #ffffff !important; }
     .lista-mcp { margin: 8px 0 12px; padding-left: 18px; font-size: 0.86rem; }
+    .mcp-url-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .url-code { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 0.8rem; }
   `,
 })
 export class ParametrosIntegracoesTab implements OnInit {

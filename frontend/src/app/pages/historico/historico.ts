@@ -12,8 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { ApiService, mensagemErro } from '../../core/api.service';
-import { EstimativaResumo, MODOS } from '../../core/models';
+import { mensagemErro } from '../../core/api.service';
 import { ServicosService } from '../../core/servicos.service';
 import { OrcamentoServicoResumoDto } from '../../core/servicos.models';
 import { InventarioService } from '../../core/inventario.service';
@@ -55,7 +54,7 @@ interface GrupoCliente {
     <div class="section-header">
       <div>
         <h1>Clientes &amp; Histórico</h1>
-        <p class="muted">Cotações organizadas por cliente e ano, com viagem vinculada.</p>
+        <p class="muted">Cotações organizadas por cliente e ano, com vínculo direto à cotação de despesas.</p>
       </div>
       <div class="btn-group">
         <a mat-flat-button color="primary" class="btn-primario link-limpo" routerLink="/">
@@ -68,8 +67,8 @@ interface GrupoCliente {
       <!-- ABA 1: ATIVO IMOBILIZADO -->
       <mat-tab label="Ativo Imobilizado">
         <div class="aba-corpo">
-          <div class="linha">
-            <mat-form-field class="w-lg">
+          <div class="form-grid filtros-grid">
+            <mat-form-field appearance="outline">
               <mat-label>Buscar cliente, CNPJ ou título</mat-label>
               <input matInput [ngModel]="buscaServicos()" (ngModelChange)="buscaServicos.set($event)" />
               @if (buscaServicos()) {
@@ -79,7 +78,7 @@ interface GrupoCliente {
               }
             </mat-form-field>
 
-            <mat-form-field class="w-md">
+            <mat-form-field appearance="outline">
               <mat-label>Ano</mat-label>
               <mat-select [ngModel]="filtroAno()" (ngModelChange)="filtroAno.set($event)">
                 <mat-option [value]="0">Todos os anos</mat-option>
@@ -89,7 +88,7 @@ interface GrupoCliente {
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field class="w-md">
+            <mat-form-field appearance="outline">
               <mat-label>Status</mat-label>
               <mat-select [ngModel]="filtroStatus()" (ngModelChange)="filtroStatus.set($event)">
                 <mat-option value="">Todos</mat-option>
@@ -108,15 +107,16 @@ interface GrupoCliente {
           @for (cli of clientesAgrupados(); track cli.chave) {
             <mat-card class="cliente-card" appearance="outlined">
               <div class="cliente-topo">
-                <div>
+                <div class="cliente-ident">
                   <h2>{{ cli.nome }}</h2>
                   <p class="muted">
                     @if (cli.cnpj) { <span class="mono">{{ cli.cnpj }}</span> · }
-                    {{ cli.totalCotacoes }} cotação(ões) · Última: <strong class="num">{{ cli.ultimoValor | currency: 'BRL' }}</strong>
+                    <span>{{ cli.totalCotacoes }} cotação(ões)</span> ·
+                    <span>Última: <strong class="num">{{ cli.ultimoValor | currency: 'BRL' }}</strong></span>
                   </p>
                 </div>
                 <button mat-stroked-button type="button" (click)="novaCotacaoCliente(cli)">
-                  <mat-icon>add</mat-icon> Nova cotação p/ cliente
+                  <mat-icon>add</mat-icon> Nova cotação
                 </button>
               </div>
 
@@ -127,50 +127,60 @@ interface GrupoCliente {
                     <small class="muted">{{ gAno.itens.length }} registro(s)</small>
                   </div>
                   <div class="tabela-rolagem">
-                    <table class="dados">
+                    <table class="dados tabela-historico">
                       <thead>
                         <tr>
                           <th>Título &amp; Rev.</th>
                           <th>Setor</th>
                           <th class="num">Serviços</th>
-                          <th class="num">Viagem</th>
+                          <th class="num">Viagem / Despesas</th>
                           <th class="num">Total Proposta</th>
                           <th>Status</th>
                           <th>Atualizado</th>
-                          <th></th>
+                          <th class="direita">Ações</th>
                         </tr>
                       </thead>
                       <tbody>
                         @for (s of gAno.itens; track s.id) {
                           <tr>
-                            <td>
+                            <td class="col-titulo">
                               <a [routerLink]="['/servicos', s.id]" class="link-orc">{{ s.titulo }}</a>
                               <span class="badge-rev">Rev. {{ s.revisao }}</span>
                             </td>
-                            <td>{{ s.setorNome }}</td>
+                            <td class="col-setor">{{ s.setorNome }}</td>
                             <td class="num">{{ s.totalServicos | currency: 'BRL' }}</td>
                             <td class="num">
                               @if (s.unidadesViagem > 0) {
-                                <span>{{ s.unidadesViagem }} loc. · {{ s.totalViagem | currency: 'BRL' }}</span>
+                                <div class="viagem-celula">
+                                  <span>{{ s.unidadesViagem }} loc. · {{ s.totalViagem | currency: 'BRL' }}</span>
+                                  <a
+                                    [routerLink]="['/servicos', s.id]"
+                                    [queryParams]="{ aba: 'viagem' }"
+                                    class="link-viagem"
+                                    matTooltip="Abrir viagem e mapa desta cotação"
+                                  >
+                                    Ver Viagem
+                                  </a>
+                                </div>
                               } @else {
                                 <span class="muted">—</span>
                               }
                             </td>
                             <td class="num"><strong>{{ s.totalProposta | currency: 'BRL' }}</strong></td>
                             <td>
-                              <span class="badge-st" [class.ok]="s.status === 'Aprovado'" [class.pend]="s.status === 'AguardandoAprovacao'">
+                              <span class="pill" [class]="classeStatus(s.status)">
                                 {{ formatarStatus(s.status) }}
                               </span>
                             </td>
-                            <td>{{ s.atualizadoEm | date: 'dd/MM/yyyy HH:mm' }}</td>
-                            <td class="direita">
-                              <a mat-icon-button [routerLink]="['/servicos', s.id]" matTooltip="Abrir orçamento" aria-label="Abrir">
+                            <td>{{ s.atualizadoEm | date: 'dd/MM/yy HH:mm' }}</td>
+                            <td class="direita acoes-celula">
+                              <a mat-icon-button class="btn-acao-tab" [routerLink]="['/servicos', s.id]" matTooltip="Abrir orçamento" aria-label="Abrir orçamento">
                                 <mat-icon>open_in_new</mat-icon>
                               </a>
-                              <button mat-icon-button type="button" (click)="duplicarServico(s)" matTooltip="Nova revisão" aria-label="Duplicar revisão">
+                              <button mat-icon-button class="btn-acao-tab" type="button" (click)="duplicarServico(s)" matTooltip="Nova revisão" aria-label="Nova revisão">
                                 <mat-icon>content_copy</mat-icon>
                               </button>
-                              <button mat-icon-button color="warn" type="button" (click)="excluirServico(s)" matTooltip="Excluir" aria-label="Excluir">
+                              <button mat-icon-button class="btn-acao-tab" color="warn" type="button" (click)="excluirServico(s)" matTooltip="Excluir" aria-label="Excluir">
                                 <mat-icon>delete</mat-icon>
                               </button>
                             </td>
@@ -195,8 +205,17 @@ interface GrupoCliente {
       <!-- ABA 2: ESTOQUE (SKUS) -->
       <mat-tab label="Estoque (SKUs)">
         <div class="aba-corpo">
-          <mat-card appearance="outlined">
-            <mat-card-content class="tabela-rolagem">
+          <mat-card appearance="outlined" class="card-pad">
+            <div class="section-header">
+              <div>
+                <h2>Orçamentos de Estoque (SKUs)</h2>
+                <p class="muted">Clique no ícone para reabrir o dimensionamento salvo na tela de Estoque.</p>
+              </div>
+              <a mat-stroked-button class="link-limpo" routerLink="/inventario">
+                <mat-icon>inventory_2</mat-icon> Novo Estoque
+              </a>
+            </div>
+            <div class="tabela-rolagem">
               @if (inventarios().length) {
                 <table class="dados">
                   <thead>
@@ -207,7 +226,7 @@ interface GrupoCliente {
                       <th class="num">Dias</th>
                       <th class="num">Equipe</th>
                       <th class="num">Preço Cliente</th>
-                      <th></th>
+                      <th class="direita">Ações</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -222,11 +241,11 @@ interface GrupoCliente {
                         <td class="num">{{ inv.dias }}</td>
                         <td class="num">{{ inv.inventariantes }}</td>
                         <td class="num"><strong>{{ inv.precoCliente | currency: 'BRL' }}</strong></td>
-                        <td class="direita">
-                          <a mat-icon-button routerLink="/inventario" [queryParams]="{ id: inv.id }" matTooltip="Abrir no Estoque">
+                        <td class="direita acoes-celula">
+                          <a mat-icon-button routerLink="/inventario" [queryParams]="{ id: inv.id }" matTooltip="Abrir no Estoque" aria-label="Abrir no Estoque">
                             <mat-icon>open_in_new</mat-icon>
                           </a>
-                          <button mat-icon-button color="warn" type="button" (click)="excluirInventario(inv)" matTooltip="Excluir">
+                          <button mat-icon-button color="warn" type="button" (click)="excluirInventario(inv)" matTooltip="Excluir" aria-label="Excluir">
                             <mat-icon>delete</mat-icon>
                           </button>
                         </td>
@@ -237,62 +256,7 @@ interface GrupoCliente {
               } @else {
                 <p class="muted" style="padding: 12px 0;">Nenhum orçamento de Estoque (SKUs) salvo ainda.</p>
               }
-            </mat-card-content>
-          </mat-card>
-        </div>
-      </mat-tab>
-
-      <!-- ABA 3: LEGADO CPMS -->
-      <mat-tab label="Legado CPMS">
-        <div class="aba-corpo">
-          <div class="linha">
-            <mat-form-field class="w-lg">
-              <mat-label>Buscar estimativa CPMS por título</mat-label>
-              <input matInput [(ngModel)]="busca" (keyup.enter)="carregar()" />
-              <button matSuffix mat-icon-button type="button" (click)="carregar()" aria-label="Buscar"><mat-icon>search</mat-icon></button>
-            </mat-form-field>
-          </div>
-
-          <mat-card appearance="outlined">
-            <mat-card-content class="tabela-rolagem">
-              @if (itens().length) {
-                <table class="dados">
-                  <thead>
-                    <tr>
-                      <th>Data</th>
-                      <th>Título</th>
-                      <th>Tipo</th>
-                      <th class="num">Unidades</th>
-                      <th class="num">Total padrão</th>
-                      <th class="num">Total otimizado</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (e of itens(); track e.id) {
-                      <tr>
-                        <td>{{ e.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</td>
-                        <td><a [routerLink]="['/estimativa', e.id]">{{ e.titulo }}</a></td>
-                        <td>{{ modos[e.modo].titulo }}</td>
-                        <td class="num">{{ e.qtdeUnidades }}</td>
-                        <td class="num">{{ e.totalPadrao != null ? (e.totalPadrao | currency: 'BRL') : '—' }}</td>
-                        <td class="num">{{ e.totalOtimizado != null ? (e.totalOtimizado | currency: 'BRL') : '—' }}</td>
-                        <td class="direita">
-                          <a mat-icon-button [routerLink]="['/calculo', e.modo]" [queryParams]="{ de: e.id }" matTooltip="Reabrir">
-                            <mat-icon>edit</mat-icon>
-                          </a>
-                          <button mat-icon-button color="warn" type="button" (click)="excluir(e)" matTooltip="Excluir">
-                            <mat-icon>delete</mat-icon>
-                          </button>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              } @else {
-                <p class="muted" style="padding: 12px 0;">Nenhuma estimativa CPMS salva.</p>
-              }
-            </mat-card-content>
+            </div>
           </mat-card>
         </div>
       </mat-tab>
@@ -300,41 +264,109 @@ interface GrupoCliente {
   `,
   styles: [`
     .aba-corpo { padding-top: 14px; }
-    .cliente-card { padding: 18px; margin-bottom: 16px; }
+    .filtros-grid { max-width: 880px; }
+    .cliente-card { padding: 18px !important; margin-bottom: 16px; }
     .cliente-topo {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
-      padding-bottom: 12px; border-bottom: 1px solid var(--gray-200, #d6dce5);
-      h2 { margin: 0 0 4px; font-size: 1.05rem; }
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle, #d6dce5);
     }
+    .cliente-ident h2 { margin: 0 0 4px; font-size: 1.05rem; }
     .ano-bloco { margin-top: 14px; }
-    .ano-titulo { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .ano-titulo { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     .ano-pill {
-      display: inline-block; padding: 2px 10px; border-radius: 999px;
-      background: var(--navy-700, #002449); color: #fff; font-weight: 700; font-size: 0.78rem;
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: var(--radius-full, 999px);
+      background: var(--navy-700, #002449);
+      color: var(--text-inverse, #ffffff);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.78rem;
     }
-    .link-orc { font-weight: 600; color: var(--navy-700, #002449); text-decoration: none; margin-right: 6px; }
+    .link-orc {
+      font-weight: 600;
+      color: var(--navy-700, #002449);
+      text-decoration: none;
+      margin-right: 6px;
+    }
     .link-orc:hover { text-decoration: underline; }
     .badge-rev {
-      display: inline-block; padding: 1px 7px; border-radius: 999px;
-      background: var(--navy-50, #e8edf3); color: var(--navy-700, #002449);
-      font-size: 0.74rem; font-weight: 600;
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: var(--radius-full, 999px);
+      background: var(--navy-50, #e8edf3);
+      color: var(--navy-700, #002449);
+      font-size: 0.72rem;
+      font-weight: 600;
     }
-    .badge-st { padding: 2px 8px; border-radius: 999px; font-size: 12px; background: var(--surface-sunken, #e9edf2); font-weight: 600; }
-    .badge-st.ok { background: #dff5e3; color: #0f5223; }
-    .badge-st.pend { background: #fff4d6; color: #5c4300; }
-    .vazio-card { padding: 24px; text-align: center; }
+    .viagem-celula {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+    .tabela-historico th,
+    .tabela-historico td {
+      padding: 7px 8px;
+      font-size: 12px;
+    }
+    .tabela-historico .col-titulo {
+      white-space: normal;
+      min-width: 140px;
+      max-width: 210px;
+      line-height: 1.3;
+    }
+    .tabela-historico .col-setor {
+      white-space: normal;
+      min-width: 110px;
+      max-width: 155px;
+      line-height: 1.3;
+    }
+    .btn-acao-tab {
+      width: 32px !important;
+      height: 32px !important;
+      padding: 4px !important;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-acao-tab mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+    .link-viagem {
+      font-family: var(--font-body);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-link, #0b3a66);
+      background: var(--cyan-50, #eefcff);
+      border: 1px solid var(--cyan-100, #d6f7ff);
+      border-radius: var(--radius-full, 999px);
+      padding: 1px 8px;
+      text-decoration: none;
+      white-space: nowrap;
+      line-height: 1.35;
+    }
+    .link-viagem:hover {
+      background: var(--cyan-100, #d6f7ff);
+      color: var(--navy-700, #002449);
+    }
+    .acoes-celula { white-space: nowrap; }
+    .vazio-card { padding: 24px !important; text-align: center; }
   `],
 })
 export class Historico implements OnInit {
-  private readonly api = inject(ApiService);
   private readonly servicosSvc = inject(ServicosService);
   private readonly inventarioSvc = inject(InventarioService);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
 
-  modos = MODOS;
-  busca = '';
-  readonly itens = signal<EstimativaResumo[]>([]);
   readonly servicos = signal<OrcamentoServicoResumoDto[]>([]);
   readonly inventarios = signal<InventarioResumo[]>([]);
   readonly carregandoServicos = signal(false);
@@ -407,16 +439,8 @@ export class Historico implements OnInit {
   });
 
   ngOnInit(): void {
-    this.carregar();
     void this.carregarServicos();
     this.carregarInventarios();
-  }
-
-  carregar(): void {
-    this.api.listar(this.busca.trim() || undefined).subscribe({
-      next: i => this.itens.set(i),
-      error: () => this.snack.open('Erro ao carregar estimativas CPMS.', 'Fechar', { duration: 3500 }),
-    });
   }
 
   carregarInventarios(): void {
@@ -480,15 +504,17 @@ export class Historico implements OnInit {
     });
   }
 
-  excluir(e: EstimativaResumo): void {
-    if (!confirm(`Excluir a estimativa "${e.titulo}"?`)) return;
-    this.api.excluir(e.id).subscribe({
-      next: () => {
-        this.snack.open('Estimativa excluída.', 'OK', { duration: 2500 });
-        this.carregar();
-      },
-      error: (err: unknown) => this.snack.open(mensagemErro(err), 'Fechar', { duration: 4000 }),
-    });
+  classeStatus(status: string): string {
+    switch (status) {
+      case 'Aprovado':
+        return 'pill-ok';
+      case 'AguardandoAprovacao':
+        return 'pill-aviso';
+      case 'EnviadoCompras':
+        return 'pill-info';
+      default:
+        return 'pill-neutro';
+    }
   }
 
   formatarStatus(status: string): string {

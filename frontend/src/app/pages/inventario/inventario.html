@@ -1,14 +1,16 @@
 @let r = req();
 @let res = resultado();
 
-<div class="topo">
+<div class="section-header">
   <div>
     <h1>Inventário de estoque</h1>
     <p class="muted">Dimensionamento de equipe, prazo, custo e valor a repassar ao cliente.</p>
   </div>
-  <div class="acoes-topo">
-    <button mat-button (click)="novo()"><mat-icon>note_add</mat-icon> Novo</button>
-    <button mat-stroked-button (click)="salvar()" [disabled]="!res"><mat-icon>save</mat-icon> {{ idSalvo() ? 'Salvar alterações' : 'Salvar projeto' }}</button>
+  <div class="btn-group">
+    <button mat-stroked-button type="button" (click)="novo()"><mat-icon>note_add</mat-icon> Novo</button>
+    <button mat-flat-button type="button" class="btn-primario" (click)="salvar()" [disabled]="!res">
+      <mat-icon>save</mat-icon> {{ idSalvo() ? 'Salvar alterações' : 'Salvar projeto' }}
+    </button>
   </div>
 </div>
 
@@ -20,46 +22,46 @@
       <mat-card appearance="outlined">
         <mat-card-header><mat-card-title>Cliente e projeto</mat-card-title></mat-card-header>
         <mat-card-content>
-          <div class="linha">
-            <mat-form-field class="largo">
+          <div class="form-grid">
+            <mat-form-field appearance="outline">
               <mat-label>Título do projeto / proposta</mat-label>
               <input matInput [ngModel]="r.titulo" (ngModelChange)="set({ titulo: $event })" placeholder="Ex.: Inventário CD Barueri — out/2026" />
             </mat-form-field>
-          </div>
-          <div class="linha">
-            <mat-form-field class="largo">
+            <mat-form-field appearance="outline">
               <mat-label>Nome do cliente</mat-label>
               <input matInput [ngModel]="r.cliente.nome" (ngModelChange)="setCliente({ nome: $event })" />
             </mat-form-field>
-            <mat-form-field>
+            <mat-form-field appearance="outline">
               <mat-label>CNPJ</mat-label>
               <input matInput [ngModel]="r.cliente.cnpj" (ngModelChange)="formatarCnpj($event)" maxlength="18"
                      placeholder="00.000.000/0000-00" (keydown.enter)="buscarCnpj()" />
-              <button matSuffix mat-icon-button (click)="buscarCnpj()" [disabled]="!cnpjValido() || buscandoCnpj()"
-                      matTooltip="Buscar dados na Receita Federal"><mat-icon>search</mat-icon></button>
+              <button matSuffix mat-icon-button type="button" (click)="buscarCnpj()" [disabled]="!cnpjValido() || buscandoCnpj()"
+                      matTooltip="Buscar dados na Receita Federal" aria-label="Buscar CNPJ"><mat-icon>search</mat-icon></button>
               @if (r.cliente.cnpj && !cnpjValido()) { <mat-hint class="erro-hint">CNPJ inválido</mat-hint> }
               @else if (cnpjValido()) { <mat-hint>CNPJ válido — clique na lupa para buscar os dados</mat-hint> }
             </mat-form-field>
           </div>
           @if (buscandoCnpj()) { <mat-progress-bar mode="indeterminate" /> }
           <h3>Contato</h3>
-          <div class="linha">
-            <mat-form-field>
+          <div class="form-grid">
+            <mat-form-field appearance="outline">
               <mat-label>Nome do contato</mat-label>
               <input matInput [ngModel]="r.cliente.contatoNome" (ngModelChange)="setCliente({ contatoNome: $event })" />
             </mat-form-field>
-            <mat-form-field>
+            <mat-form-field appearance="outline">
               <mat-label>E-mail</mat-label>
               <input matInput type="email" [ngModel]="r.cliente.contatoEmail" (ngModelChange)="setCliente({ contatoEmail: $event })" />
             </mat-form-field>
-            <mat-form-field>
+            <mat-form-field appearance="outline">
               <mat-label>Telefone</mat-label>
               <input matInput type="tel" [ngModel]="r.cliente.contatoTelefone" (ngModelChange)="setCliente({ contatoTelefone: $event })" />
             </mat-form-field>
           </div>
         </mat-card-content>
         <mat-card-actions align="end">
-          <button mat-flat-button (click)="aba.set(1)">Próximo: estoque <mat-icon iconPositionEnd>arrow_forward</mat-icon></button>
+          <button mat-flat-button type="button" class="btn-primario" (click)="aba.set(1)">
+            Próximo: estoque <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+          </button>
         </mat-card-actions>
       </mat-card>
 
@@ -69,7 +71,7 @@
           <mat-card-content class="tabela-rolagem">
             <table class="dados">
               <thead><tr><th>Data</th><th>Projeto</th><th>Cliente</th><th class="num">SKUs</th><th class="num">Dias</th>
-                <th class="num">Inventariantes</th><th class="num">Valor ao cliente</th><th></th></tr></thead>
+                <th class="num">Inventariantes</th><th class="num">Valor ao cliente</th><th class="direita">Ações</th></tr></thead>
               <tbody>
                 @for (s of salvos(); track s.id) {
                   <tr [class.atual]="s.id === idSalvo()">
@@ -80,9 +82,9 @@
                     <td class="num">{{ s.dias }}</td>
                     <td class="num">{{ s.inventariantes }}</td>
                     <td class="num">{{ s.precoCliente | currency: 'BRL' }}</td>
-                    <td>
-                      <button mat-icon-button (click)="abrir(s)" matTooltip="Abrir"><mat-icon>folder_open</mat-icon></button>
-                      <button mat-icon-button (click)="excluir(s)" matTooltip="Excluir"><mat-icon>delete</mat-icon></button>
+                    <td class="direita">
+                      <button mat-icon-button type="button" (click)="abrir(s)" matTooltip="Abrir" aria-label="Abrir"><mat-icon>folder_open</mat-icon></button>
+                      <button mat-icon-button color="warn" type="button" (click)="excluir(s)" matTooltip="Excluir" aria-label="Excluir"><mat-icon>delete</mat-icon></button>
                     </td>
                   </tr>
                 }
@@ -98,88 +100,90 @@
   <mat-tab>
     <ng-template mat-tab-label><mat-icon>inventory_2</mat-icon>&nbsp;Estoque e locais</ng-template>
     <div class="aba">
-        <mat-card appearance="outlined">
-          <mat-card-header><mat-card-title>Estoque (SKUs e Locais)</mat-card-title></mat-card-header>
-          <mat-card-content>
-            <div class="linha">
-              <mat-form-field class="w-sm">
-                <mat-label>Quantidade de SKUs</mat-label>
-                <input matInput type="number" min="1" [ngModel]="r.skus || null" (ngModelChange)="set({ skus: +$event || 0 })" />
-              </mat-form-field>
-              <mat-form-field class="w-md">
-                <mat-label>Total de itens</mat-label>
-                <input matInput type="number" min="0" [ngModel]="r.itens || null" (ngModelChange)="set({ itens: +$event || 0 })" />
-                @if (r.skus && r.itens) { <mat-hint>{{ r.itens / r.skus | number: '1.1-1' }} itens por SKU</mat-hint> }
-              </mat-form-field>
-              <mat-form-field class="w-sm">
-                <mat-label>Locais</mat-label>
-                <input matInput type="number" min="1" [ngModel]="r.locais" (ngModelChange)="set({ locais: +$event || 1 })" />
-              </mat-form-field>
-              <mat-form-field class="w-md">
-                <mat-label>Galpões por local</mat-label>
-                <input matInput type="number" min="1" [ngModel]="r.galpoesPorLocal" (ngModelChange)="set({ galpoesPorLocal: +$event || 1 })" />
-                <mat-hint>{{ totalGalpoes() }} galpão(ões) no total</mat-hint>
-              </mat-form-field>
-            </div>
-          </mat-card-content>
-        </mat-card>
+      <mat-card appearance="outlined">
+        <mat-card-header><mat-card-title>Estoque (SKUs e Locais)</mat-card-title></mat-card-header>
+        <mat-card-content>
+          <div class="form-grid-compact">
+            <mat-form-field appearance="outline">
+              <mat-label>Quantidade de SKUs</mat-label>
+              <input matInput type="number" min="1" [ngModel]="r.skus || null" (ngModelChange)="set({ skus: +$event || 0 })" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Total de itens</mat-label>
+              <input matInput type="number" min="0" [ngModel]="r.itens || null" (ngModelChange)="set({ itens: +$event || 0 })" />
+              @if (r.skus && r.itens) { <mat-hint>{{ r.itens / r.skus | number: '1.1-1' }} itens por SKU</mat-hint> }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Locais</mat-label>
+              <input matInput type="number" min="1" [ngModel]="r.locais" (ngModelChange)="set({ locais: +$event || 1 })" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Galpões por local</mat-label>
+              <input matInput type="number" min="1" [ngModel]="r.galpoesPorLocal" (ngModelChange)="set({ galpoesPorLocal: +$event || 1 })" />
+              <mat-hint>{{ totalGalpoes() }} galpão(ões) no total</mat-hint>
+            </mat-form-field>
+          </div>
+        </mat-card-content>
+      </mat-card>
 
-        <mat-card appearance="outlined">
-          <mat-card-header><mat-card-title>Tipo de item a inventariar (% da base)</mat-card-title></mat-card-header>
-          <mat-card-content style="padding-top: 8px;">
-            <div class="linha">
-              <mat-form-field class="w-md">
-                <mat-label>Pequeno</mat-label>
-                <input matInput type="number" min="0" max="100" [ngModel]="r.pctPequeno" (ngModelChange)="mudarMix('pctPequeno', $event)" />
-                <span matTextSuffix>%</span>
-                <mat-hint>Completa automaticamente o restante</mat-hint>
-              </mat-form-field>
-              <mat-form-field>
-                <mat-label>Grande</mat-label>
-                <input matInput type="number" min="0" max="100" [ngModel]="r.pctGrande" (ngModelChange)="mudarMix('pctGrande', $event)" />
-                <span matTextSuffix>%</span>
-                <mat-hint>Rende {{ r.premissas.fatorGrande | percent }} do pequeno</mat-hint>
-              </mat-form-field>
-              <mat-form-field>
-                <mat-label>Necessário pesagem</mat-label>
-                <input matInput type="number" min="0" max="100" [ngModel]="r.pctPesagem" (ngModelChange)="mudarMix('pctPesagem', $event)" />
-                <span matTextSuffix>%</span>
-                <mat-hint>Rende {{ r.premissas.fatorPesagem | percent }} do pequeno</mat-hint>
-              </mat-form-field>
-              <div class="soma" [class.ruim]="somaMix() !== 100">
-                <span>Soma</span><strong>{{ somaMix() }}%</strong>
-              </div>
+      <mat-card appearance="outlined">
+        <mat-card-header><mat-card-title>Tipo de item a inventariar (% da base)</mat-card-title></mat-card-header>
+        <mat-card-content style="padding-top: 8px;">
+          <div class="form-grid-compact mix-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Pequeno</mat-label>
+              <input matInput type="number" min="0" max="100" [ngModel]="r.pctPequeno" (ngModelChange)="mudarMix('pctPequeno', $event)" />
+              <span matTextSuffix>%</span>
+              <mat-hint>Completa automaticamente o restante</mat-hint>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Grande</mat-label>
+              <input matInput type="number" min="0" max="100" [ngModel]="r.pctGrande" (ngModelChange)="mudarMix('pctGrande', $event)" />
+              <span matTextSuffix>%</span>
+              <mat-hint>Rende {{ r.premissas.fatorGrande | percent }} do pequeno</mat-hint>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Necessário pesagem</mat-label>
+              <input matInput type="number" min="0" max="100" [ngModel]="r.pctPesagem" (ngModelChange)="mudarMix('pctPesagem', $event)" />
+              <span matTextSuffix>%</span>
+              <mat-hint>Rende {{ r.premissas.fatorPesagem | percent }} do pequeno</mat-hint>
+            </mat-form-field>
+            <div class="soma" [class.ruim]="somaMix() !== 100">
+              <span>Soma</span><strong class="num">{{ somaMix() }}%</strong>
             </div>
-            <div class="barra-mix">
-              <span class="p" [style.flex]="r.pctPequeno" matTooltip="Pequeno"></span>
-              <span class="g" [style.flex]="r.pctGrande" matTooltip="Grande"></span>
-              <span class="w" [style.flex]="r.pctPesagem" matTooltip="Pesagem"></span>
-            </div>
-          </mat-card-content>
-        </mat-card>
+          </div>
+          <div class="barra-mix">
+            <span class="p" [style.flex]="r.pctPequeno" matTooltip="Pequeno"></span>
+            <span class="g" [style.flex]="r.pctGrande" matTooltip="Grande"></span>
+            <span class="w" [style.flex]="r.pctPesagem" matTooltip="Pesagem"></span>
+          </div>
+        </mat-card-content>
+      </mat-card>
 
-        <mat-card appearance="outlined">
-          <mat-card-header><mat-card-title>Tipo de local</mat-card-title></mat-card-header>
-          <mat-card-content>
-            <div class="locais">
-              @for (t of tiposLocal; track t.valor) {
-                <button type="button" class="local" [class.sel]="r.tipoLocal === t.valor" [class.risco]="t.valor === 'Risco'" (click)="set({ tipoLocal: t.valor })">
-                  <mat-icon>{{ t.icone }}</mat-icon><strong>{{ t.nome }}</strong><small>{{ t.dica }}</small>
-                </button>
-              }
-            </div>
-            @if (r.tipoLocal === 'Risco') {
-              <div class="alerta erro">
-                <mat-icon>gpp_maybe</mat-icon>
-                <span>Local de risco: o sistema calcula uma <b>referência</b>, mas o valor precisa de <b>aprovação gerencial</b> antes de ir ao cliente.</span>
-                <a mat-flat-button [href]="linkAnaliseGlauco()"><mat-icon>mail</mat-icon> Solicitar análise</a>
-              </div>
+      <mat-card appearance="outlined">
+        <mat-card-header><mat-card-title>Tipo de local</mat-card-title></mat-card-header>
+        <mat-card-content>
+          <div class="locais">
+            @for (t of tiposLocal; track t.valor) {
+              <button type="button" class="local" [class.sel]="r.tipoLocal === t.valor" [class.risco]="t.valor === 'Risco'" (click)="set({ tipoLocal: t.valor })">
+                <mat-icon>{{ t.icone }}</mat-icon><strong>{{ t.nome }}</strong><small>{{ t.dica }}</small>
+              </button>
             }
-          </mat-card-content>
-          <mat-card-actions align="end">
-            <button mat-flat-button (click)="aba.set(2)">Próximo: equipe e custos <mat-icon iconPositionEnd>arrow_forward</mat-icon></button>
-          </mat-card-actions>
-        </mat-card>
+          </div>
+          @if (r.tipoLocal === 'Risco') {
+            <div class="alerta erro">
+              <mat-icon>gpp_maybe</mat-icon>
+              <span>Local de risco: o sistema calcula uma <b>referência</b>, mas o valor precisa de <b>aprovação gerencial</b> antes de ir ao cliente.</span>
+              <a mat-flat-button [href]="linkAnaliseGlauco()"><mat-icon>mail</mat-icon> Solicitar análise</a>
+            </div>
+          }
+        </mat-card-content>
+        <mat-card-actions align="end">
+          <button mat-flat-button type="button" class="btn-primario" (click)="aba.set(2)">
+            Próximo: equipe e custos <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+          </button>
+        </mat-card-actions>
+      </mat-card>
     </div>
   </mat-tab>
 
@@ -194,14 +198,14 @@
         </mat-card-header>
         <mat-card-content>
           <div class="trio">
-            <mat-form-field>
+            <mat-form-field appearance="outline">
               <mat-label>Produtividade por SKU</mat-label>
               <input matInput type="number" min="1" [ngModel]="r.produtividadeSku" (ngModelChange)="set({ produtividadeSku: +$event || 0 })" />
-              <span matTextSuffix>SKUs/h/técnico</span>
+              <span matTextSuffix>SKUs/h/téc.</span>
               @if (res) { <mat-hint>Efetiva com o mix: {{ res.produtividadeEfetiva | number: '1.0-2' }} SKUs/h</mat-hint> }
             </mat-form-field>
             <mat-icon class="liga">sync_alt</mat-icon>
-            <mat-form-field [class.auto]="recalculado() === 'Dias'" [class.fixo]="r.resolver === 'Inventariantes'">
+            <mat-form-field appearance="outline" [class.auto]="recalculado() === 'Dias'" [class.fixo]="r.resolver === 'Inventariantes'">
               <mat-label>Dias de inventário</mat-label>
               <input matInput type="number" min="1" [ngModel]="r.dias" (ngModelChange)="mudarDias($event)" />
               <mat-icon matSuffix [matTooltip]="r.resolver === 'Inventariantes' ? 'Fixado por você' : 'Calculado pelo sistema'">
@@ -209,7 +213,7 @@
               <mat-hint>{{ r.resolver === 'Inventariantes' ? 'Fixado — o sistema ajusta a equipe' : 'Calculado a partir da equipe' }}</mat-hint>
             </mat-form-field>
             <mat-icon class="liga">sync_alt</mat-icon>
-            <mat-form-field [class.auto]="recalculado() === 'Inventariantes'" [class.fixo]="r.resolver === 'Dias'">
+            <mat-form-field appearance="outline" [class.auto]="recalculado() === 'Inventariantes'" [class.fixo]="r.resolver === 'Dias'">
               <mat-label>Quantidade de inventariantes</mat-label>
               <input matInput type="number" min="1" [ngModel]="r.inventariantes" (ngModelChange)="mudarInventariantes($event)" />
               <mat-icon matSuffix [matTooltip]="r.resolver === 'Dias' ? 'Fixado por você' : 'Calculado pelo sistema'">
@@ -227,47 +231,49 @@
       <mat-card appearance="outlined">
         <mat-card-header><mat-card-title>Custo da equipe</mat-card-title></mat-card-header>
         <mat-card-content>
-          <div class="linha">
+          <div style="margin-bottom: 12px;">
             <mat-button-toggle-group [value]="r.custos.base" (change)="setCustos({ base: $event.value })" aria-label="Base do custo" class="base-custo">
               <mat-button-toggle value="Hora">Custo por hora</mat-button-toggle>
               <mat-button-toggle value="Dia">Custo por dia</mat-button-toggle>
             </mat-button-toggle-group>
-            <mat-form-field>
+          </div>
+          <div class="form-grid-compact">
+            <mat-form-field appearance="outline">
               <mat-label>Inventariante</mat-label>
               <span matTextPrefix>R$&nbsp;</span>
               <input matInput type="number" min="0" step="0.01" [ngModel]="r.custos.inventariante" (ngModelChange)="setCustos({ inventariante: +$event || 0 })" />
-              <span matTextSuffix>{{ r.custos.base === 'Hora' ? '/hora' : '/dia' }}</span>
+              <span matTextSuffix>{{ r.custos.base === 'Hora' ? '/h' : '/d' }}</span>
               <mat-hint>{{ r.custos.base === 'Hora' ? 'equivale a ' + (r.custos.inventariante * r.premissas.horasPagas | currency: 'BRL') + '/dia' : 'equivale a ' + (r.custos.inventariante / r.premissas.horasPagas | currency: 'BRL') + '/hora' }}</mat-hint>
             </mat-form-field>
-            <mat-form-field>
+            <mat-form-field appearance="outline">
               <mat-label>Líder</mat-label>
               <span matTextPrefix>R$&nbsp;</span>
               <input matInput type="number" min="0" [ngModel]="r.custos.lider" (ngModelChange)="setCustos({ lider: $event === '' || $event == null ? null : +$event })" placeholder="igual ao inventariante" />
             </mat-form-field>
-            <mat-form-field>
+            <mat-form-field appearance="outline">
               <mat-label>Coordenador</mat-label>
               <span matTextPrefix>R$&nbsp;</span>
               <input matInput type="number" min="0" [ngModel]="r.custos.coordenador" (ngModelChange)="setCustos({ coordenador: $event === '' || $event == null ? null : +$event })" placeholder="igual ao inventariante" />
             </mat-form-field>
-            <mat-form-field>
+            <mat-form-field appearance="outline">
               <mat-label>Analista de dados</mat-label>
               <span matTextPrefix>R$&nbsp;</span>
               <input matInput type="number" min="0" [ngModel]="r.custos.analista" (ngModelChange)="setCustos({ analista: $event === '' || $event == null ? null : +$event })" placeholder="igual ao inventariante" />
             </mat-form-field>
           </div>
           <h3>Formação do valor ao cliente</h3>
-          <div class="linha">
-            <mat-form-field>
+          <div class="form-grid">
+            <mat-form-field appearance="outline">
               <mat-label>Impostos (sobre o preço)</mat-label>
               <input matInput type="number" min="0" max="90" step="0.5" [ngModel]="pctTela(r.premissas.impostos)" (ngModelChange)="setPremissa({ impostos: (+$event || 0) / 100 })" />
               <span matTextSuffix>%</span>
             </mat-form-field>
-            <mat-form-field>
+            <mat-form-field appearance="outline">
               <mat-label>Margem (sobre o preço)</mat-label>
               <input matInput type="number" min="0" max="90" step="0.5" [ngModel]="pctTela(r.premissas.margem)" (ngModelChange)="setPremissa({ margem: (+$event || 0) / 100 })" />
               <span matTextSuffix>%</span>
             </mat-form-field>
-            <mat-form-field>
+            <mat-form-field appearance="outline">
               <mat-label>Contingência (sobre o custo)</mat-label>
               <input matInput type="number" min="0" max="100" step="0.5" [ngModel]="pctTela(r.premissas.contingencia)" (ngModelChange)="setPremissa({ contingencia: (+$event || 0) / 100 })" />
               <span matTextSuffix>%</span>
@@ -279,40 +285,38 @@
 
       <mat-expansion-panel class="avancado">
         <mat-expansion-panel-header><mat-panel-title><mat-icon>tune</mat-icon>&nbsp;Premissas avançadas (contagens, turno, fatores)</mat-panel-title></mat-expansion-panel-header>
-        <div class="linha">
-          <mat-form-field>
+        <div class="form-grid">
+          <mat-form-field appearance="outline">
             <mat-label>Contagens</mat-label>
             <input matInput type="number" min="1" max="3" [ngModel]="r.premissas.contagens" (ngModelChange)="setPremissa({ contagens: +$event || 1 })" />
             <mat-hint>1ª completa · 2ª cega · 3ª divergências</mat-hint>
           </mat-form-field>
-          <mat-form-field>
-            <mat-label>Divergência que vai à 3ª contagem</mat-label>
+          <mat-form-field appearance="outline">
+            <mat-label>Divergência p/ 3ª contagem</mat-label>
             <input matInput type="number" min="0" max="100" [ngModel]="pctTela(r.premissas.pctDivergencia)" (ngModelChange)="setPremissa({ pctDivergencia: (+$event || 0) / 100 })" />
             <span matTextSuffix>%</span>
           </mat-form-field>
-          <mat-form-field>
-            <mat-label>Produtividade da 3ª (fração da 1ª)</mat-label>
+          <mat-form-field appearance="outline">
+            <mat-label>Produtividade 3ª (fração 1ª)</mat-label>
             <input matInput type="number" min="0.1" max="1" step="0.05" [ngModel]="r.premissas.fatorTerceira" (ngModelChange)="setPremissa({ fatorTerceira: +$event || 0.5 })" />
           </mat-form-field>
-          <mat-form-field>
+          <mat-form-field appearance="outline">
             <mat-label>Fator item grande</mat-label>
             <input matInput type="number" min="0.1" max="1" step="0.05" [ngModel]="r.premissas.fatorGrande" (ngModelChange)="setPremissa({ fatorGrande: +$event || 0.6 })" />
           </mat-form-field>
-          <mat-form-field>
+          <mat-form-field appearance="outline">
             <mat-label>Fator item c/ pesagem</mat-label>
             <input matInput type="number" min="0.1" max="1" step="0.05" [ngModel]="r.premissas.fatorPesagem" (ngModelChange)="setPremissa({ fatorPesagem: +$event || 0.4 })" />
           </mat-form-field>
-        </div>
-        <div class="linha">
-          <mat-form-field>
+          <mat-form-field appearance="outline">
             <mat-label>Horas pagas por dia</mat-label>
             <input matInput type="number" min="1" max="24" step="0.5" [ngModel]="r.premissas.horasPagas" (ngModelChange)="setPremissa({ horasPagas: +$event || 8 })" />
           </mat-form-field>
-          <mat-form-field>
+          <mat-form-field appearance="outline">
             <mat-label>Horas efetivas de contagem</mat-label>
             <input matInput type="number" min="1" max="24" step="0.5" [ngModel]="r.premissas.horasEfetivas" (ngModelChange)="setPremissa({ horasEfetivas: +$event || 6.5 })" />
           </mat-form-field>
-          <mat-form-field>
+          <mat-form-field appearance="outline">
             <mat-label>Inventariantes por líder</mat-label>
             <input matInput type="number" min="1" [ngModel]="r.premissas.contadoresPorLider" (ngModelChange)="setPremissa({ contadoresPorLider: +$event || 9 })" />
           </mat-form-field>
@@ -320,7 +324,9 @@
       </mat-expansion-panel>
 
       <div class="proximo">
-        <button mat-flat-button (click)="aba.set(3)">Ver resultado e relatório <mat-icon iconPositionEnd>arrow_forward</mat-icon></button>
+        <button mat-flat-button type="button" class="btn-primario" (click)="aba.set(3)">
+          Ver resultado e relatório <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        </button>
       </div>
     </div>
   </mat-tab>
@@ -332,8 +338,12 @@
       @if (res) {
         <div class="exportar">
           <span class="muted">Relatório:</span>
-          <button mat-flat-button (click)="exportar('pdf')" [disabled]="!!gerando()"><mat-icon>picture_as_pdf</mat-icon> {{ gerando() === 'pdf' ? 'Gerando…' : 'PDF (paisagem)' }}</button>
-          <button mat-stroked-button (click)="exportar('excel')" [disabled]="!!gerando()"><mat-icon>table_view</mat-icon> {{ gerando() === 'excel' ? 'Gerando…' : 'Excel' }}</button>
+          <button mat-flat-button type="button" class="btn-primario" (click)="exportar('pdf')" [disabled]="!!gerando()">
+            <mat-icon>picture_as_pdf</mat-icon> {{ gerando() === 'pdf' ? 'Gerando…' : 'PDF (paisagem)' }}
+          </button>
+          <button mat-stroked-button type="button" (click)="exportar('excel')" [disabled]="!!gerando()">
+            <mat-icon>table_view</mat-icon> {{ gerando() === 'excel' ? 'Gerando…' : 'Excel' }}
+          </button>
         </div>
 
         @if (res.pendenteAnaliseGlauco) {
@@ -348,13 +358,13 @@
         }
 
         <div class="kpis">
-          <div><span>Dias</span><strong>{{ res.dias }}</strong></div>
-          <div><span>Inventariantes</span><strong>{{ res.inventariantes }}</strong></div>
-          <div><span>Pessoas no total</span><strong>{{ res.totalPessoas }}</strong></div>
-          <div><span>Horas-homem pagas</span><strong>{{ res.horasHomemPagas | number: '1.0-1' }}</strong></div>
-          <div><span>Custo total</span><strong>{{ res.custoTotal | currency: 'BRL' }}</strong></div>
-          <div class="preco"><span>Valor ao cliente</span><strong>{{ res.precoCliente | currency: 'BRL' }}</strong>
-            <small>{{ res.precoPorSku | currency: 'BRL': 'symbol': '1.2-4' }}/SKU · {{ res.precoPorDia | currency: 'BRL' }}/dia</small></div>
+          <div><span>Dias</span><strong class="num">{{ res.dias }}</strong></div>
+          <div><span>Inventariantes</span><strong class="num">{{ res.inventariantes }}</strong></div>
+          <div><span>Pessoas no total</span><strong class="num">{{ res.totalPessoas }}</strong></div>
+          <div><span>Horas-homem pagas</span><strong class="num">{{ res.horasHomemPagas | number: '1.0-1' }}</strong></div>
+          <div><span>Custo total</span><strong class="num">{{ res.custoTotal | currency: 'BRL' }}</strong></div>
+          <div class="preco"><span>Valor ao cliente</span><strong class="num">{{ res.precoCliente | currency: 'BRL' }}</strong>
+            <small class="num">{{ res.precoPorSku | currency: 'BRL': 'symbol': '1.2-4' }}/SKU · {{ res.precoPorDia | currency: 'BRL' }}/dia</small></div>
         </div>
 
         <div class="duas">
@@ -374,7 +384,7 @@
           </mat-card>
           <mat-card appearance="outlined">
             <mat-card-header><mat-card-title>Valor a repassar ao cliente</mat-card-title></mat-card-header>
-            <mat-card-content>
+            <mat-card-content class="tabela-rolagem">
               <table class="dados valor">
                 <tr><td>Custo de mão de obra</td><td class="num">{{ res.custoMaoDeObra | currency: 'BRL' }}</td></tr>
                 <tr><td>Acréscimo do local ({{ res.pctAcrescimoLocal | percent }})</td><td class="num">{{ res.acrescimoLocal | currency: 'BRL' }}</td></tr>
@@ -410,11 +420,13 @@
 
         <mat-expansion-panel class="avancado" [expanded]="false">
           <mat-expansion-panel-header><mat-panel-title><mat-icon>functions</mat-icon>&nbsp;Memória de cálculo</mat-panel-title></mat-expansion-panel-header>
-          <table class="dados memoria">
-            @for (m of res.memoria; track $index) {
-              <tr [class.total]="m.item === 'Valor ao cliente' || m.item === 'Custo total'"><th>{{ m.item }}</th><td class="quebra">{{ m.calculo }}</td><td class="num">{{ m.resultado }}</td></tr>
-            }
-          </table>
+          <div class="tabela-rolagem">
+            <table class="dados memoria">
+              @for (m of res.memoria; track $index) {
+                <tr [class.total]="m.item === 'Valor ao cliente' || m.item === 'Custo total'"><th>{{ m.item }}</th><td class="quebra">{{ m.calculo }}</td><td class="num">{{ m.resultado }}</td></tr>
+              }
+            </table>
+          </div>
         </mat-expansion-panel>
       } @else {
         <div class="alerta info"><mat-icon>info</mat-icon><span>Preencha a quantidade de SKUs (aba Estoque e locais) para ver o resultado.</span></div>
@@ -432,8 +444,8 @@
   <div class="resumo-fixo" [class.carregando]="calculando()">
     <span><mat-icon>schedule</mat-icon> {{ res.dias }} dia(s)</span>
     <span><mat-icon>person</mat-icon> {{ res.inventariantes }} inventariantes · {{ res.totalPessoas }} pessoas</span>
-    <span><mat-icon>payments</mat-icon> Custo {{ res.custoTotal | currency: 'BRL' }}</span>
-    <span class="preco">Valor ao cliente <strong>{{ res.precoCliente | currency: 'BRL' }}</strong></span>
+    <span><mat-icon>payments</mat-icon> Custo <span class="num">{{ res.custoTotal | currency: 'BRL' }}</span></span>
+    <span class="preco">Valor ao cliente <strong class="num">{{ res.precoCliente | currency: 'BRL' }}</strong></span>
     @if (res.pendenteAnaliseGlauco) { <span class="risco"><mat-icon>gpp_maybe</mat-icon> Pendente aprovação</span> }
   </div>
 }

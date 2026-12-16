@@ -146,6 +146,8 @@ export interface PontoMapaDto {
   papelPolo: string;
   aeroportoIata: string;
   total: number;
+  aeroportoLat?: number | null;
+  aeroportoLon?: number | null;
 }
 
 export interface ConexaoPoloMapaDto {
@@ -156,6 +158,17 @@ export interface ConexaoPoloMapaDto {
   km: number;
 }
 
+export interface RotaMapaDto {
+  origemNome: string;
+  destinoNome: string;
+  modal: string;
+  tipoTrajeto: 'Terrestre' | 'Aereo' | 'FallbackReto' | string;
+  rotaComprovada: boolean;
+  distanciaKm: number;
+  aeroportoIata?: string | null;
+  pontos: number[][];
+}
+
 export interface MapaViagemDto {
   baseNome: string;
   baseLat: number;
@@ -163,6 +176,7 @@ export interface MapaViagemDto {
   raioBateVoltaKm: number;
   pontos: PontoMapaDto[];
   conexoesPolo: ConexaoPoloMapaDto[];
+  rotas?: RotaMapaDto[] | null;
 }
 
 export interface CalculoViagemV2Response {

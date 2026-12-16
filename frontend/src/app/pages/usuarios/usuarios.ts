@@ -20,8 +20,12 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
     MatButtonModule, MatIconModule, MatSlideToggleModule, MatTooltipModule,
   ],
   template: `
-    <h1>Usuários e Perfis</h1>
-    <p class="muted">Controle de acesso por perfil (Admin, Comercial e Compras).</p>
+    <div class="section-header">
+      <div>
+        <h1>Usuários e Perfis</h1>
+        <p class="muted">Controle de acesso por perfil (Admin, Comercial e Compras).</p>
+      </div>
+    </div>
 
     @if (mensagem()) {
       <div class="alerta ok"><mat-icon>check_circle</mat-icon><span>{{ mensagem() }}</span></div>
@@ -30,39 +34,41 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
       <div class="alerta erro"><mat-icon>error</mat-icon><span>{{ erro() }}</span></div>
     }
 
-    <mat-card class="card-pad">
+    <mat-card appearance="outlined" class="card-pad">
       <h2>Novo usuário</h2>
-      <form (ngSubmit)="criar()" class="linha">
-        <mat-form-field class="w-md">
-          <mat-label>Nome</mat-label>
-          <input matInput name="nome" [(ngModel)]="novoNome" required />
-        </mat-form-field>
-        <mat-form-field class="w-md">
-          <mat-label>Usuário ou e-mail</mat-label>
-          <input matInput type="text" name="email" [(ngModel)]="novoEmail" required />
-        </mat-form-field>
-        <mat-form-field class="w-sm">
-          <mat-label>Senha (mín. 8)</mat-label>
-          <input matInput [type]="mostrarSenha() ? 'text' : 'password'" name="senha" [(ngModel)]="novaSenha" required />
-          <button matSuffix mat-icon-button type="button" (click)="mostrarSenha.set(!mostrarSenha())" aria-label="Mostrar ou ocultar senha">
-            <mat-icon>{{ mostrarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
-          </button>
-        </mat-form-field>
-        <mat-form-field class="w-sm">
-          <mat-label>Perfil</mat-label>
-          <mat-select name="perfil" [(ngModel)]="novoPerfil">
-            <mat-option value="Comercial">Comercial</mat-option>
-            <mat-option value="Compras">Compras</mat-option>
-            <mat-option value="Admin">Admin</mat-option>
-          </mat-select>
-        </mat-form-field>
+      <form (ngSubmit)="criar()">
+        <div class="form-grid-compact">
+          <mat-form-field appearance="outline">
+            <mat-label>Nome</mat-label>
+            <input matInput name="nome" [(ngModel)]="novoNome" required />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Usuário ou e-mail</mat-label>
+            <input matInput type="text" name="email" [(ngModel)]="novoEmail" required />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Senha (mín. 8)</mat-label>
+            <input matInput [type]="mostrarSenha() ? 'text' : 'password'" name="senha" [(ngModel)]="novaSenha" required />
+            <button matSuffix mat-icon-button type="button" (click)="mostrarSenha.set(!mostrarSenha())" aria-label="Mostrar ou ocultar senha">
+              <mat-icon>{{ mostrarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Perfil</mat-label>
+            <mat-select name="perfil" [(ngModel)]="novoPerfil">
+              <mat-option value="Comercial">Comercial</mat-option>
+              <mat-option value="Compras">Compras</mat-option>
+              <mat-option value="Admin">Admin</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
         <button mat-flat-button color="primary" type="submit" class="btn-primario" [disabled]="salvando()">
-          <mat-icon>person_add</mat-icon> Criar
+          <mat-icon>person_add</mat-icon> Criar usuário
         </button>
       </form>
     </mat-card>
 
-    <mat-card class="card-pad">
+    <mat-card appearance="outlined" class="card-pad">
       <h2>Cadastrados</h2>
       <div class="tabela-rolagem">
         <table class="dados">
@@ -113,8 +119,8 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
     </mat-card>
   `,
   styles: [`
-    .card-pad { padding: 20px; margin-bottom: 16px; }
-    .select-tabela { width: 145px; margin: -6px 0; }
+    .card-pad { padding: 18px !important; margin-bottom: 14px; }
+    .select-tabela { width: 155px; margin: 2px 0; }
   `],
 })
 export class UsuariosPage implements OnInit {

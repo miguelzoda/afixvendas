@@ -17,6 +17,9 @@ public record PlacaSelecionadaInput
     public string Codigo { get; init; } = "";
     public int Quantidade { get; init; }
     public decimal? ValorUnitarioOverride { get; init; }
+    public string? CustomNome { get; init; }
+    public string? CustomUnidade { get; init; }
+    public decimal? CustomCustoUnitario { get; init; }
 }
 
 public record CivilSelecionadaInput

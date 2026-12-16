@@ -6,6 +6,7 @@ using CalculoDespesas.Infrastructure.Data;
 using CalculoDespesas.Infrastructure.Exportacao;
 using CalculoDespesas.Infrastructure.Importacao;
 using CalculoDespesas.Infrastructure.Localidade;
+using CalculoDespesas.Infrastructure.Viagem;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,8 @@ namespace CalculoDespesas.Api.Controllers;
 public class ViagemV2Controller(
     AppDbContext db,
     DistanciaService distancias,
-    AuditoriaService auditoria) : ControllerBase
+    AuditoriaService auditoria,
+    ViagemRotaEnricher rotaEnricher) : ControllerBase
 {
     private const string MimeXlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -65,7 +67,8 @@ public class ViagemV2Controller(
             if (km.HasValue) distMap[chave] = km.Value;
         }
 
-        return CalculadoraViagemV2.Calcular(req, pv, comercial, regionais, distMap);
+        var resp = CalculadoraViagemV2.Calcular(req, pv, comercial, regionais, distMap);
+        return await rotaEnricher.EnriquecerAsync(resp, pv, ct);
     }
 
     [HttpPost("exportar/excel")]

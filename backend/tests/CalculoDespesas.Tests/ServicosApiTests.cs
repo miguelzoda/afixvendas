@@ -119,6 +119,8 @@ public class ServicosApiTests : IDisposable
         Assert.Equal(1, rev2.Resumo.UnidadesViagem);
         Assert.True(rev2.Resumo.TotalViagem > 0m);
         Assert.NotNull(rev2.ViagemResponse);
+        Assert.NotNull(rev2.ViagemResponse!.Mapa.Rotas);
+        Assert.NotEmpty(rev2.ViagemResponse.Mapa.Rotas!);
 
         // 5b. Filtrar orçamentos por busca, ano e status
         var listResp = await client.GetFromJsonAsync<List<OrcamentoServicoResumoDto>>("/api/v1/servicos/orcamentos?busca=Ind%C3%BAstria&ano=2026&status=Rascunho", JsonOpts);
@@ -128,6 +130,101 @@ public class ServicosApiTests : IDisposable
         // 6. Admin aprova orçamento
         var aprovarOk = await client.PostAsync($"/api/v1/servicos/orcamentos/{orcId}/aprovar", null);
         Assert.Equal(HttpStatusCode.OK, aprovarOk.StatusCode);
+    }
+
+    [Fact]
+    public async Task Montador_placas_admin_crud_restaurar_padroes_e_recalculo_legado_inativo()
+    {
+        using var client = _factory.CreateClient();
+        var adminToken = await LoginComoAsync(client, "admin@afixcode.com.br", "Afix@2026!");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        // 1. Referencias retorna os 6 itens oficiais ativos do AfixPrice D30
+        var refs = await client.GetFromJsonAsync<SnapshotParametrosServicos>("/api/v1/servicos/referencias", JsonOpts);
+        Assert.NotNull(refs);
+        Assert.Equal(6, refs!.Placas.Count);
+        Assert.Contains(refs.Placas, p => p.Codigo == "plaq_alum" && p.PrecoMinimo == 0.50m && p.PrecoSugerido == 0.60m);
+
+        // 2. Criar placa sem código gera slug único <= 40 chars; código duplicado retorna 400
+        var criarResp = await client.PostAsJsonAsync("/api/v1/parametros/servicos/placas", new ItemCatalogoPlaca
+        {
+            Nome = "Plaqueta Especial Laser Alta Temperatura",
+            Unidade = "un",
+            PrecoMinimo = 1.20m,
+            PrecoSugerido = 1.80m,
+        });
+        Assert.Equal(HttpStatusCode.OK, criarResp.StatusCode);
+        var criada = await criarResp.Content.ReadFromJsonAsync<ItemCatalogoPlaca>(JsonOpts);
+        Assert.NotNull(criada);
+        Assert.False(string.IsNullOrWhiteSpace(criada!.Codigo));
+        Assert.True(criada.Codigo.Length <= 40);
+
+        var dupCodigoResp = await client.PostAsJsonAsync("/api/v1/parametros/servicos/placas", new ItemCatalogoPlaca
+        {
+            Codigo = "plaq_alum",
+            Nome = "Duplicado",
+            PrecoMinimo = 0.50m,
+            PrecoSugerido = 0.60m,
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, dupCodigoResp.StatusCode);
+
+        // 3. Alterar item oficial e restaurar padrões D30
+        var alum = refs.Placas.Single(p => p.Codigo == "plaq_alum");
+        alum.PrecoSugerido = 0.99m;
+        var putAlum = await client.PutAsJsonAsync($"/api/v1/parametros/servicos/placas/{alum.Id}", alum);
+        Assert.Equal(HttpStatusCode.OK, putAlum.StatusCode);
+
+        var restaurarResp = await client.PostAsync("/api/v1/parametros/servicos/placas/restaurar-padroes", null);
+        Assert.Equal(HttpStatusCode.OK, restaurarResp.StatusCode);
+        var placasRestauradas = await restaurarResp.Content.ReadFromJsonAsync<List<ItemCatalogoPlaca>>(JsonOpts);
+        Assert.Equal(0.60m, placasRestauradas!.Single(p => p.Codigo == "plaq_alum").PrecoSugerido);
+
+        // 4. Código legado inativo permanece oculto em /referencias, mas recalcula normalmente em /calcular e /orcamentos
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.CatalogoPlacas.Add(new ItemCatalogoPlaca
+            {
+                Codigo = "PLAQ_ALUM_GRF",
+                Nome = "Plaqueta Alumínio GRF Legado",
+                Fornecedor = "GRF",
+                Unidade = "Un",
+                QtdMinima = 500,
+                PrecoMinimo = 0.50m,
+                PrecoSugerido = 0.60m,
+                Ativo = false,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var refsPosLegado = await client.GetFromJsonAsync<SnapshotParametrosServicos>("/api/v1/servicos/referencias", JsonOpts);
+        Assert.DoesNotContain(refsPosLegado!.Placas, p => p.Codigo == "PLAQ_ALUM_GRF");
+
+        var reqLegado = new CalculoServicosRequest
+        {
+            Titulo = "Orçamento Legado + Custom",
+            SetorId = 3,
+            QtdInventario = 1000,
+            Placas =
+            [
+                new PlacaSelecionadaInput { Codigo = "PLAQ_ALUM_GRF", Quantidade = 1000 },
+                new PlacaSelecionadaInput
+                {
+                    Codigo = "livre_custom",
+                    Quantidade = 100,
+                    ValorUnitarioOverride = 2.50m,
+                    CustomNome = "Placa Customizada",
+                    CustomUnidade = "un",
+                    CustomCustoUnitario = 1.50m,
+                },
+            ],
+        };
+
+        var calcResp = await client.PostAsJsonAsync("/api/v1/servicos/calcular", reqLegado);
+        Assert.Equal(HttpStatusCode.OK, calcResp.StatusCode);
+        var calc = await calcResp.Content.ReadFromJsonAsync<CalculoServicosResponse>(JsonOpts);
+        Assert.Contains(calc!.ItensProposta, i => i.Grupo == "Placas" && i.Item == "Plaqueta Alumínio GRF Legado" && i.Total == 600m);
+        Assert.Contains(calc.ItensProposta, i => i.Grupo == "Placas" && i.Item == "Placa Customizada" && i.Total == 250m);
     }
 
     public void Dispose()

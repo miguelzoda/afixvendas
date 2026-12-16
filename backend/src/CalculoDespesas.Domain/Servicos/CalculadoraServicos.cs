@@ -13,9 +13,15 @@ public static class CalculadoraServicos
         var erros = Validar(req);
         if (erros.Count > 0) throw new ValidacaoServicosException(erros);
 
-        var cargoMap = cargos.ToDictionary(c => c.Codigo, StringComparer.OrdinalIgnoreCase);
-        var placaMap = catalogoPlacas.ToDictionary(x => x.Codigo, StringComparer.OrdinalIgnoreCase);
-        var civilMap = catalogoCivil.ToDictionary(x => x.Codigo, StringComparer.OrdinalIgnoreCase);
+        var cargoMap = cargos
+            .GroupBy(c => c.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Ativo).ThenBy(x => x.Id).First(), StringComparer.OrdinalIgnoreCase);
+        var placaMap = catalogoPlacas
+            .GroupBy(x => x.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Ativo).ThenBy(x => x.Id).First(), StringComparer.OrdinalIgnoreCase);
+        var civilMap = catalogoCivil
+            .GroupBy(x => x.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Ativo).ThenBy(x => x.Id).First(), StringComparer.OrdinalIgnoreCase);
         var overrides = req.HorasPorCargoOverride ?? new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
 
         int porteReferencia = Math.Max(req.QtdInventario, Math.Max(req.QtdContabil, req.QtdAvaliacao));
@@ -227,13 +233,27 @@ public static class CalculadoraServicos
         var alertas = new List<string>();
         foreach (var pl in req.Placas.Where(x => x.Quantidade > 0))
         {
-            if (!placaMap.TryGetValue(pl.Codigo, out var cat)) continue;
-            decimal unit = Math.Round(pl.ValorUnitarioOverride ?? cat.PrecoSugerido, 2, MidpointRounding.AwayFromZero);
-            bool abaixoMin = unit < cat.PrecoMinimo;
-            if (abaixoMin)
-                alertas.Add($"Placa '{cat.Nome}' está abaixo do mínimo recomendado ({cat.PrecoMinimo:C2}).");
-            decimal tot = Math.Round(unit * pl.Quantidade, 2, MidpointRounding.AwayFromZero);
-            itensProposta.Add(new("Placas", pl.Quantidade, cat.Unidade, cat.Nome, unit, 0m, tot, abaixoMin));
+            var codigo = pl.Codigo ?? "";
+            if (placaMap.TryGetValue(codigo, out var cat))
+            {
+                decimal unit = Math.Round(pl.ValorUnitarioOverride ?? cat.PrecoSugerido, 2, MidpointRounding.AwayFromZero);
+                bool abaixoMin = unit < cat.PrecoMinimo;
+                if (abaixoMin)
+                    alertas.Add($"Placa '{cat.Nome}' está abaixo do mínimo recomendado ({cat.PrecoMinimo:C2}).");
+                decimal tot = Math.Round(unit * pl.Quantidade, 2, MidpointRounding.AwayFromZero);
+                itensProposta.Add(new("Placas", pl.Quantidade, cat.Unidade, cat.Nome, unit, 0m, tot, abaixoMin));
+            }
+            else if (!string.IsNullOrWhiteSpace(pl.CustomNome))
+            {
+                string nome = pl.CustomNome.Trim();
+                decimal unit = Math.Round(pl.ValorUnitarioOverride ?? 0m, 2, MidpointRounding.AwayFromZero);
+                string unidade = string.IsNullOrWhiteSpace(pl.CustomUnidade) ? "Un" : pl.CustomUnidade.Trim();
+                bool abaixoMin = pl.CustomCustoUnitario is > 0m && unit < pl.CustomCustoUnitario.Value;
+                if (abaixoMin)
+                    alertas.Add($"Placa '{nome}' está abaixo do custo base informado ({pl.CustomCustoUnitario!.Value:C2}).");
+                decimal tot = Math.Round(unit * pl.Quantidade, 2, MidpointRounding.AwayFromZero);
+                itensProposta.Add(new("Placas", pl.Quantidade, unidade, nome, unit, 0m, tot, abaixoMin));
+            }
         }
 
         foreach (var cv in req.AvaliacoesCivis.Where(x => x.Quantidade > 0))
@@ -369,6 +389,15 @@ public static class CalculadoraServicos
             erros.Add("Desconto deve estar entre 0% e 50%.");
         if (req.PercentualJaEmplaquetado is < 0 or > 100)
             erros.Add("Percentual já emplaquetado deve estar entre 0% e 100%.");
+        foreach (var pl in req.Placas)
+        {
+            if (pl.Quantidade < 0)
+                erros.Add("Quantidade de placas não pode ser negativa.");
+            if (pl.ValorUnitarioOverride is < 0m)
+                erros.Add("Valor unitário de placa não pode ser negativo.");
+            if (pl.CustomCustoUnitario is < 0m)
+                erros.Add("Custo unitário customizado de placa não pode ser negativo.");
+        }
         return erros;
     }
 

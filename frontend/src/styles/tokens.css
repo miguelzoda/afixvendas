@@ -119,7 +119,12 @@
   --ratio-portrait: 3/4; /* Proporção de mídia: vertical. */
   --font-display: 'Bricolage Grotesque', -apple-system, 'Segoe UI', sans-serif;
   --font-body: 'IBM Plex Sans', -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-body);
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --ease-standard: cubic-bezier(0.2, 0.6, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
   --text-text-display-1: 700 56px/1.05 var(--font-display); /* Display da home. Bricolage Grotesque, nunca em corpo de texto. */
   --text-text-display-2: 700 40px/1.1 var(--font-display); /* Display de páginas internas. */
   --text-text-h1: 600 32px/1.2 var(--font-display); /* Título da página (um por página). */

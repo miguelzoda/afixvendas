@@ -86,6 +86,14 @@ export class ServicosService {
     return firstValueFrom(this.http.put<ItemCatalogoPlacaDto>(`/api/v1/parametros/servicos/placas/${id}`, dto));
   }
 
+  excluirPlaca(id: number): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/api/v1/parametros/servicos/placas/${id}`));
+  }
+
+  restaurarPadroesPlacas(): Promise<ItemCatalogoPlacaDto[]> {
+    return firstValueFrom(this.http.post<ItemCatalogoPlacaDto[]>('/api/v1/parametros/servicos/placas/restaurar-padroes', {}));
+  }
+
   criarCivil(dto: ItemCatalogoCivilDto): Promise<ItemCatalogoCivilDto> {
     return firstValueFrom(this.http.post<ItemCatalogoCivilDto>('/api/v1/parametros/servicos/civil', dto));
   }

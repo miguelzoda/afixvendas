@@ -433,11 +433,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             MatrizesSetorPorte.AddRange(ServicosSeedData.Matrizes());
             await SaveChangesAsync();
         }
-        if (!await CatalogoPlacas.AnyAsync())
-        {
-            CatalogoPlacas.AddRange(ServicosSeedData.Placas());
-            await SaveChangesAsync();
-        }
+        await ReconciliarCatalogoPlacasAsync();
         if (!await CatalogoCivil.AnyAsync())
         {
             CatalogoCivil.AddRange(ServicosSeedData.Civil());
@@ -591,6 +587,78 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             if (!colunasOrc.Contains(nameof(OrcamentoServico.ViagemResponseJson)))
                 await Database.ExecuteSqlRawAsync("ALTER TABLE OrcamentosServicos ADD COLUMN ViagemResponseJson TEXT NULL;");
         }
+    }
+
+    private static readonly HashSet<string> CodigosPlacasLegado = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "PLAQ_ALUM_GRF",
+        "PLAQ_ALUM_AFIXGRAF",
+        "ETIQ_VINIL",
+        "ETIQ_POLIESTER",
+        "RFID_5515M",
+        "RFID_5020NM",
+        "RFID_5312",
+        "COLA_3M",
+    };
+
+    private async Task ReconciliarCatalogoPlacasAsync()
+    {
+        var existentes = await CatalogoPlacas.ToListAsync();
+        var oficiais = ServicosSeedData.Placas();
+        var codigosOficiaisExact = oficiais.Select(o => o.Codigo).ToHashSet(StringComparer.Ordinal);
+
+        var gruposPorCodigo = existentes
+            .GroupBy(p => p.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+        bool alterou = false;
+
+        foreach (var oficial in oficiais)
+        {
+            if (!gruposPorCodigo.TryGetValue(oficial.Codigo, out var candidatos) || candidatos.Count == 0)
+            {
+                CatalogoPlacas.Add(oficial);
+                alterou = true;
+                continue;
+            }
+
+            var atual = candidatos
+                .OrderByDescending(p => codigosOficiaisExact.Contains(p.Codigo))
+                .ThenByDescending(p => p.Ativo)
+                .ThenBy(p => p.Id)
+                .First();
+
+            if (!string.Equals(atual.Codigo, oficial.Codigo, StringComparison.Ordinal))
+            {
+                atual.Codigo = oficial.Codigo;
+                atual.Nome = oficial.Nome;
+                atual.Fornecedor = oficial.Fornecedor;
+                atual.Unidade = oficial.Unidade;
+                atual.QtdMinima = oficial.QtdMinima;
+                atual.PrecoMinimo = oficial.PrecoMinimo;
+                atual.PrecoSugerido = oficial.PrecoSugerido;
+                atual.Ativo = true;
+                alterou = true;
+            }
+
+            foreach (var dup in candidatos.Where(c => c.Id != atual.Id && c.Ativo))
+            {
+                dup.Ativo = false;
+                alterou = true;
+            }
+        }
+
+        foreach (var item in existentes)
+        {
+            if (CodigosPlacasLegado.Contains(item.Codigo) && item.Ativo)
+            {
+                item.Ativo = false;
+                alterou = true;
+            }
+        }
+
+        if (alterou)
+            await SaveChangesAsync();
     }
 
     private record SeedFile(List<ParametroRegional> Regionais, ParametrosGerais Gerais);

@@ -180,7 +180,9 @@ public static class CalculadoraViagemV2
                 res.ModalEfetivo.ToString(),
                 res.PapelPolo,
                 inf.Aeroporto.Iata,
-                res.Total);
+                res.Total,
+                inf.Aeroporto.Lat,
+                inf.Aeroporto.Lon);
         }).ToList();
 
         var mapa = new MapaViagemDto(

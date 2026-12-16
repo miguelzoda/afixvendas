@@ -135,6 +135,9 @@ export interface PlacaSelecionadaInput {
   codigo: string;
   quantidade: number;
   valorUnitarioOverride?: number | null;
+  customNome?: string | null;
+  customUnidade?: string | null;
+  customCustoUnitario?: number | null;
 }
 
 export interface CivilSelecionadaInput {

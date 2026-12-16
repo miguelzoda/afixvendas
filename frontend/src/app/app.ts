@@ -1,9 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from './core/auth.service';
+
+const SIDEBAR_STORAGE_KEY = 'afixvendas_sidebar_recolhida';
 
 @Component({
   selector: 'app-root',
@@ -13,7 +17,23 @@ import { AuthService } from './core/auth.service';
 })
 export class App {
   readonly auth = inject(AuthService);
-  readonly recolhida = signal(false);
+  private readonly router = inject(Router);
+  readonly recolhida = signal(this.lerSidebarRecolhida());
+
+  private readonly urlAtual = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(e => e.urlAfterRedirects),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  readonly ehRotaOrcamento = computed(() => {
+    const url = this.urlAtual();
+    const caminho = url.split('?')[0];
+    return caminho === '/' || caminho === '' || caminho.startsWith('/servicos/');
+  });
 
   readonly iniciais = computed(() => {
     const nome = this.auth.usuario()?.nome ?? '';
@@ -28,6 +48,22 @@ export class App {
   }
 
   alternarSidebar(): void {
-    this.recolhida.update(v => !v);
+    this.recolhida.update(v => {
+      const proximo = !v;
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, proximo ? '1' : '0');
+      } catch {
+        // Ignora indisponibilidade de storage
+      }
+      return proximo;
+    });
+  }
+
+  private lerSidebarRecolhida(): boolean {
+    try {
+      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
   }
 }

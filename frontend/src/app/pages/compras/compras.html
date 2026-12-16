@@ -1,4 +1,4 @@
-<div class="cabecalho-pagina">
+<div class="section-header">
   <div>
     <h1>Central de Compras</h1>
     <p class="muted">Budget por caixinha &amp; App AFIX Despesas</p>
@@ -20,14 +20,14 @@
 }
 
 @if (exibirNovoProjeto()) {
-  <mat-card class="card-pad" style="margin-bottom: 16px;">
+  <mat-card appearance="outlined" class="card-pad">
     <h2>Novo Projeto (Caixinhas de Budget)</h2>
-    <div class="linha">
-      <mat-form-field appearance="outline" class="campo-grande">
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
         <mat-label>Título do projeto</mat-label>
         <input matInput [(ngModel)]="novoProjeto.titulo" placeholder="Ex.: Inventário Planta Betim" />
       </mat-form-field>
-      <mat-form-field appearance="outline" class="campo-grande">
+      <mat-form-field appearance="outline">
         <mat-label>Cliente</mat-label>
         <input matInput [(ngModel)]="novoProjeto.clienteNome" />
       </mat-form-field>
@@ -36,12 +36,12 @@
         <input matInput [(ngModel)]="novoProjeto.codigoProjeto" placeholder="Ex.: OS-2026-041" />
       </mat-form-field>
     </div>
-    <div class="grid-budgets-form">
+    <div class="form-grid-compact">
       <mat-form-field appearance="outline"><mat-label>Aéreo (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="novoProjeto.budgetAereo" /></mat-form-field>
       <mat-form-field appearance="outline"><mat-label>Hospedagem (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="novoProjeto.budgetHospedagem" /></mat-form-field>
-      <mat-form-field appearance="outline"><mat-label>Veículo/Comb. (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="novoProjeto.budgetVeiculoCombustivel" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Veículo / Comb. (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="novoProjeto.budgetVeiculoCombustivel" /></mat-form-field>
       <mat-form-field appearance="outline"><mat-label>Alimentação (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="novoProjeto.budgetAlimentacao" /></mat-form-field>
-      <mat-form-field appearance="outline"><mat-label>Placas/Insumos (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="novoProjeto.budgetPlacasInsumos" /></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Placas / Insumos (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="novoProjeto.budgetPlacasInsumos" /></mat-form-field>
       <mat-form-field appearance="outline"><mat-label>Outros (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="novoProjeto.budgetOutros" /></mat-form-field>
     </div>
     <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="criarNovoProjeto()" [disabled]="salvando()">
@@ -53,7 +53,7 @@
 <div class="compras-layout">
   <!-- COLUNA ESQUERDA: LISTA DE PROJETOS -->
   <aside class="lista-projetos">
-    <mat-card class="card-pad">
+    <mat-card appearance="outlined" class="card-pad">
       <div class="filtros-lista">
         <mat-form-field appearance="outline" class="w-full">
           <mat-label>Buscar projeto ou cliente</mat-label>
@@ -100,13 +100,13 @@
   <!-- COLUNA PRINCIPAL: PAINEL DO PROJETO -->
   <section class="painel-projeto">
     @if (detalhe(); as det) {
-      <mat-card class="card-pad">
-        <div class="topo-equipe">
+      <mat-card appearance="outlined" class="card-pad">
+        <div class="section-header">
           <div>
             <h2>{{ det.resumo.titulo }}</h2>
-            <p class="muted">{{ det.resumo.clienteNome }} @if (det.resumo.clienteCnpj) { · {{ det.resumo.clienteCnpj }} }</p>
+            <p class="muted">{{ det.resumo.clienteNome }} @if (det.resumo.clienteCnpj) { · <span class="mono">{{ det.resumo.clienteCnpj }}</span> }</p>
           </div>
-          <div class="acoes-extras">
+          <div class="btn-group">
             <button mat-stroked-button type="button" (click)="sincronizarApp()" [disabled]="sincronizando() || !codigoProjetoEdit.trim()">
               <mat-icon>sync</mat-icon>
               {{ sincronizando() ? 'Sincronizando…' : 'Sincronizar App Técnicos' }}
@@ -114,12 +114,12 @@
           </div>
         </div>
 
-        <div class="linha" style="align-items: center;">
-          <mat-form-field appearance="outline" style="max-width: 220px;">
+        <div class="form-grid-compact cabecalho-projeto-form">
+          <mat-form-field appearance="outline">
             <mat-label>Cód. Projeto (ERP/App)</mat-label>
             <input matInput [(ngModel)]="codigoProjetoEdit" placeholder="Ex.: OS-2026-041" />
           </mat-form-field>
-          <mat-form-field appearance="outline" style="max-width: 190px;">
+          <mat-form-field appearance="outline">
             <mat-label>Status</mat-label>
             <mat-select [(ngModel)]="statusEdit">
               <mat-option value="Aberto">Aberto</mat-option>
@@ -127,9 +127,11 @@
               <mat-option value="Encerrado">Encerrado</mat-option>
             </mat-select>
           </mat-form-field>
-          <button mat-stroked-button type="button" (click)="salvarCabecalhoProjeto()" [disabled]="salvando()">
-            <mat-icon>save</mat-icon> Atualizar projeto
-          </button>
+          <div class="acao-inline">
+            <button mat-stroked-button type="button" (click)="salvarCabecalhoProjeto()" [disabled]="salvando()">
+              <mat-icon>save</mat-icon> Atualizar projeto
+            </button>
+          </div>
         </div>
 
         <div class="kpis-compras">
@@ -146,7 +148,7 @@
       <!-- 6 CAIXINHAS -->
       <div class="grid-caixinhas">
         @for (c of det.caixinhas; track c.categoria) {
-          <mat-card class="caixinha-card" [class.vermelho]="c.semaforo === 'Vermelho'" [class.amarelo]="c.semaforo === 'Amarelo'">
+          <mat-card appearance="outlined" class="caixinha-card" [class.vermelho]="c.semaforo === 'Vermelho'" [class.amarelo]="c.semaforo === 'Amarelo'">
             <div class="caixinha-topo">
               <strong>{{ c.rotulo }}</strong>
               <span class="num pct-badge">{{ c.percentualConsumido | number:'1.0-0' }}%</span>
@@ -169,10 +171,26 @@
       </div>
 
       <!-- BARRA DE LANÇAMENTO RÁPIDO -->
-      <mat-card class="card-pad">
-        <h2>Lançamento Rápido</h2>
-        <div class="barra-lancamento">
-          <mat-form-field class="w-md">
+      <mat-card appearance="outlined" class="card-pad">
+        <div class="section-header">
+          <div>
+            <h2>Lançamento Rápido</h2>
+            <p class="muted">Registre despesas diretas nas caixinhas do projeto.</p>
+          </div>
+          <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            class="btn-primario"
+            (click)="lancarRapido()"
+            [disabled]="salvando() || !lancamento.descricao.trim() || lancamento.valor <= 0"
+          >
+            <mat-icon>add_card</mat-icon> Lançar despesa
+          </button>
+        </div>
+
+        <div class="form-grid-compact">
+          <mat-form-field appearance="outline">
             <mat-label>Caixinha</mat-label>
             <mat-select [(ngModel)]="lancamento.categoria" (ngModelChange)="lancamentoCategoria.set($event)">
               <mat-option value="Aereo">Aéreo</mat-option>
@@ -184,41 +202,30 @@
             </mat-select>
           </mat-form-field>
 
-          <mat-form-field class="w-sm">
+          <mat-form-field appearance="outline">
             <mat-label>Data</mat-label>
             <input matInput type="date" [(ngModel)]="lancamento.dataDespesa" />
           </mat-form-field>
 
-          <mat-form-field class="w-lg">
+          <mat-form-field appearance="outline">
             <mat-label>Descrição</mat-label>
             <input matInput [(ngModel)]="lancamento.descricao" placeholder="Ex.: Hotel Íbis 3 diárias" />
           </mat-form-field>
 
-          <mat-form-field class="w-md">
+          <mat-form-field appearance="outline">
             <mat-label>Fornecedor</mat-label>
             <input matInput [(ngModel)]="lancamento.fornecedor" />
           </mat-form-field>
 
-          <mat-form-field class="w-sm">
+          <mat-form-field appearance="outline">
             <mat-label>Valor (R$)</mat-label>
             <input matInput type="number" min="0" step="0.01" [(ngModel)]="lancamento.valor" (ngModelChange)="lancamentoValor.set($event)" />
           </mat-form-field>
 
-          <mat-form-field class="w-xs">
-            <mat-label>NF/Rec.</mat-label>
+          <mat-form-field appearance="outline">
+            <mat-label>NF / Recibo</mat-label>
             <input matInput [(ngModel)]="lancamento.numeroNfOuRecibo" />
           </mat-form-field>
-
-          <button
-            mat-flat-button
-            color="primary"
-            type="button"
-            class="btn-primario"
-            (click)="lancarRapido()"
-            [disabled]="salvando() || !lancamento.descricao.trim() || lancamento.valor <= 0"
-          >
-            <mat-icon>add_card</mat-icon> Lançar
-          </button>
         </div>
 
         @if (estouroPrevisto(); as est) {
@@ -236,11 +243,13 @@
       </mat-card>
 
       <!-- HISTÓRICO CRONOLÓGICO -->
-      <mat-card class="card-pad">
-        <div class="topo-equipe">
-          <h2>Histórico de Despesas ({{ lancamentosFiltrados().length }})</h2>
-          <div class="acoes-extras">
-            <mat-form-field appearance="outline" style="max-width: 180px;">
+      <mat-card appearance="outlined" class="card-pad">
+        <div class="section-header">
+          <div>
+            <h2>Histórico de Despesas ({{ lancamentosFiltrados().length }})</h2>
+          </div>
+          <div class="filtros-historico">
+            <mat-form-field appearance="outline">
               <mat-label>Categoria</mat-label>
               <mat-select [ngModel]="filtroCategoria()" (ngModelChange)="filtroCategoria.set($event)">
                 <mat-option value="">Todas</mat-option>
@@ -252,7 +261,7 @@
                 <mat-option value="Outros">Outros</mat-option>
               </mat-select>
             </mat-form-field>
-            <mat-form-field appearance="outline" style="max-width: 170px;">
+            <mat-form-field appearance="outline">
               <mat-label>Origem</mat-label>
               <mat-select [ngModel]="filtroOrigem()" (ngModelChange)="filtroOrigem.set($event)">
                 <mat-option value="">Todas</mat-option>
@@ -281,7 +290,7 @@
                 <tr>
                   <td>{{ l.dataDespesa | date:'dd/MM/yyyy' }}</td>
                   <td>
-                    <span class="badge-origem" [class.app]="l.origem === 'AppTecnicos'">
+                    <span class="pill" [class.pill-info]="l.origem === 'AppTecnicos'" [class.pill-neutro]="l.origem !== 'AppTecnicos'">
                       {{ l.origem === 'AppTecnicos' ? 'App Técnicos' : 'Compras' }}
                     </span>
                   </td>
@@ -295,7 +304,7 @@
                   </td>
                   <td>{{ l.numeroNfOuRecibo || '—' }}</td>
                   <td class="num"><strong>R$ {{ l.valor | number:'1.2-2' }}</strong></td>
-                  <td>
+                  <td class="direita">
                     @if (l.origem === 'Compras' || auth.ehAdmin()) {
                       <button mat-icon-button color="warn" type="button" (click)="excluirLancamento(l.id)" aria-label="Excluir lançamento">
                         <mat-icon>delete</mat-icon>
@@ -311,7 +320,7 @@
         </div>
       </mat-card>
     } @else {
-      <mat-card class="card-pad">
+      <mat-card appearance="outlined" class="card-pad">
         <p class="muted">Selecione um projeto à esquerda ou crie um novo projeto para controlar as caixinhas de budget.</p>
       </mat-card>
     }

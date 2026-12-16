@@ -5,6 +5,7 @@ using CalculoDespesas.Domain.Viagem;
 using CalculoDespesas.Infrastructure.Auth;
 using CalculoDespesas.Infrastructure.Data;
 using CalculoDespesas.Infrastructure.Localidade;
+using CalculoDespesas.Infrastructure.Viagem;
 using Microsoft.EntityFrameworkCore;
 
 namespace CalculoDespesas.Infrastructure.Servicos;
@@ -45,7 +46,11 @@ public record OrcamentoServicoDetalheDto(
     CalculoServicosResponse Response,
     CalculoViagemV2Response? ViagemResponse = null);
 
-public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditoria, DistanciaService? distancias = null)
+public class ServicosOrcamentoService(
+    AppDbContext db,
+    AuditoriaService auditoria,
+    DistanciaService? distancias = null,
+    ViagemRotaEnricher? rotaEnricher = null)
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web)
     {
@@ -62,10 +67,14 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
         return new(comercial, cargos, matrizes, placas, civil);
     }
 
+    private Task<List<ItemCatalogoPlaca>> ObterTodasPlacasAsync(CancellationToken ct) =>
+        db.CatalogoPlacas.AsNoTracking().OrderBy(p => p.Id).ToListAsync(ct);
+
     public async Task<CalculoServicosResponse> CalcularAsync(CalculoServicosRequest req, CancellationToken ct)
     {
         var refs = await ObterReferenciasAsync(ct);
-        return CalculadoraServicos.Calcular(req, refs.Comercial, refs.Cargos, refs.Matrizes, refs.Placas, refs.Civil);
+        var todasPlacas = await ObterTodasPlacasAsync(ct);
+        return CalculadoraServicos.Calcular(req, refs.Comercial, refs.Cargos, refs.Matrizes, todasPlacas, refs.Civil);
     }
 
     public async Task<List<OrcamentoServicoResumoDto>> ListarAsync(
@@ -119,7 +128,8 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
         CancellationToken ct)
     {
         var refs = await ObterReferenciasAsync(ct);
-        var resp = CalculadoraServicos.Calcular(req, refs.Comercial, refs.Cargos, refs.Matrizes, refs.Placas, refs.Civil);
+        var todasPlacas = await ObterTodasPlacasAsync(ct);
+        var resp = CalculadoraServicos.Calcular(req, refs.Comercial, refs.Cargos, refs.Matrizes, todasPlacas, refs.Civil);
         var agora = DateTime.UtcNow;
 
         OrcamentoServico entity;
@@ -191,7 +201,8 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
 
         var req = JsonSerializer.Deserialize<CalculoServicosRequest>(orig.RequestJson, JsonOpts)!;
         var refs = await ObterReferenciasAsync(ct);
-        var resp = CalculadoraServicos.Calcular(req, refs.Comercial, refs.Cargos, refs.Matrizes, refs.Placas, refs.Civil);
+        var todasPlacas = await ObterTodasPlacasAsync(ct);
+        var resp = CalculadoraServicos.Calcular(req, refs.Comercial, refs.Cargos, refs.Matrizes, todasPlacas, refs.Civil);
         var agora = DateTime.UtcNow;
 
         var viagemResp = await CalcularViagemVinculadaAsync(req, refs.Comercial, ct);
@@ -278,7 +289,11 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
                 if (km.HasValue) distMap[chave] = km.Value;
             }
         }
-        return CalculadoraViagemV2.Calcular(req.Viagem, pv, comercial, regionais, distMap);
+        var resp = CalculadoraViagemV2.Calcular(req.Viagem, pv, comercial, regionais, distMap);
+        var enricher = rotaEnricher ?? (distancias is not null ? new ViagemRotaEnricher(distancias) : null);
+        if (enricher is not null)
+            resp = await enricher.EnriquecerAsync(resp, pv, ct);
+        return resp;
     }
 
     private static OrcamentoServicoResumoDto ParaResumo(OrcamentoServico o) => new(

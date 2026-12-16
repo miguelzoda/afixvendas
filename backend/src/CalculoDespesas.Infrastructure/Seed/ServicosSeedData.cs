@@ -33,15 +33,12 @@ public static class ServicosSeedData
 
     public static List<ItemCatalogoPlaca> Placas() =>
     [
-        new() { Codigo = "PLAQ_ALUM_GRF", Nome = "Plaqueta de Alumínio Anodizado (GRF)", Fornecedor = "GRF", Unidade = "Un", QtdMinima = 500, PrecoMinimo = 0.50m, PrecoSugerido = 0.60m },
-        new() { Codigo = "PLAQ_ALUM_AFIXGRAF", Nome = "Plaqueta de Alumínio Anodizado (AfixGraf)", Fornecedor = "AfixGraf", Unidade = "Un", QtdMinima = 500, PrecoMinimo = 0.55m, PrecoSugerido = 0.68m },
-        new() { Codigo = "PLAQ_INOX", Nome = "Plaqueta de Aço Inox", Fornecedor = "GRF / AfixGraf", Unidade = "Un", QtdMinima = 500, PrecoMinimo = 1.60m, PrecoSugerido = 2.00m },
-        new() { Codigo = "ETIQ_VINIL", Nome = "Etiqueta Vinil 46x15", Fornecedor = "GRF", Unidade = "Un", QtdMinima = 500, PrecoMinimo = 0.25m, PrecoSugerido = 0.30m },
-        new() { Codigo = "ETIQ_POLIESTER", Nome = "Etiqueta Poliéster Metalizado / Void 46x15", Fornecedor = "GRF", Unidade = "Un", QtdMinima = 500, PrecoMinimo = 0.45m, PrecoSugerido = 0.50m },
-        new() { Codigo = "RFID_5515M", Nome = "Tag RFID 5515M (Metal)", Fornecedor = "Afixcode", Unidade = "Un", QtdMinima = 100, PrecoMinimo = 4.10m, PrecoSugerido = 4.50m },
-        new() { Codigo = "RFID_5020NM", Nome = "Etiqueta RFID 5020NM (Não Metal)", Fornecedor = "Afixcode", Unidade = "Un", QtdMinima = 100, PrecoMinimo = 1.76m, PrecoSugerido = 1.95m },
-        new() { Codigo = "RFID_5312", Nome = "Tag RFID Rígida 5312 (Metal)", Fornecedor = "Afixcode", Unidade = "Un", QtdMinima = 100, PrecoMinimo = 7.70m, PrecoSugerido = 8.50m },
-        new() { Codigo = "COLA_3M", Nome = "Adesivo Estrutural / Cola 3M VHB", Fornecedor = "Afixcode", Unidade = "Un", QtdMinima = 100, PrecoMinimo = 0.18m, PrecoSugerido = 0.35m },
+        new() { Codigo = "plaq_alum", Nome = "Plaqueta em Alumínio Anodizado (Fixação VHB)", Fornecedor = "Afixcode", Unidade = "un", QtdMinima = 500, PrecoMinimo = 0.50m, PrecoSugerido = 0.60m },
+        new() { Codigo = "plaq_inox", Nome = "Plaqueta em Aço Inox (Ambientes Severos)", Fornecedor = "Afixcode", Unidade = "un", QtdMinima = 500, PrecoMinimo = 1.60m, PrecoSugerido = 2.00m },
+        new() { Codigo = "etiq_void", Nome = "Etiqueta Poliéster Void / Destrutível", Fornecedor = "Afixcode", Unidade = "un", QtdMinima = 500, PrecoMinimo = 0.45m, PrecoSugerido = 0.50m },
+        new() { Codigo = "tag_rfid_metal", Nome = "Tag RFID UHF On-Metal Industrial", Fornecedor = "Afixcode", Unidade = "un", QtdMinima = 500, PrecoMinimo = 2.90m, PrecoSugerido = 4.90m },
+        new() { Codigo = "tag_rfid_label", Nome = "Etiqueta RFID UHF Flexível (Inlay)", Fornecedor = "Afixcode", Unidade = "un", QtdMinima = 500, PrecoMinimo = 1.10m, PrecoSugerido = 2.10m },
+        new() { Codigo = "cola_adesivo", Nome = "Adesivo Estrutural / Cola Selante 3M VHB", Fornecedor = "Afixcode", Unidade = "un", QtdMinima = 100, PrecoMinimo = 0.18m, PrecoSugerido = 0.35m },
     ];
 
     public static List<ItemCatalogoCivil> Civil() =>

@@ -31,8 +31,12 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
     MatTooltipModule,
   ],
   template: `
-    <h1>Config. IA · Google Gemini</h1>
-    <p class="muted">Cotação online de viagem e extração de escopo com teto mensal.</p>
+    <div class="section-header">
+      <div>
+        <h1>Config. IA · Google Gemini</h1>
+        <p class="muted">Cotação online de viagem e extração de escopo com teto mensal.</p>
+      </div>
+    </div>
 
     @if (erro() && !p()) {
       <div class="alerta erro" role="alert">
@@ -80,7 +84,7 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
             </span>
           }
         </div>
-        <button mat-flat-button type="button" (click)="testar()" [disabled]="!p.status.configurada || testando()">
+        <button mat-flat-button type="button" class="btn-primario" (click)="testar()" [disabled]="!p.status.configurada || testando()">
           <mat-icon>bolt</mat-icon> {{ testando() ? 'Testando…' : 'Testar conexão' }}
         </button>
       </div>
@@ -118,11 +122,11 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
               </button>
             </mat-form-field>
             <div class="botoes">
-              <button mat-flat-button type="button" (click)="salvarChave()" [disabled]="salvando() || !novaChave.trim()">
+              <button mat-flat-button type="button" class="btn-primario" (click)="salvarChave()" [disabled]="salvando() || !novaChave.trim()">
                 <mat-icon>key</mat-icon> Salvar chave
               </button>
               @if (p.status.origem === 'tela') {
-                <button mat-button type="button" (click)="removerChave()">
+                <button mat-stroked-button type="button" (click)="removerChave()">
                   <mat-icon>delete</mat-icon> Remover chave
                 </button>
               }
@@ -155,14 +159,16 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
               }
             }
 
-            <div class="linha-teto">
-              <mat-form-field class="w-sm">
-                <mat-label>Teto (US\$)</mat-label>
+            <div class="form-grid-compact linha-teto">
+              <mat-form-field appearance="outline">
+                <mat-label>Teto mensal (US\$)</mat-label>
                 <input matInput type="number" min="0" max="1000" step="1" [(ngModel)]="tetoEditavel" />
               </mat-form-field>
-              <button mat-stroked-button type="button" (click)="salvarTeto()" [disabled]="salvando()">
-                <mat-icon>savings</mat-icon> Salvar teto
-              </button>
+              <div class="acao-teto">
+                <button mat-stroked-button type="button" (click)="salvarTeto()" [disabled]="salvando()">
+                  <mat-icon>savings</mat-icon> Salvar teto
+                </button>
+              </div>
             </div>
 
             <div class="barra-teto">
@@ -247,9 +253,9 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
                       <td class="num">{{ u.custoUsd | currency: 'USD': 'symbol': '1.4-4' }}</td>
                       <td class="quebra">
                         @if (u.sucesso) {
-                          <span class="ok-txt">OK</span>
+                          <span class="pill pill-ok">OK</span>
                         } @else {
-                          <span class="erro-txt" [matTooltip]="u.erro || ''">Falha</span>
+                          <span class="pill pill-erro" [matTooltip]="u.erro || ''">Falha</span>
                         }
                       </td>
                     </tr>
@@ -266,29 +272,32 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
   `,
   styles: `
     .status {
-      display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 14px; margin: 8px 0 16px; flex-wrap: wrap;
-      > mat-icon { font-size: 36px; width: 36px; height: 36px; }
-      > div { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 260px; }
-      strong { font-size: 18px; }
-      &.ok { background: #dff5e3; color: #0f5223; }
-      &.ruim { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+      display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: var(--radius-md, 10px);
+      margin: 8px 0 16px; flex-wrap: wrap; border: 1px solid var(--border-subtle, #d6dce5);
+      > mat-icon { font-size: 32px; width: 32px; height: 32px; flex-shrink: 0; }
+      > div { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 240px; }
+      strong { font-size: 16px; }
+      &.ok { background: var(--state-success-bg, #e6f6ee); color: var(--state-success-fg, #146b43); border-color: #bce4ce; }
+      &.ruim { background: var(--state-error-bg, #fdeaea); color: var(--state-error-fg, #a52328); border-color: #f4c7c9; }
     }
-    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 16px; margin-bottom: 16px; }
+    .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; margin-bottom: 14px; }
     .cheio { width: 100%; }
     .botoes { display: flex; gap: 8px; flex-wrap: wrap; }
     .modelos { margin-bottom: 8px; flex-wrap: wrap; }
-    .linha-teto { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; flex-wrap: wrap; }
-    .campo-teto { max-width: 190px; }
+    .linha-teto { margin-top: 14px; align-items: center; }
+    .acao-teto { display: flex; align-items: center; min-height: 40px; }
     .barra-teto { margin-top: 4px; display: flex; flex-direction: column; gap: 6px; }
-    .barra-topo { display: flex; justify-content: space-between; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+    .barra-topo { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary, #4c5770); }
     .kpis {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px;
-      div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--mat-sys-surface-container); }
-      span, small { font-size: 12px; color: var(--mat-sys-on-surface-variant); }
-      strong { font-size: 22px; }
+      div {
+        display: flex; flex-direction: column; gap: 2px; padding: 12px 14px;
+        border-radius: var(--radius-md, 10px); background: var(--surface-app, #f5f7fa);
+        border: 1px solid var(--border-subtle, #d6dce5);
+      }
+      span, small { font-size: 12px; color: var(--text-secondary, #4c5770); }
+      strong { font-size: 20px; color: var(--text-primary, #131b2e); }
     }
-    .ok-txt { color: #146c2e; font-weight: 600; }
-    .erro-txt { color: var(--mat-sys-error); font-weight: 600; cursor: help; }
     td.quebra { white-space: normal; }
   `,
 })

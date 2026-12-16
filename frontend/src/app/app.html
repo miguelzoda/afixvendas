@@ -25,28 +25,30 @@
 
       <nav class="menu">
         @if (auth.ehComercial()) {
+          @if (!recolhida()) {
+            <div class="menu-grupo">Comercial</div>
+          }
           <a
             routerLink="/"
-            [routerLinkActiveOptions]="{ exact: true }"
-            routerLinkActive="ativo"
+            [class.ativo]="ehRotaOrcamento()"
             class="menu-item"
-            [matTooltip]="recolhida() ? 'Ativo Imobilizado' : ''"
+            [matTooltip]="recolhida() ? 'Orçamento' : ''"
             [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
-            <mat-icon>domain</mat-icon>
-            @if (!recolhida()) { <span>Ativo Imobilizado</span> }
+            <mat-icon>request_quote</mat-icon>
+            @if (!recolhida()) { <span>Orçamento</span> }
           </a>
           <a
             routerLink="/inventario"
             routerLinkActive="ativo"
             class="menu-item"
-            [matTooltip]="recolhida() ? 'Estoque' : ''"
+            [matTooltip]="recolhida() ? 'Estoque (SKUs)' : ''"
             [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
             <mat-icon>inventory_2</mat-icon>
-            @if (!recolhida()) { <span>Estoque</span> }
+            @if (!recolhida()) { <span>Estoque (SKUs)</span> }
           </a>
           <a
             routerLink="/historico"
@@ -62,11 +64,16 @@
         }
 
         @if (auth.ehCompras()) {
+          @if (!recolhida()) {
+            <div class="menu-grupo">Compras</div>
+          } @else {
+            <div class="divisor"></div>
+          }
           <a
             routerLink="/compras"
             routerLinkActive="ativo"
             class="menu-item"
-            [matTooltip]="recolhida() ? 'Central de Compras' : ''"
+            [matTooltip]="recolhida() ? 'Compras' : ''"
             [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
@@ -76,7 +83,11 @@
         }
 
         @if (auth.ehAdmin()) {
-          <div class="divisor"></div>
+          @if (!recolhida()) {
+            <div class="menu-grupo">Administração</div>
+          } @else {
+            <div class="divisor"></div>
+          }
           <a
             routerLink="/parametros"
             routerLinkActive="ativo"
@@ -137,7 +148,9 @@
     </aside>
 
     <main class="conteudo">
-      <router-outlet />
+      <div class="pagina-conteudo">
+        <router-outlet />
+      </div>
     </main>
   </div>
 } @else {

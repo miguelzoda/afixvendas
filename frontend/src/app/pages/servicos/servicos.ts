@@ -31,6 +31,7 @@ import {
 } from '../../core/crm.models';
 import { RelatorioViagemPdfService } from '../../core/relatorio-viagem-pdf.service';
 import { MapaViagemComponent } from '../../shared/mapa-viagem';
+import { MontadorPlacasComponent } from './montador-placas';
 import {
   CalculoViagemV2Request,
   CalculoViagemV2Response,
@@ -66,6 +67,7 @@ import {
     MatTooltipModule,
     MatProgressBarModule,
     MapaViagemComponent,
+    MontadorPlacasComponent,
   ],
   templateUrl: './servicos.html',
   styleUrl: './servicos.scss',
@@ -152,10 +154,7 @@ export class ServicosPage implements OnInit {
       void this.carregarStatusCrm();
 
       const qp = this.route.snapshot.queryParamMap;
-      const aba = Number(qp.get('aba'));
-      if (Number.isFinite(aba) && aba >= 0 && aba <= 3) {
-        this.abaAtiva = aba;
-      }
+      const abaSolicitada = this.resolverAbaQueryParam(qp.get('aba'));
 
       const id = this.route.snapshot.paramMap.get('id');
       if (id) {
@@ -177,6 +176,10 @@ export class ServicosPage implements OnInit {
           this.estrategiaFds = detalhe.request.viagem.estrategiaFds;
         }
         this.viagemResultado.set(detalhe.viagemResponse ?? null);
+        if (abaSolicitada !== null) {
+          this.abaAtiva = abaSolicitada;
+          await this.aoTrocarAba(this.abaAtiva);
+        }
       } else {
         const cliente = qp.get('cliente');
         const cnpj = qp.get('cnpj');
@@ -187,6 +190,10 @@ export class ServicosPage implements OnInit {
         if (Number.isFinite(setor) && setor >= 1 && setor <= 8) this.req.setorId = setor;
         if (Number.isFinite(ano) && ano > 2000) this.req.anoReferencia = ano;
         await this.recalcular();
+        if (abaSolicitada !== null) {
+          this.abaAtiva = abaSolicitada;
+          await this.aoTrocarAba(this.abaAtiva);
+        }
       }
     } catch {
       this.erro.set('Não foi possível carregar os parâmetros iniciais de Serviços.');
@@ -295,30 +302,10 @@ export class ServicosPage implements OnInit {
     void this.recalcular();
   }
 
-  // ---- Blocos Opcionais ----
-  adicionarPlaca(): void {
-    const primeira = this.referencias()?.placas[0];
-    if (!primeira) return;
-    const item: PlacaSelecionadaInput = {
-      codigo: primeira.codigo,
-      quantidade: Math.max(primeira.qtdMinima, this.req.qtdInventario || 0),
-      valorUnitarioOverride: null,
-    };
-    this.req.placas = [...this.req.placas, item];
-    void this.recalcular();
-  }
-
-  copiarQtdInventarioParaPlaca(idx: number): void {
-    const lista = [...this.req.placas];
-    if (!lista[idx]) return;
-    lista[idx] = { ...lista[idx], quantidade: Math.max(0, this.req.qtdInventario) };
-    this.req.placas = lista;
-    void this.recalcular();
-  }
-
-  removerPlaca(idx: number): void {
-    this.req.placas = this.req.placas.filter((_, i) => i !== idx);
-    void this.recalcular();
+  // ---- Blocos Opcionais (Montador de Placas, Civil, Extras) ----
+  aoAlterarPlacas(placas: PlacaSelecionadaInput[]): void {
+    this.req.placas = placas;
+    this.agendarCalculo();
   }
 
   adicionarCivil(): void {
@@ -750,7 +737,7 @@ export class ServicosPage implements OnInit {
       }
       const vr = this.viagemResultado()?.resumo;
       const placas = res.itensProposta
-        .filter(i => /placa|etiqueta/i.test(i.item))
+        .filter(i => i.grupo === 'Placas')
         .reduce((acc: number, p) => acc + p.total, 0);
       const criado = await this.comprasSvc.criarProjeto({
         titulo: this.req.titulo?.trim() || this.req.razaoSocial?.trim() || 'Projeto Ativo Imobilizado',
@@ -931,8 +918,29 @@ export class ServicosPage implements OnInit {
       AviaoCarro: 'Avião + Carro',
       AviaoSemCarro: 'Avião s/ Carro',
       Onibus: 'Ônibus',
+      PoloTransfer: 'Traslado Polo',
+      TransferAeroporto: 'Transfer Aeroporto',
     };
     return mapa[modal] ?? modal;
+  }
+
+  private resolverAbaQueryParam(raw: string | null): number | null {
+    if (!raw) return null;
+    const norm = raw.trim().toLowerCase();
+    const aliases: Record<string, number> = {
+      cliente: 0,
+      locais: 0,
+      servicos: 1,
+      placas: 1,
+      viagem: 2,
+      mapa: 2,
+      resumo: 3,
+      crm: 3,
+      proposta: 3,
+    };
+    if (norm in aliases) return aliases[norm];
+    const num = Number(norm);
+    return Number.isInteger(num) && num >= 0 && num <= 3 ? num : null;
   }
 
   private montarViagemRequest(): CalculoViagemV2Request {

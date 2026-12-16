@@ -1,7 +1,10 @@
+using System.Globalization;
 using System.Security.Claims;
+using System.Text;
 using CalculoDespesas.Domain.Servicos;
 using CalculoDespesas.Infrastructure.Auth;
 using CalculoDespesas.Infrastructure.Data;
+using CalculoDespesas.Infrastructure.Seed;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -92,11 +95,124 @@ public class ParametrosServicosController(AppDbContext db, AuditoriaService audi
     [HttpPost("placas")]
     public async Task<ActionResult<ItemCatalogoPlaca>> CriarPlaca([FromBody] ItemCatalogoPlaca dto, CancellationToken ct)
     {
-        dto.Id = 0;
-        db.CatalogoPlacas.Add(dto);
+        if (string.IsNullOrWhiteSpace(dto.Nome))
+            return BadRequest(new { erro = "Informe o nome do material/placa." });
+
+        var existentes = await db.CatalogoPlacas.AsNoTracking().Select(p => p.Codigo).ToListAsync(ct);
+        var codigosSet = new HashSet<string>(existentes, StringComparer.OrdinalIgnoreCase);
+
+        string codigo;
+        if (string.IsNullOrWhiteSpace(dto.Codigo))
+        {
+            codigo = GerarCodigoUnicoPlaca(dto.Nome, codigosSet);
+        }
+        else
+        {
+            codigo = dto.Codigo.Trim();
+            if (codigo.Length > 40)
+                return BadRequest(new { erro = "Código da placa deve ter no máximo 40 caracteres." });
+            if (codigosSet.Contains(codigo))
+                return BadRequest(new { erro = $"Já existe uma placa com o código '{codigo}'." });
+        }
+
+        var novo = new ItemCatalogoPlaca
+        {
+            Id = 0,
+            Codigo = codigo,
+            Nome = dto.Nome.Trim(),
+            Fornecedor = string.IsNullOrWhiteSpace(dto.Fornecedor) ? "Afixcode" : dto.Fornecedor.Trim(),
+            Unidade = string.IsNullOrWhiteSpace(dto.Unidade) ? "un" : dto.Unidade.Trim(),
+            QtdMinima = dto.QtdMinima > 0 ? dto.QtdMinima : 500,
+            PrecoMinimo = dto.PrecoMinimo,
+            PrecoSugerido = dto.PrecoSugerido,
+            Ativo = dto.Ativo,
+        };
+
+        db.CatalogoPlacas.Add(novo);
         await db.SaveChangesAsync(ct);
-        await auditoria.RegistrarAsync(UsuarioAtual, PerfilAtual, "CriarPlaca", "ItemCatalogoPlaca", new { dto.Codigo, dto.Nome }, ct);
-        return Ok(dto);
+        await auditoria.RegistrarAsync(UsuarioAtual, PerfilAtual, "CriarPlaca", "ItemCatalogoPlaca", new { novo.Codigo, novo.Nome }, ct);
+        return Ok(novo);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("placas/restaurar-padroes")]
+    public async Task<ActionResult<List<ItemCatalogoPlaca>>> RestaurarPadroesPlacas(CancellationToken ct)
+    {
+        var padroes = ServicosSeedData.Placas();
+        var existentes = await db.CatalogoPlacas.ToListAsync(ct);
+        var porCodigo = existentes
+            .GroupBy(p => p.Codigo, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(p => p.Ativo).ThenBy(p => p.Id).First(),
+                StringComparer.OrdinalIgnoreCase);
+
+        foreach (var padrao in padroes)
+        {
+            if (porCodigo.TryGetValue(padrao.Codigo, out var atual))
+            {
+                atual.Codigo = padrao.Codigo;
+                atual.Nome = padrao.Nome;
+                atual.Fornecedor = padrao.Fornecedor;
+                atual.Unidade = padrao.Unidade;
+                atual.QtdMinima = padrao.QtdMinima;
+                atual.PrecoMinimo = padrao.PrecoMinimo;
+                atual.PrecoSugerido = padrao.PrecoSugerido;
+                atual.Ativo = true;
+            }
+            else
+            {
+                db.CatalogoPlacas.Add(padrao);
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+        await auditoria.RegistrarAsync(UsuarioAtual, PerfilAtual, "RestaurarPadroesPlacas", "ItemCatalogoPlaca", new { total = padroes.Count }, ct);
+        var lista = await db.CatalogoPlacas.AsNoTracking().OrderBy(p => p.Id).ToListAsync(ct);
+        return Ok(lista);
+    }
+
+    private static string GerarCodigoUnicoPlaca(string nome, HashSet<string> existentes)
+    {
+        var decomp = nome.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder();
+        bool ultimoUnderscore = false;
+        foreach (var ch in decomp)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark)
+                continue;
+            if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9'))
+            {
+                sb.Append(ch);
+                ultimoUnderscore = false;
+            }
+            else if (!ultimoUnderscore && sb.Length > 0)
+            {
+                sb.Append('_');
+                ultimoUnderscore = true;
+            }
+        }
+
+        var slugBase = sb.ToString().Trim('_');
+        if (string.IsNullOrWhiteSpace(slugBase))
+            slugBase = "placa_custom";
+        if (slugBase.Length > 34)
+            slugBase = slugBase[..34].TrimEnd('_');
+
+        if (!existentes.Contains(slugBase))
+            return slugBase;
+
+        for (int i = 2; i <= 9999; i++)
+        {
+            var sufixo = $"_{i}";
+            var maxBase = 40 - sufixo.Length;
+            var prefixo = slugBase.Length > maxBase ? slugBase[..maxBase].TrimEnd('_') : slugBase;
+            var candidato = $"{prefixo}{sufixo}";
+            if (!existentes.Contains(candidato))
+                return candidato;
+        }
+
+        return $"placa_{Guid.NewGuid().ToString("N")[..8]}";
     }
 
     [Authorize(Roles = "Admin")]

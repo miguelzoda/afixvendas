@@ -124,9 +124,21 @@ public record PontoMapaDto(
     string Modal,
     string PapelPolo,
     string AeroportoIata,
-    decimal Total);
+    decimal Total,
+    double? AeroportoLat = null,
+    double? AeroportoLon = null);
 
 public record ConexaoPoloMapaDto(double SedeLat, double SedeLon, double SatLat, double SatLon, decimal Km);
+
+public record RotaMapaDto(
+    string OrigemNome,
+    string DestinoNome,
+    string Modal,
+    string TipoTrajeto,
+    bool RotaComprovada,
+    decimal DistanciaKm,
+    string? AeroportoIata,
+    List<double[]> Pontos);
 
 public record MapaViagemDto(
     string BaseNome,
@@ -134,7 +146,8 @@ public record MapaViagemDto(
     double BaseLon,
     int RaioBateVoltaKm,
     List<PontoMapaDto> Pontos,
-    List<ConexaoPoloMapaDto> ConexoesPolo);
+    List<ConexaoPoloMapaDto> ConexoesPolo,
+    List<RotaMapaDto>? Rotas = null);
 
 public record CalculoViagemV2Response(
     ResumoCategoriasViagemDto Resumo,
