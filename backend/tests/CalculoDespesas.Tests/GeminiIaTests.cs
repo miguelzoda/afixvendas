@@ -247,6 +247,28 @@ public class GeminiIaTests : IDisposable
         Assert.Equal(14, resp.TokensSaida); // 4 candidates + 10 thoughts
     }
 
+    [Fact]
+    public async Task Cotar_viagem_deduplica_cidades_repetidas_acima_de_25_entradas()
+    {
+        using var db = CriarDb();
+        var cfg = new GeminiConfigService(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Gemini:ApiKey"] = "AIzaSyTesteUnitario1234567890" })
+            .Build());
+
+        var fake = new FakeGeminiClient(_ => new GeminiPromptResponse(
+            """{"hospedagemDiariaDuplo": 310.00, "passagemAerea": 1200.00, "locacaoCarroDiaria": 175.00}""",
+            100, 40, 1, []));
+
+        var svc = new GeminiIaService(db, cfg, fake, new CnpjService(new HttpClient()), NullLogger<GeminiIaService>.Instance);
+        var entradas = Enumerable.Range(0, 35)
+            .Select(_ => new ConsultaCidadeViagemIa("Curitiba", "PR"))
+            .ToList();
+
+        var resp = await svc.CotarViagemOnlineAsync(new CotarViagemIaRequest(entradas), CancellationToken.None);
+        Assert.Single(resp.Cidades);
+        Assert.Equal(1, fake.Chamadas);
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(_tempDir, recursive: true); } catch { }

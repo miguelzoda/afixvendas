@@ -102,9 +102,17 @@ public class GeminiIaService(
         var erros = new List<string>();
         if (req.Cidades is null || req.Cidades.Count == 0)
             erros.Add("Informe ao menos uma cidade para cotação online.");
-        else if (req.Cidades.Count > 25)
-            erros.Add("Limite de 25 cidades por solicitação de cotação online.");
         if (erros.Count > 0) throw new ValidacaoIaException(erros);
+
+        var distintas = (req.Cidades ?? [])
+            .Where(c => !string.IsNullOrWhiteSpace(c.Cidade) && !string.IsNullOrWhiteSpace(c.Uf))
+            .DistinctBy(c => ChaveCidade(c.Cidade, c.Uf))
+            .ToList();
+
+        if (distintas.Count == 0)
+            throw new ValidacaoIaException(["Nenhuma cidade/UF válida foi informada."]);
+        if (distintas.Count > 60)
+            throw new ValidacaoIaException(["Limite de 60 cidades distintas por solicitação de cotação online."]);
 
         var limiteCache = DateTime.UtcNow.AddDays(-DiasValidadeCache);
         await db.PesquisasCache
@@ -135,14 +143,6 @@ public class GeminiIaService(
         decimal teto = config.TetoMensalUsd;
         decimal custoSessao = 0m;
         var resultados = new List<CotacaoCidadeIaResultado>();
-
-        var distintas = (req.Cidades ?? [])
-            .Where(c => !string.IsNullOrWhiteSpace(c.Cidade) && !string.IsNullOrWhiteSpace(c.Uf))
-            .DistinctBy(c => ChaveCidade(c.Cidade, c.Uf))
-            .ToList();
-
-        if (distintas.Count == 0)
-            throw new ValidacaoIaException(["Nenhuma cidade/UF válida foi informada."]);
 
         foreach (var c in distintas)
         {

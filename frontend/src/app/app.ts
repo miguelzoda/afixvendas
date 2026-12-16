@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, NavigationError, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
@@ -45,6 +45,27 @@ export class App {
 
   constructor() {
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(e => {
+      if (e instanceof NavigationEnd) {
+        try {
+          sessionStorage.removeItem('afixvendas_chunk_reload');
+        } catch {
+          // Ignora indisponibilidade de storage
+        }
+      } else if (e instanceof NavigationError) {
+        const msg = String((e.error as { message?: string } | null)?.message ?? e.error ?? '');
+        if (/dynamically imported module|ChunkLoadError|Loading chunk|MIME type/i.test(msg)) {
+          try {
+            if (!sessionStorage.getItem('afixvendas_chunk_reload')) {
+              sessionStorage.setItem('afixvendas_chunk_reload', '1');
+              window.location.assign(e.url);
+            }
+          } catch {
+            window.location.assign(e.url);
+          }
+        }
+      }
+    });
   }
 
   alternarSidebar(): void {

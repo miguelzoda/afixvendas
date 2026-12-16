@@ -36,7 +36,9 @@ export interface CronogramaViagem {
   inicioFormatado: string;
   fimFormatado: string;
   totalDiasCalendario: number;
+  diasUteisPrazo: number;
   totalDiasUteis: number;
+  pernoitesCalendario: number;
   totalPernoites: number;
   picoTecnicos: number;
   semanas: SemanaEixoCronograma[];
@@ -244,6 +246,14 @@ export function construirCronogramaViagem(
 
   const totalSpanDays = Math.max(1, diferencaDias(minStart, maxEnd) + 1);
 
+  // Prazo útil real do projeto (dias Seg-Sex entre minStart e maxEnd)
+  let diasUteisPrazo = 0;
+  for (let offset = 0; offset < totalSpanDays; offset++) {
+    const dia = adicionarDias(minStart, offset);
+    if (!ehFimDeSemana(dia)) diasUteisPrazo++;
+  }
+  const pernoitesCalendario = totalPernoites > 0 ? Math.max(0, totalSpanDays - 1) : 0;
+
   // Pico real de técnicos simultâneos ao longo do intervalo
   let picoTecnicos = 0;
   for (let offset = 0; offset < totalSpanDays; offset++) {
@@ -318,7 +328,9 @@ export function construirCronogramaViagem(
     inicioFormatado: formatarCompleto(minStart),
     fimFormatado: formatarCompleto(maxEnd),
     totalDiasCalendario: totalSpanDays,
+    diasUteisPrazo,
     totalDiasUteis,
+    pernoitesCalendario,
     totalPernoites,
     picoTecnicos,
     semanas,

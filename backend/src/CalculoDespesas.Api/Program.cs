@@ -176,7 +176,23 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok", sistema = "AfixVendas", versao = "0.1.0" }))
    .AllowAnonymous();
-app.MapFallbackToFile("index.html");
+app.MapFallback(async ctx =>
+{
+    if (Path.HasExtension(ctx.Request.Path.Value))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    ctx.Response.ContentType = "text/html; charset=utf-8";
+    var indexPath = Path.Combine(
+        app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"),
+        "index.html");
+    if (File.Exists(indexPath))
+        await ctx.Response.SendFileAsync(indexPath);
+    else
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+});
 
 app.Run();
 

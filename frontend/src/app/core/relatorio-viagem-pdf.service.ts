@@ -128,7 +128,7 @@ export class RelatorioViagemPdfService {
       ? `${crono.inicioFormatado.slice(0, 5)} a ${crono.fimFormatado.slice(0, 5)}`
       : '—';
     const subCrono = crono
-      ? `${crono.totalDiasUteis}d úteis · ${crono.totalPernoites} pernoites (${crono.modo})`
+      ? `${crono.diasUteisPrazo}d úteis (${crono.totalDiasUteis}d-eq.) · ${crono.totalPernoites} diárias (${crono.modo})`
       : 'Sem unidades';
     this.desenharKpiBranco(doc, x3, kpiY, kpiW, kpiH, 'CRONOGRAMA PREVISTO', periodoTexto, subCrono);
 

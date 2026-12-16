@@ -340,21 +340,26 @@ export class ServicosPage implements OnInit {
     return construirCronogramaViagem(vr.unidades, this.dataInicioViagem, this.modoCronograma);
   }
 
-  categoriasViagemResumo(): Array<{ rotulo: string; valor: number; pct: number }> {
+  categoriasViagemResumo(): Array<{ rotulo: string; valor: number; pct: number; nota?: string }> {
     const r = this.viagemResultado()?.resumo;
     if (!r) return [];
     const base = Math.max(r.totalGeral, 1);
-    const item = (rotulo: string, valor: number) => ({
+    const item = (rotulo: string, valor: number, nota?: string) => ({
       rotulo,
       valor,
       pct: Math.min(100, Math.round((valor / base) * 1000) / 10),
+      nota,
     });
     return [
       item('Hospedagem', r.hospedagem),
       item('Alimentação', r.alimentacao),
       item('Aéreo', r.aereo),
       item('Veículo / Desloc.', r.veiculoEDeslocamento),
-      item('Locomoção Local', r.locomocao),
+      item(
+        'Locomoção Local',
+        r.locomocao,
+        r.locomocao === 0 ? 'Só em modal s/ carro (Uber/táxi)' : undefined,
+      ),
       item(
         r.impostos > 0 ? `Outros + Imp. (${(r.aliquotaImposto * 100).toFixed(1)}%)` : 'Outros (10%)',
         r.outros + r.impostos,
@@ -820,24 +825,51 @@ export class ServicosPage implements OnInit {
     this.resumoCotacaoIa.set(null);
     this.cotandoViagemIa.set(true);
     try {
-      const resp = await this.geminiSvc.cotarViagem({
-        cidades: this.unidadesViagem.map(u => ({
-          cidade: u.cidade,
-          uf: u.uf,
-          incluirAereo: true,
-          incluirHotel: true,
-          incluirCarro: true,
-        })),
-      });
-
-      const mapa: Record<string, CotacaoCidadeIaResultado> = {};
-      for (const c of resp.cidades) {
-        mapa[`${c.cidade.toLowerCase()}|${c.uf.toUpperCase()}`] = c;
+      const mapaUnicas = new Map<string, { cidade: string; uf: string; incluirAereo: boolean; incluirHotel: boolean; incluirCarro: boolean }>();
+      for (const u of this.unidadesViagem) {
+        const cid = u.cidade.trim();
+        const uf = u.uf.trim().toUpperCase();
+        if (!cid || !uf) continue;
+        const chave = `${cid.toLowerCase()}|${uf}`;
+        if (!mapaUnicas.has(chave)) {
+          mapaUnicas.set(chave, {
+            cidade: cid,
+            uf,
+            incluirAereo: true,
+            incluirHotel: true,
+            incluirCarro: true,
+          });
+        }
       }
+
+      const distintas = Array.from(mapaUnicas.values());
+      const tamanhoLote = 20;
+      const totalLotes = Math.max(1, Math.ceil(distintas.length / tamanhoLote));
+      const mapa: Record<string, CotacaoCidadeIaResultado> = {};
+      let custoTotal = 0;
+      let gastoMes = 0;
+      let tetoMes = 0;
+
+      for (let i = 0; i < totalLotes; i++) {
+        const lote = distintas.slice(i * tamanhoLote, (i + 1) * tamanhoLote);
+        if (totalLotes > 1) {
+          this.resumoCotacaoIa.set(
+            `Cotando lote ${i + 1}/${totalLotes} (${Math.min((i + 1) * tamanhoLote, distintas.length)} de ${distintas.length} cidades distintas)…`,
+          );
+        }
+        const resp = await this.geminiSvc.cotarViagem({ cidades: lote });
+        for (const c of resp.cidades) {
+          mapa[`${c.cidade.toLowerCase()}|${c.uf.toUpperCase()}`] = c;
+        }
+        custoTotal += resp.custoEstimadoUsd;
+        gastoMes = resp.gastoMesUsd;
+        tetoMes = resp.tetoMensalUsd;
+      }
+
       this.cotacoesIaPorChave.set(mapa);
 
       this.unidadesViagem = this.unidadesViagem.map(u => {
-        const cot = mapa[`${u.cidade.toLowerCase()}|${u.uf.toUpperCase()}`];
+        const cot = mapa[`${u.cidade.trim().toLowerCase()}|${u.uf.trim().toUpperCase()}`];
         if (!cot) return u;
         return {
           ...u,
@@ -848,7 +880,7 @@ export class ServicosPage implements OnInit {
       });
 
       this.resumoCotacaoIa.set(
-        `Cotações aplicadas (${resp.cidades.length} cidade(s)) · Custo: US$ ${resp.custoEstimadoUsd.toFixed(4)} · Mês: US$ ${resp.gastoMesUsd.toFixed(2)} / US$ ${resp.tetoMensalUsd.toFixed(2)}`,
+        `Cotações aplicadas (${distintas.length} cidade(s) distinta(s)) · Custo: US$ ${custoTotal.toFixed(4)} · Mês: US$ ${gastoMes.toFixed(2)} / US$ ${tetoMes.toFixed(2)}`,
       );
       await this.calcularViagem();
     } catch (e: unknown) {

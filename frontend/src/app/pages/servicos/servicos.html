@@ -905,6 +905,9 @@
                     <div class="cat-viagem-barra">
                       <div [style.width.%]="cat.pct"></div>
                     </div>
+                    @if (cat.nota) {
+                      <small class="muted" style="font-size: 0.7rem; display: block; margin-top: 4px;">{{ cat.nota }}</small>
+                    }
                   </div>
                 }
               </div>
@@ -921,8 +924,16 @@
 
                 <div class="cronograma-kpis">
                   <span class="cronograma-kpi-pill">Período: <strong>{{ crono.inicioFormatado }} → {{ crono.fimFormatado }}</strong></span>
-                  <span class="cronograma-kpi-pill">Dias úteis: <strong class="num">{{ crono.totalDiasUteis }}d</strong></span>
-                  <span class="cronograma-kpi-pill">Pernoites: <strong class="num">{{ crono.totalPernoites }}</strong></span>
+                  <span class="cronograma-kpi-pill" [matTooltip]="'Esforço acumulado: ' + crono.totalDiasUteis + 'd-equipe'">
+                    Prazo útil: <strong class="num">{{ crono.diasUteisPrazo }}d</strong>
+                  </span>
+                  <span class="cronograma-kpi-pill">Esforço: <strong class="num">{{ crono.totalDiasUteis }}d-eq.</strong></span>
+                  <span
+                    class="cronograma-kpi-pill"
+                    matTooltip="Em modo Paralelo, várias equipes pernoitam simultaneamente em cidades diferentes (soma das diárias)."
+                  >
+                    Diárias hotel: <strong class="num">{{ crono.totalPernoites }}</strong>
+                  </span>
                   <span class="cronograma-kpi-pill">Pico de equipe: <strong class="num">{{ crono.picoTecnicos }} téc.</strong></span>
                 </div>
 
