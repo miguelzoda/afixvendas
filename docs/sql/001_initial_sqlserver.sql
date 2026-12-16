@@ -1,3 +1,26 @@
+CREATE TABLE [AlocacoesLogistica] (
+    [Id] uniqueidentifier NOT NULL,
+    [ProjetoCompraId] uniqueidentifier NULL,
+    [CodigoProjeto] nvarchar(60) NULL,
+    [TituloProjeto] nvarchar(200) NOT NULL,
+    [ClienteNome] nvarchar(200) NOT NULL,
+    [Atividade] nvarchar(100) NOT NULL,
+    [Cidade] nvarchar(120) NOT NULL,
+    [Uf] nvarchar(4) NOT NULL,
+    [Lat] float NULL,
+    [Lon] float NULL,
+    [DataInicio] datetime2 NOT NULL,
+    [DataFim] datetime2 NOT NULL,
+    [Status] nvarchar(30) NOT NULL,
+    [Observacoes] nvarchar(500) NULL,
+    [CriadoPor] nvarchar(180) NOT NULL,
+    [CriadoEm] datetime2 NOT NULL,
+    [AtualizadoEm] datetime2 NOT NULL,
+    CONSTRAINT [PK_AlocacoesLogistica] PRIMARY KEY ([Id])
+);
+GO
+
+
 CREATE TABLE [AuditoriaLogs] (
     [Id] bigint NOT NULL IDENTITY,
     [UsuarioEmail] nvarchar(180) NOT NULL,
@@ -358,6 +381,43 @@ CREATE TABLE [ProjetosCompras] (
 GO
 
 
+CREATE TABLE [RequisicoesCompraLogistica] (
+    [Id] uniqueidentifier NOT NULL,
+    [AlocacaoLogisticaId] uniqueidentifier NOT NULL,
+    [ProjetoCompraId] uniqueidentifier NULL,
+    [LancamentoCompraId] uniqueidentifier NULL,
+    [Categoria] nvarchar(40) NOT NULL,
+    [Descricao] nvarchar(260) NOT NULL,
+    [Quantidade] int NOT NULL,
+    [ValorEstimado] decimal(18,4) NOT NULL,
+    [DataNecessidade] datetime2 NOT NULL,
+    [Status] nvarchar(30) NOT NULL,
+    [Observacao] nvarchar(400) NULL,
+    [CriadoPor] nvarchar(180) NOT NULL,
+    [CriadoEm] datetime2 NOT NULL,
+    [AtualizadoEm] datetime2 NOT NULL,
+    CONSTRAINT [PK_RequisicoesCompraLogistica] PRIMARY KEY ([Id])
+);
+GO
+
+
+CREATE TABLE [TecnicosLogistica] (
+    [Id] uniqueidentifier NOT NULL,
+    [Nome] nvarchar(140) NOT NULL,
+    [Cargo] nvarchar(80) NOT NULL,
+    [Especialidade] nvarchar(100) NOT NULL,
+    [BaseCidade] nvarchar(120) NOT NULL,
+    [BaseUf] nvarchar(4) NOT NULL,
+    [Ativo] bit NOT NULL,
+    [CustoDiarioEstimado] decimal(18,4) NOT NULL,
+    [Observacoes] nvarchar(400) NULL,
+    [CriadoEm] datetime2 NOT NULL,
+    [AtualizadoEm] datetime2 NOT NULL,
+    CONSTRAINT [PK_TecnicosLogistica] PRIMARY KEY ([Id])
+);
+GO
+
+
 CREATE TABLE [UsosIa] (
     [Id] int NOT NULL IDENTITY,
     [Data] datetime2 NOT NULL,
@@ -389,6 +449,17 @@ CREATE TABLE [Usuarios] (
 GO
 
 
+CREATE TABLE [AlocacoesLogisticaMembros] (
+    [Id] uniqueidentifier NOT NULL,
+    [AlocacaoLogisticaId] uniqueidentifier NOT NULL,
+    [TecnicoLogisticaId] uniqueidentifier NOT NULL,
+    [FuncaoNaEquipe] nvarchar(80) NULL,
+    CONSTRAINT [PK_AlocacoesLogisticaMembros] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_AlocacoesLogisticaMembros_AlocacoesLogistica_AlocacaoLogisticaId] FOREIGN KEY ([AlocacaoLogisticaId]) REFERENCES [AlocacoesLogistica] ([Id]) ON DELETE CASCADE
+);
+GO
+
+
 CREATE TABLE [LancamentosCompras] (
     [Id] uniqueidentifier NOT NULL,
     [ProjetoCompraId] uniqueidentifier NOT NULL,
@@ -407,6 +478,10 @@ CREATE TABLE [LancamentosCompras] (
     CONSTRAINT [PK_LancamentosCompras] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_LancamentosCompras_ProjetosCompras_ProjetoCompraId] FOREIGN KEY ([ProjetoCompraId]) REFERENCES [ProjetosCompras] ([Id]) ON DELETE CASCADE
 );
+GO
+
+
+CREATE UNIQUE INDEX [IX_AlocacoesLogisticaMembros_AlocacaoLogisticaId_TecnicoLogisticaId] ON [AlocacoesLogisticaMembros] ([AlocacaoLogisticaId], [TecnicoLogisticaId]);
 GO
 
 
@@ -491,6 +566,14 @@ GO
 
 
 CREATE INDEX [IX_ProjetosCompras_OrcamentoServicoId] ON [ProjetosCompras] ([OrcamentoServicoId]);
+GO
+
+
+CREATE INDEX [IX_RequisicoesCompraLogistica_AlocacaoLogisticaId] ON [RequisicoesCompraLogistica] ([AlocacaoLogisticaId]);
+GO
+
+
+CREATE INDEX [IX_RequisicoesCompraLogistica_Status] ON [RequisicoesCompraLogistica] ([Status]);
 GO
 
 

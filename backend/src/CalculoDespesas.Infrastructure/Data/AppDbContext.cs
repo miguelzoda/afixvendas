@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using CalculoDespesas.Domain;
 using CalculoDespesas.Domain.Compras;
+using CalculoDespesas.Domain.Operacoes;
 using CalculoDespesas.Domain.Mcp;
 using CalculoDespesas.Domain.Seguranca;
 using CalculoDespesas.Domain.Servicos;
@@ -150,6 +151,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<OAuthCliente> OAuthClientes => Set<OAuthCliente>();
     public DbSet<OAuthCodigoAutorizacao> OAuthCodigos => Set<OAuthCodigoAutorizacao>();
     public DbSet<OAuthRefreshToken> OAuthRefreshTokens => Set<OAuthRefreshToken>();
+
+    // Fase 6 — Logística & Operações
+    public DbSet<TecnicoLogistica> TecnicosLogistica => Set<TecnicoLogistica>();
+    public DbSet<AlocacaoLogistica> AlocacoesLogistica => Set<AlocacaoLogistica>();
+    public DbSet<AlocacaoLogisticaMembro> AlocacoesLogisticaMembros => Set<AlocacaoLogisticaMembro>();
+    public DbSet<RequisicaoCompraLogistica> RequisicoesCompraLogistica => Set<RequisicaoCompraLogistica>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -336,6 +343,47 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(t => t.Scope).HasMaxLength(200);
             e.HasIndex(t => t.UsuarioId);
             e.HasIndex(t => t.ExpiraEm);
+        });
+
+        b.Entity<TecnicoLogistica>(e =>
+        {
+            e.Property(t => t.Nome).HasMaxLength(140);
+            e.Property(t => t.Cargo).HasMaxLength(80);
+            e.Property(t => t.Especialidade).HasMaxLength(100);
+            e.Property(t => t.BaseCidade).HasMaxLength(120);
+            e.Property(t => t.BaseUf).HasMaxLength(4);
+            e.Property(t => t.Observacoes).HasMaxLength(400);
+        });
+
+        b.Entity<AlocacaoLogistica>(e =>
+        {
+            e.Property(a => a.CodigoProjeto).HasMaxLength(60);
+            e.Property(a => a.TituloProjeto).HasMaxLength(200);
+            e.Property(a => a.ClienteNome).HasMaxLength(200);
+            e.Property(a => a.Atividade).HasMaxLength(100);
+            e.Property(a => a.Cidade).HasMaxLength(120);
+            e.Property(a => a.Uf).HasMaxLength(4);
+            e.Property(a => a.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(a => a.Observacoes).HasMaxLength(500);
+            e.Property(a => a.CriadoPor).HasMaxLength(180);
+            e.HasMany(a => a.Membros).WithOne().HasForeignKey(m => m.AlocacaoLogisticaId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AlocacaoLogisticaMembro>(e =>
+        {
+            e.Property(m => m.FuncaoNaEquipe).HasMaxLength(80);
+            e.HasIndex(m => new { m.AlocacaoLogisticaId, m.TecnicoLogisticaId }).IsUnique();
+        });
+
+        b.Entity<RequisicaoCompraLogistica>(e =>
+        {
+            e.Property(r => r.Categoria).HasConversion<string>().HasMaxLength(40);
+            e.Property(r => r.Status).HasConversion<string>().HasMaxLength(30);
+            e.Property(r => r.Descricao).HasMaxLength(260);
+            e.Property(r => r.Observacao).HasMaxLength(400);
+            e.Property(r => r.CriadoPor).HasMaxLength(180);
+            e.HasIndex(r => r.AlocacaoLogisticaId);
+            e.HasIndex(r => r.Status);
         });
 
         var isSqlite = Database.IsSqlite();
@@ -534,6 +582,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         await Database.ExecuteSqlRawAsync(
             "CREATE TABLE IF NOT EXISTS OAuthRefreshTokens (TokenHash TEXT NOT NULL PRIMARY KEY, ClientId TEXT NOT NULL, UsuarioId TEXT NOT NULL, " +
             "Scope TEXT NOT NULL, ExpiraEm TEXT NOT NULL, RevogadoEm TEXT NULL, CriadoEm TEXT NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS TecnicosLogistica (Id TEXT NOT NULL PRIMARY KEY, Nome TEXT NOT NULL, Cargo TEXT NOT NULL, " +
+            "Especialidade TEXT NOT NULL, BaseCidade TEXT NOT NULL, BaseUf TEXT NOT NULL, Ativo INTEGER NOT NULL, CustoDiarioEstimado REAL NOT NULL, " +
+            "Observacoes TEXT NULL, CriadoEm TEXT NOT NULL, AtualizadoEm TEXT NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS AlocacoesLogistica (Id TEXT NOT NULL PRIMARY KEY, ProjetoCompraId TEXT NULL, CodigoProjeto TEXT NULL, " +
+            "TituloProjeto TEXT NOT NULL, ClienteNome TEXT NOT NULL, Atividade TEXT NOT NULL, Cidade TEXT NOT NULL, Uf TEXT NOT NULL, " +
+            "Lat REAL NULL, Lon REAL NULL, DataInicio TEXT NOT NULL, DataFim TEXT NOT NULL, Status TEXT NOT NULL, Observacoes TEXT NULL, " +
+            "CriadoPor TEXT NOT NULL, CriadoEm TEXT NOT NULL, AtualizadoEm TEXT NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS AlocacoesLogisticaMembros (Id TEXT NOT NULL PRIMARY KEY, AlocacaoLogisticaId TEXT NOT NULL, " +
+            "TecnicoLogisticaId TEXT NOT NULL, FuncaoNaEquipe TEXT NULL, UNIQUE(AlocacaoLogisticaId, TecnicoLogisticaId));");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS RequisicoesCompraLogistica (Id TEXT NOT NULL PRIMARY KEY, AlocacaoLogisticaId TEXT NOT NULL, " +
+            "ProjetoCompraId TEXT NULL, LancamentoCompraId TEXT NULL, Categoria TEXT NOT NULL, Descricao TEXT NOT NULL, " +
+            "Quantidade INTEGER NOT NULL, ValorEstimado REAL NOT NULL, DataNecessidade TEXT NOT NULL, Status TEXT NOT NULL, " +
+            "Observacao TEXT NULL, CriadoPor TEXT NOT NULL, CriadoEm TEXT NOT NULL, AtualizadoEm TEXT NOT NULL);");
 
         if (colunas.Count > 0 && !colunas.Contains(nameof(Domain.ParametrosGerais.CustoKmCarro)))
             await Database.ExecuteSqlRawAsync(

@@ -549,11 +549,18 @@
 
 .input-hora {
   width: 82px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border-default, #b7c0ce);
-  background: #ffffff;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #f4f6fa;
   font-size: 13px;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  &:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--navy-500, #0b3a66);
+    box-shadow: 0 0 0 3px rgba(23, 211, 255, 0.22);
+  }
 }
 
 .tag-edit {
@@ -682,14 +689,21 @@
 }
 
 .inp-txt {
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border-default, #b7c0ce);
-  background: #ffffff;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #f4f6fa;
   font-family: inherit;
   font-size: 13px;
   width: 100%;
   min-width: 130px;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  &:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--navy-500, #0b3a66);
+    box-shadow: 0 0 0 3px rgba(23, 211, 255, 0.22);
+  }
 }
 
 .lista-ibge {

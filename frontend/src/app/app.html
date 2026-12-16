@@ -63,23 +63,36 @@
           </a>
         }
 
-        @if (auth.ehCompras()) {
+        @if (auth.estaAutenticado()) {
           @if (!recolhida()) {
-            <div class="menu-grupo">Compras</div>
+            <div class="menu-grupo">Operações</div>
           } @else {
             <div class="divisor"></div>
           }
           <a
-            routerLink="/compras"
+            routerLink="/logistica"
             routerLinkActive="ativo"
             class="menu-item"
-            [matTooltip]="recolhida() ? 'Compras' : ''"
+            [matTooltip]="recolhida() ? 'Logística' : ''"
             [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
-            <mat-icon>shopping_bag</mat-icon>
-            @if (!recolhida()) { <span>Compras</span> }
+            <mat-icon>hub</mat-icon>
+            @if (!recolhida()) { <span>Logística</span> }
           </a>
+          @if (auth.ehCompras()) {
+            <a
+              routerLink="/compras"
+              routerLinkActive="ativo"
+              class="menu-item"
+              [matTooltip]="recolhida() ? 'Compras' : ''"
+              [matTooltipDisabled]="!recolhida()"
+              matTooltipPosition="right"
+            >
+              <mat-icon>shopping_bag</mat-icon>
+              @if (!recolhida()) { <span>Compras</span> }
+            </a>
+          }
         }
 
         @if (auth.ehAdmin()) {

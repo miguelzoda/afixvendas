@@ -14,6 +14,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from '../../core/auth.service';
 import { mensagemErro } from '../../core/api.service';
 import { ComprasService } from '../../core/compras.service';
+import { LogisticaService } from '../../core/logistica.service';
+import { RequisicaoCompraLogisticaDto } from '../../core/logistica.models';
 import {
   CategoriaCompra,
   CriarLancamentoCompraRequest,
@@ -71,16 +73,20 @@ export interface BarraMensalSvg {
 })
 export class ComprasPage implements OnInit {
   private readonly svc = inject(ComprasService);
+  private readonly logisticaSvc = inject(LogisticaService);
   private readonly snack = inject(MatSnackBar);
   readonly auth = inject(AuthService);
 
-  readonly abaAtiva = signal<'kanban' | 'compras' | 'analise'>('kanban');
+  readonly abaAtiva = signal<'projetos' | 'analise'>('projetos');
+  readonly projetoAberto = signal(false);
   readonly modoCentral = signal<'kanban' | 'clientes'>('kanban');
 
   readonly projetos = signal<ProjetoCompraResumoDto[]>([]);
   readonly detalhe = signal<ProjetoCompraDetalheDto | null>(null);
   readonly historicoCliente = signal<HistoricoClienteComprasDto | null>(null);
   readonly dashboard = signal<DashboardComprasDto | null>(null);
+  readonly requisicoesLogistica = signal<RequisicaoCompraLogisticaDto[]>([]);
+  readonly requisicaoEmAtendimentoId = signal<string | null>(null);
 
   readonly carregando = signal(false);
   readonly carregandoHistorico = signal(false);
@@ -276,25 +282,55 @@ export class ComprasPage implements OnInit {
 
   ngOnInit(): void {
     void this.carregarProjetos();
+    void this.carregarRequisicoesLogistica();
   }
 
-  trocarAba(aba: 'kanban' | 'compras' | 'analise'): void {
+  trocarAba(aba: 'projetos' | 'analise'): void {
     this.abaAtiva.set(aba);
     if (aba === 'analise') {
       void this.carregarDashboard();
-    } else if (aba === 'compras') {
-      const atual = this.detalhe();
-      if (!atual && this.projetos().length > 0) {
-        void this.selecionarProjeto(this.projetos()[0].id);
-      } else if (atual && !this.historicoCliente()) {
-        void this.carregarHistoricoCliente(atual.resumo.id);
-      }
     }
   }
 
   abrirProjetoEmCompras(id: string): void {
-    this.abaAtiva.set('compras');
+    this.abaAtiva.set('projetos');
+    this.projetoAberto.set(true);
     void this.selecionarProjeto(id);
+  }
+
+  voltarParaProjetos(): void {
+    this.projetoAberto.set(false);
+    this.exibirLancamento.set(false);
+    this.exibirConfigProjeto.set(false);
+  }
+
+  async carregarRequisicoesLogistica(): Promise<void> {
+    try {
+      this.requisicoesLogistica.set(
+        await this.logisticaSvc.listarRequisicoes({ status: 'EnviadaCompras' }),
+      );
+    } catch {
+      this.requisicoesLogistica.set([]);
+    }
+  }
+
+  async atenderRequisicaoLogistica(r: RequisicaoCompraLogisticaDto): Promise<void> {
+    if (!r.projetoCompraId) return;
+    this.requisicaoEmAtendimentoId.set(r.id);
+    this.lancamento = {
+      categoria: r.categoria,
+      dataDespesa: (r.dataNecessidade || new Date().toISOString()).slice(0, 10),
+      descricao: r.descricao,
+      fornecedor: '',
+      valor: r.valorEstimado,
+      numeroNfOuRecibo: '',
+      observacao: r.observacao ?? `Solicitação da Logística (${r.cidadeUf})`,
+      justificativaEstouro: '',
+    };
+    this.lancamentoCategoria.set(r.categoria);
+    this.lancamentoValor.set(r.valorEstimado);
+    this.exibirLancamento.set(true);
+    this.abrirProjetoEmCompras(r.projetoCompraId);
   }
 
   async carregarProjetos(selecionarId?: string): Promise<void> {
@@ -385,7 +421,8 @@ export class ComprasPage implements OnInit {
       this.exibirNovoProjeto.set(false);
       this.feedback.set(`Projeto "${criado.resumo.titulo}" criado com caixinhas congeladas.`);
       await this.carregarProjetos(criado.resumo.id);
-      this.abaAtiva.set('compras');
+      this.abaAtiva.set('projetos');
+      this.projetoAberto.set(true);
     } catch (e: unknown) {
       this.erro.set(mensagemErro(e));
     } finally {
@@ -423,6 +460,14 @@ export class ComprasPage implements OnInit {
     try {
       const att = await this.svc.lancarDespesa(id, this.lancamento);
       this.detalhe.set(att);
+      const reqLogId = this.requisicaoEmAtendimentoId();
+      if (reqLogId) {
+        this.requisicaoEmAtendimentoId.set(null);
+        const ultimoLancId = att.lancamentos[0]?.id ?? null;
+        void this.logisticaSvc.atualizarStatusRequisicao(reqLogId, 'Comprada', ultimoLancId).then(() => {
+          void this.carregarRequisicoesLogistica();
+        });
+      }
       this.lancamento = this.criarLancamentoPadrao(this.lancamento.categoria);
       this.lancamentoCategoria.set(this.lancamento.categoria);
       this.lancamentoValor.set(0);

@@ -38,6 +38,12 @@ export const routes: Routes = [
     title: 'AfixVendas · Compras',
   },
   {
+    path: 'logistica',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/logistica/logistica').then(m => m.LogisticaPage),
+    title: 'AfixVendas · Logística & Operações',
+  },
+  {
     path: 'ia',
     canActivate: [authGuard, roleGuard(['Admin'])],
     loadComponent: () => import('./pages/ia/ia').then(m => m.Ia),

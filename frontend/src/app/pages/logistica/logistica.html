@@ -1,0 +1,594 @@
+<div class="hero-log-top">
+  <div class="hero-top-id">
+    <div class="hero-top-title-row">
+      <h1>Logística &amp; Operações</h1>
+      @if (dashboard(); as d) {
+        <span class="hero-pill ok">{{ d.tecnicosEmCampoHoje }} em campo</span>
+        <span class="hero-cod">{{ d.tecnicosDisponiveisHoje }} disponíveis</span>
+        @if (d.conflitosCount > 0) {
+          <span class="hero-pill err">{{ d.conflitosCount }} conflito(s)</span>
+        }
+      }
+    </div>
+    <p class="hero-sub">Controle operacional de equipes, capacidade presente × futura, cronograma e solicitações para Compras.</p>
+  </div>
+
+  <div class="hero-acoes">
+    <button mat-stroked-button type="button" class="btn-ghost-navy" (click)="abrirNovoTecnico()">
+      <mat-icon>person_add</mat-icon> Novo Técnico
+    </button>
+    <button mat-flat-button type="button" class="btn-destaque" (click)="abrirNovaAlocacao()">
+      <mat-icon>add_location_alt</mat-icon> Nova Alocação
+    </button>
+  </div>
+</div>
+
+@if (carregando()) {
+  <mat-progress-bar mode="indeterminate" style="margin-bottom: 14px;" />
+}
+@if (erro()) {
+  <div class="alerta erro" role="alert"><mat-icon>error</mat-icon><span>{{ erro() }}</span></div>
+}
+@if (feedback()) {
+  <div class="alerta ok"><mat-icon>check_circle</mat-icon><span>{{ feedback() }}</span></div>
+}
+
+<!-- FORMULÁRIO INLINE: NOVO / EDITAR TÉCNICO -->
+@if (exibirFormTecnico()) {
+  <mat-card appearance="outlined" class="card-pad drawer-cyan">
+    <div class="section-header">
+      <div>
+        <h2>{{ editandoTecnicoId() ? 'Editar Técnico' : 'Novo Técnico de Campo' }}</h2>
+        <p class="muted">Cadastre os membros operacionais para acompanhamento de capacidade e agenda.</p>
+      </div>
+      <button mat-icon-button type="button" (click)="exibirFormTecnico.set(false)" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <div class="g12">
+      <mat-form-field appearance="outline" class="c-4"><mat-label>Nome completo</mat-label><input matInput [(ngModel)]="formTecnico.nome" /></mat-form-field>
+      <mat-form-field appearance="outline" class="c-4"><mat-label>Cargo</mat-label><input matInput [(ngModel)]="formTecnico.cargo" placeholder="Ex.: Supervisor / Técnico Pleno" /></mat-form-field>
+      <mat-form-field appearance="outline" class="c-4"><mat-label>Especialidade</mat-label><input matInput [(ngModel)]="formTecnico.especialidade" placeholder="Ex.: Inventário / RFID / Avaliação" /></mat-form-field>
+
+      <mat-form-field appearance="outline" class="c-4"><mat-label>Cidade-base</mat-label><input matInput [(ngModel)]="formTecnico.baseCidade" /></mat-form-field>
+      <mat-form-field appearance="outline" class="c-2"><mat-label>UF</mat-label><input matInput maxlength="2" [(ngModel)]="formTecnico.baseUf" /></mat-form-field>
+      <mat-form-field appearance="outline" class="c-3"><mat-label>Custo diário est. (R$)</mat-label><input matInput type="number" min="0" [(ngModel)]="formTecnico.custoDiarioEstimado" /></mat-form-field>
+      <div class="c-3 toggle-centro">
+        <mat-slide-toggle [(ngModel)]="formTecnico.ativo">Ativo na operação</mat-slide-toggle>
+      </div>
+    </div>
+
+    <div class="btn-group" style="margin-top: 14px; justify-content: flex-end;">
+      <button mat-stroked-button type="button" (click)="exibirFormTecnico.set(false)">Cancelar</button>
+      <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="salvarTecnico()" [disabled]="salvando()">
+        <mat-icon>save</mat-icon> Salvar técnico
+      </button>
+    </div>
+  </mat-card>
+}
+
+<!-- FORMULÁRIO INLINE: NOVA / EDITAR ALOCAÇÃO -->
+@if (exibirFormAlocacao()) {
+  <mat-card appearance="outlined" class="card-pad drawer-cyan">
+    <div class="section-header">
+      <div>
+        <h2>{{ editandoAlocacaoId() ? 'Editar Alocação' : 'Nova Alocação em Campo' }}</h2>
+        <p class="muted">Planeje ou registre onde a equipe está atuando (independente de orçamento).</p>
+      </div>
+      <button mat-icon-button type="button" (click)="exibirFormAlocacao.set(false)" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <div class="g12">
+      <mat-form-field appearance="outline" class="c-4"><mat-label>Título do projeto / OS</mat-label><input matInput [(ngModel)]="formAlocacao.tituloProjeto" placeholder="Ex.: Inventário Planta Betim" /></mat-form-field>
+      <mat-form-field appearance="outline" class="c-4"><mat-label>Cliente</mat-label><input matInput [(ngModel)]="formAlocacao.clienteNome" /></mat-form-field>
+      <mat-form-field appearance="outline" class="c-2"><mat-label>Cód. OS (opc.)</mat-label><input matInput [(ngModel)]="formAlocacao.codigoProjeto" /></mat-form-field>
+      <mat-form-field appearance="outline" class="c-2">
+        <mat-label>Status</mat-label>
+        <mat-select [(ngModel)]="formAlocacao.status">
+          <mat-option value="Planejado">Planejado</mat-option>
+          <mat-option value="EmCampo">Em Campo</mat-option>
+          <mat-option value="Concluido">Concluído</mat-option>
+          <mat-option value="Cancelado">Cancelado</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="c-4"><mat-label>Atividade</mat-label><input matInput [(ngModel)]="formAlocacao.atividade" placeholder="Ex.: Inventário Físico / RFID" /></mat-form-field>
+      <div class="campo-cidade-wrap c-4">
+        <mat-form-field appearance="outline" class="w-full">
+          <mat-label>Cidade / UF (IBGE)</mat-label>
+          <input matInput [(ngModel)]="termoCidade" (ngModelChange)="pesquisarCidade()" placeholder="Digite 2+ letras para buscar..." />
+        </mat-form-field>
+        @if (buscaCidade().length > 0) {
+          <div class="lista-ibge">
+            @for (m of buscaCidade(); track m.ibge) {
+              <button type="button" class="ibge-item" (click)="selecionarMunicipio(m)">
+                <strong>{{ m.nome }}/{{ m.uf }}</strong>
+                <span>{{ m.aeroportoIata }}</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <mat-form-field appearance="outline" class="c-2"><mat-label>Início</mat-label><input matInput type="date" [(ngModel)]="formAlocacao.dataInicio" /></mat-form-field>
+      <mat-form-field appearance="outline" class="c-2"><mat-label>Fim</mat-label><input matInput type="date" [(ngModel)]="formAlocacao.dataFim" /></mat-form-field>
+    </div>
+
+    <div class="equipe-selector-box">
+      <label class="muted" style="font-weight: 600; font-size: 0.78rem;">Selecionar equipe alocada:</label>
+      <div class="chips-equipe">
+        @for (t of equipe(); track t.id) {
+          @if (t.ativo) {
+            <button
+              type="button"
+              class="tec-chip"
+              [class.selecionado]="formAlocacao.tecnicosIds.includes(t.id)"
+              (click)="alternarTecnicoForm(t.id)"
+            >
+              <span class="status-dot" [class.warn]="t.situacaoHoje === 'Em Campo'" [class.ok]="t.situacaoHoje === 'Disponível'"></span>
+              <span>{{ t.nome }}</span>
+              <small>({{ t.situacaoHoje === 'Em Campo' ? 'Em campo' : 'Livre' }})</small>
+            </button>
+          }
+        } @empty {
+          <span class="muted">Cadastre técnicos primeiro em "+ Novo Técnico".</span>
+        }
+      </div>
+    </div>
+
+    <div class="btn-group" style="margin-top: 14px; justify-content: flex-end;">
+      <button mat-stroked-button type="button" (click)="exibirFormAlocacao.set(false)">Cancelar</button>
+      <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="salvarAlocacao()" [disabled]="salvando()">
+        <mat-icon>save</mat-icon> Salvar alocação
+      </button>
+    </div>
+  </mat-card>
+}
+
+<!-- BARRA DE 4 ABAS -->
+<div class="log-tabs-wrap">
+  <div class="log-tabs" role="tablist">
+    <button type="button" role="tab" class="log-tab-btn" [class.ativo]="abaAtiva() === 'bi'" (click)="abaAtiva.set('bi')">
+      <mat-icon>insights</mat-icon><span>Dashboard BI &amp; Mapa</span>
+    </button>
+    <button type="button" role="tab" class="log-tab-btn" [class.ativo]="abaAtiva() === 'cronograma'" (click)="abaAtiva.set('cronograma')">
+      <mat-icon>calendar_month</mat-icon><span>Cronograma &amp; Realocação</span>
+    </button>
+    <button type="button" role="tab" class="log-tab-btn" [class.ativo]="abaAtiva() === 'equipe'" (click)="abaAtiva.set('equipe')">
+      <mat-icon>groups</mat-icon><span>Equipe &amp; Capacidade</span>
+    </button>
+    <button type="button" role="tab" class="log-tab-btn" [class.ativo]="abaAtiva() === 'compras'" (click)="abaAtiva.set('compras')">
+      <mat-icon>shopping_cart_checkout</mat-icon><span>Solicitações p/ Compras</span>
+      @if (requisicoes().length > 0) {
+        <span class="tab-badge">{{ requisicoes().length }}</span>
+      }
+    </button>
+  </div>
+</div>
+
+<!-- ABA 1: DASHBOARD BI & MAPA (PRESENTE VS FUTURO) -->
+@if (abaAtiva() === 'bi') {
+  <mat-card appearance="outlined" class="card-pad">
+    <div class="g12" style="align-items: center;">
+      <mat-form-field appearance="outline" class="c-3">
+        <mat-label>Horizonte futuro</mat-label>
+        <mat-select [(ngModel)]="horizonteDias" (ngModelChange)="atualizarDashboard()">
+          <mat-option [value]="15">15 dias</mat-option>
+          <mat-option [value]="30">30 dias</mat-option>
+          <mat-option [value]="60">60 dias</mat-option>
+          <mat-option [value]="90">90 dias</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="c-3">
+        <mat-label>Status</mat-label>
+        <mat-select [(ngModel)]="filtroStatusBi" (ngModelChange)="atualizarDashboard()">
+          <mat-option value="">Todos</mat-option>
+          <mat-option value="EmCampo">Em Campo</mat-option>
+          <mat-option value="Planejado">Planejado</mat-option>
+          <mat-option value="Concluido">Concluído</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="c-3">
+        <mat-label>Filtrar UF (opc.)</mat-label>
+        <input matInput maxlength="2" [(ngModel)]="filtroUf" (keyup.enter)="atualizarDashboard()" placeholder="Ex.: SP" />
+      </mat-form-field>
+      <div class="c-3">
+        <button mat-flat-button color="primary" type="button" class="btn-primario w-full" (click)="atualizarDashboard()">
+          <mat-icon>refresh</mat-icon> Atualizar BI
+        </button>
+      </div>
+    </div>
+  </mat-card>
+
+  @if (dashboard(); as d) {
+    <div class="hero-bi-navy">
+      <div class="bi-kpis-5">
+        <div class="hero-kpi destaque">
+          <span>Ocupação Hoje</span>
+          <strong class="num">{{ d.taxaOcupacaoAtualPct | number:'1.1-1' }}%</strong>
+        </div>
+        <div class="hero-kpi">
+          <span>Ocupação Próx. {{ horizonteDias }}d</span>
+          <strong class="num">{{ d.taxaOcupacaoFutura30dPct | number:'1.1-1' }}%</strong>
+        </div>
+        <div class="hero-kpi">
+          <span>Equipe (Campo / Livre)</span>
+          <strong class="num">{{ d.tecnicosEmCampoHoje }} / {{ d.tecnicosDisponiveisHoje }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span>Projetos (Presente × Futuro)</span>
+          <strong class="num">{{ d.projetosEmCampoHoje }} × {{ d.projetosPlanejadosFuturo }}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span>Pendente p/ Compras</span>
+          <strong class="num">R$ {{ d.valorPendenteCompras | number:'1.0-0' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    @if (d.conflitos.length > 0) {
+      <div class="alerta erro" style="margin-bottom: 18px;">
+        <mat-icon>warning</mat-icon>
+        <span>
+          <strong>{{ d.conflitos.length }} conflito(s) de agenda detectado(s):</strong>
+          @for (cf of d.conflitos; track $index) {
+            {{ cf.tecnicoNome }} em "{{ cf.projetoA }}" e "{{ cf.projetoB }}" ({{ cf.inicioConflito | date:'dd/MM' }}–{{ cf.fimConflito | date:'dd/MM' }})@if (!$last) { · }
+          }
+        </span>
+      </div>
+    }
+
+    <div class="grid-2">
+      <!-- CAPACIDADE SEMANAL PRESENTE VS FUTURO -->
+      <mat-card appearance="outlined" class="card-pad">
+        <div class="section-header">
+          <div>
+            <h2>Capacidade Semanal (Presente × Futuro)</h2>
+            <p class="muted">Percentual da equipe ativa alocada por semana (ciano = semana atual).</p>
+          </div>
+        </div>
+        <div class="cap-semanal-grid">
+          @for (sem of d.capacidadeSemanal; track sem.semanaRotulo) {
+            <div class="cap-col" [class.presente]="sem.ehPresente" [class.passado]="sem.ehPassado">
+              <span class="cap-pct num">{{ sem.ocupacaoPct | number:'1.0-0' }}%</span>
+              <div class="cap-bar-wrap">
+                <div class="cap-bar-fill" [style.height.%]="sem.ocupacaoPct"></div>
+              </div>
+              <span class="cap-lbl">{{ sem.ehPresente ? 'HOJE' : sem.semanaRotulo }}</span>
+              <small class="muted num">{{ sem.tecnicosAlocados }}/{{ sem.capacidadeTotal }}</small>
+            </div>
+          }
+        </div>
+      </mat-card>
+
+      <!-- DISTRIBUIÇÃO POR ATIVIDADE & UF -->
+      <mat-card appearance="outlined" class="card-pad">
+        <div class="section-header">
+          <div>
+            <h2>Demanda por Atividade &amp; Estado</h2>
+            <p class="muted">Volume de projetos ativos/futuros e dias-equipe por frente.</p>
+          </div>
+        </div>
+        <div class="bi-split-lists">
+          <div>
+            <h3>Por Atividade</h3>
+            @for (at of d.porAtividade; track at.atividade) {
+              <div class="bi-bar-row">
+                <div class="bi-bar-topo"><strong>{{ at.atividade }}</strong><span class="num muted">{{ at.projetos }} proj. · {{ at.diasEquipe }}d</span></div>
+                <div class="mini-barra"><div class="mini-barra-fill" [style.width.%]="(at.diasEquipe / maxAtividadeDias()) * 100"></div></div>
+              </div>
+            } @empty {
+              <p class="muted">Sem atividades ativas.</p>
+            }
+          </div>
+          <div>
+            <h3>Por UF</h3>
+            @for (uf of d.porUf; track uf.uf) {
+              <div class="bi-bar-row">
+                <div class="bi-bar-topo"><strong>{{ uf.uf }}</strong><span class="num muted">{{ uf.projetos }} proj. · {{ uf.tecnicosAlocados }} téc.</span></div>
+                <div class="mini-barra"><div class="mini-barra-fill" style="background: #0eaed4;" [style.width.%]="(uf.projetos / maxUfProjetos()) * 100"></div></div>
+              </div>
+            } @empty {
+              <p class="muted">Sem estados ativos.</p>
+            }
+          </div>
+        </div>
+      </mat-card>
+    </div>
+
+    <mat-card appearance="outlined" class="card-pad">
+      <div class="section-header">
+        <div>
+          <h2>Mapa Operacional de Equipes</h2>
+          <p class="muted">Localização em tempo real das equipes em campo e próximas mobilizações planejadas.</p>
+        </div>
+      </div>
+      <app-mapa-logistica [pinos]="d.pinosMapa" />
+    </mat-card>
+  }
+}
+
+<!-- ABA 2: CRONOGRAMA & REALOCAÇÃO FÁCIL -->
+@if (abaAtiva() === 'cronograma') {
+  <mat-card appearance="outlined" class="card-pad">
+    <div class="section-header">
+      <div>
+        <h2>Cronograma Operacional (6 Semanas · Hoje + Futuro)</h2>
+        <p class="muted">Clique em qualquer barra ou em "Realocar" para ajustar datas, status ou trocar técnicos.</p>
+      </div>
+      <div class="seg-pills">
+        <button type="button" class="seg-pill" [class.ativo]="modoGantt() === 'projetos'" (click)="modoGantt.set('projetos')">Por Projeto</button>
+        <button type="button" class="seg-pill" [class.ativo]="modoGantt() === 'tecnicos'" (click)="modoGantt.set('tecnicos')">Por Técnico</button>
+      </div>
+    </div>
+
+    @if (alocacaoEmRealoque(); as realoq) {
+      <div class="realoque-drawer">
+        <div class="section-header">
+          <div>
+            <strong>Realocar: {{ realoq.tituloProjeto }} ({{ realoq.cidade }}/{{ realoq.uf }})</strong>
+            <p class="muted">Desloque datas em blocos de 7 dias ou ajuste a equipe abaixo.</p>
+          </div>
+          <div class="btn-group">
+            <button mat-stroked-button type="button" (click)="deslocarDiasRealoque(-7)">-7 dias</button>
+            <button mat-stroked-button type="button" (click)="deslocarDiasRealoque(7)">+7 dias</button>
+            <button mat-icon-button type="button" (click)="alocacaoEmRealoque.set(null)" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+          </div>
+        </div>
+        <div class="g12">
+          <mat-form-field appearance="outline" class="c-3"><mat-label>Início</mat-label><input matInput type="date" [(ngModel)]="realoqueInicio" /></mat-form-field>
+          <mat-form-field appearance="outline" class="c-3"><mat-label>Fim</mat-label><input matInput type="date" [(ngModel)]="realoqueFim" /></mat-form-field>
+          <mat-form-field appearance="outline" class="c-3">
+            <mat-label>Status</mat-label>
+            <mat-select [(ngModel)]="realoqueStatus">
+              <mat-option value="Planejado">Planejado</mat-option>
+              <mat-option value="EmCampo">Em Campo</mat-option>
+              <mat-option value="Concluido">Concluído</mat-option>
+              <mat-option value="Cancelado">Cancelado</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <div class="c-3 btn-group" style="align-items: center;">
+            <button mat-flat-button color="primary" type="button" class="btn-primario w-full" (click)="confirmarRealoque()" [disabled]="salvando()">
+              <mat-icon>check</mat-icon> Aplicar mudança
+            </button>
+          </div>
+        </div>
+        <div class="chips-equipe" style="margin-top: 12px;">
+          @for (t of equipe(); track t.id) {
+            @if (t.ativo) {
+              <button type="button" class="tec-chip" [class.selecionado]="realoqueTecnicosIds.includes(t.id)" (click)="alternarTecnicoRealoque(t.id)">
+                {{ t.nome }} <small>({{ t.situacaoHoje === 'Em Campo' ? 'Em campo' : 'Livre' }})</small>
+              </button>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    <div class="gantt-log-wrap">
+      <div class="gantt-log-eixo">
+        <span>{{ modoGantt() === 'projetos' ? 'Projeto / Local' : 'Técnico' }}</span>
+        <div class="gantt-log-semanas">
+          @for (sem of janelaGantt().semanas; track sem.rotulo) {
+            <span class="gantt-log-sem" [style.left.%]="sem.leftPct" [style.width.%]="sem.widthPct">{{ sem.rotulo }}</span>
+          }
+        </div>
+        <span class="direita">Ações</span>
+      </div>
+
+      @if (modoGantt() === 'projetos') {
+        @for (b of barrasGanttProjetos(); track b.alocacao.id) {
+          <div class="gantt-log-row">
+            <div class="gantt-log-lbl">
+              <strong>{{ b.alocacao.tituloProjeto }}</strong>
+              <small>{{ b.alocacao.cidade }}/{{ b.alocacao.uf }} · {{ b.alocacao.membros.length }} téc.</small>
+            </div>
+            <div class="gantt-log-track">
+              <div class="gantt-hoje-line" [style.left.%]="janelaGantt().hojePct" title="Hoje"></div>
+              <button
+                type="button"
+                class="gantt-log-bar"
+                [class.campo]="b.alocacao.status === 'EmCampo'"
+                [class.concluido]="b.alocacao.status === 'Concluido'"
+                [style.left.%]="b.leftPct"
+                [style.width.%]="b.widthPct"
+                (click)="abrirRealoqueRapido(b.alocacao)"
+              >
+                {{ b.inicioCurto }}–{{ b.fimCurto }} · {{ b.alocacao.atividade }}
+              </button>
+            </div>
+            <div class="btn-group" style="justify-content: flex-end;">
+              <button mat-button type="button" class="btn-mini" (click)="abrirRealoqueRapido(b.alocacao)">Realocar</button>
+              <button mat-icon-button type="button" (click)="editarAlocacao(b.alocacao)" aria-label="Editar"><mat-icon>edit</mat-icon></button>
+            </div>
+          </div>
+        } @empty {
+          <div class="kanban-vazio">Nenhuma alocação nesta janela de 6 semanas.</div>
+        }
+      } @else {
+        @for (lin of linhasGanttTecnicos(); track lin.tecnico.id) {
+          <div class="gantt-log-row">
+            <div class="gantt-log-lbl">
+              <strong>{{ lin.tecnico.nome }}</strong>
+              <small>{{ lin.tecnico.cargo }} · {{ lin.tecnico.situacaoHoje }}</small>
+            </div>
+            <div class="gantt-log-track">
+              <div class="gantt-hoje-line" [style.left.%]="janelaGantt().hojePct" title="Hoje"></div>
+              @for (b of lin.barras; track b.alocacao.id) {
+                <button
+                  type="button"
+                  class="gantt-log-bar"
+                  [class.campo]="b.alocacao.status === 'EmCampo'"
+                  [style.left.%]="b.leftPct"
+                  [style.width.%]="b.widthPct"
+                  (click)="abrirRealoqueRapido(b.alocacao)"
+                >
+                  {{ b.alocacao.tituloProjeto }}
+                </button>
+              }
+            </div>
+            <div class="direita muted num">{{ lin.tecnico.ocupacaoProximos30dPct | number:'1.0-0' }}%</div>
+          </div>
+        } @empty {
+          <div class="kanban-vazio">Nenhum técnico ativo cadastrado.</div>
+        }
+      }
+    </div>
+  </mat-card>
+}
+
+<!-- ABA 3: EQUIPE & CAPACIDADE -->
+@if (abaAtiva() === 'equipe') {
+  <mat-card appearance="outlined" class="card-pad">
+    <div class="central-toolbar">
+      <mat-form-field appearance="outline" class="central-busca">
+        <mat-label>Buscar técnico, cargo, especialidade ou projeto</mat-label>
+        <input matInput [ngModel]="buscaEquipe()" (ngModelChange)="buscaEquipe.set($event)" />
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+
+      <div class="seg-pills">
+        <button type="button" class="seg-pill" [class.ativo]="filtroSituacaoEquipe() === 'Todos'" (click)="filtroSituacaoEquipe.set('Todos')">Todos</button>
+        <button type="button" class="seg-pill" [class.ativo]="filtroSituacaoEquipe() === 'Em Campo'" (click)="filtroSituacaoEquipe.set('Em Campo')">Em Campo</button>
+        <button type="button" class="seg-pill" [class.ativo]="filtroSituacaoEquipe() === 'Disponível'" (click)="filtroSituacaoEquipe.set('Disponível')">Disponíveis</button>
+      </div>
+    </div>
+  </mat-card>
+
+  <div class="grid-3">
+    @for (t of equipeFiltrada(); track t.id) {
+      <mat-card appearance="outlined" class="card-pad tec-card">
+        <div class="section-header" style="margin-bottom: 10px;">
+          <div>
+            <h2>{{ t.nome }}</h2>
+            <p class="muted">{{ t.cargo }} · {{ t.especialidade }}</p>
+          </div>
+          <span class="pill" [class.pill-ok]="t.situacaoHoje === 'Disponível'" [class.pill-info]="t.situacaoHoje === 'Em Campo'" [class.pill-neutro]="t.situacaoHoje === 'Inativo'">
+            {{ t.situacaoHoje }}
+          </span>
+        </div>
+
+        <div class="tec-info-box">
+          @if (t.projetoAtual) {
+            <div><strong>Atual:</strong> {{ t.projetoAtual }} ({{ t.cidadeAtual }})</div>
+          } @else {
+            <div class="muted">Sem alocação ativa hoje · Base {{ t.baseCidade }}/{{ t.baseUf }}</div>
+          }
+          @if (t.proximoProjeto) {
+            <div><strong>Próximo:</strong> {{ t.proximoProjeto }} ({{ t.proximoInicio | date:'dd/MM' }})</div>
+          }
+        </div>
+
+        <div class="tec-ocup">
+          <div class="bi-bar-topo"><span>Ocupação próx. 30d</span><strong class="num">{{ t.ocupacaoProximos30dPct | number:'1.0-0' }}% ({{ t.diasAlocadosProximos30d }}d)</strong></div>
+          <div class="mini-barra"><div class="mini-barra-fill" [style.width.%]="t.ocupacaoProximos30dPct"></div></div>
+        </div>
+
+        <div class="btn-group" style="justify-content: flex-end; margin-top: 8px;">
+          <button mat-button type="button" class="btn-mini" (click)="editarTecnico(t)">Editar</button>
+          <button mat-icon-button color="warn" type="button" (click)="excluirTecnico(t)" aria-label="Excluir técnico"><mat-icon>delete</mat-icon></button>
+        </div>
+      </mat-card>
+    } @empty {
+      <mat-card appearance="outlined" class="card-pad">
+        <p class="muted">Nenhum técnico encontrado. Clique em "+ Novo Técnico" acima para cadastrar a equipe.</p>
+      </mat-card>
+    }
+  </div>
+}
+
+<!-- ABA 4: SOLICITAÇÕES PARA COMPRAS -->
+@if (abaAtiva() === 'compras') {
+  <mat-card appearance="outlined" class="card-pad">
+    <div class="section-header">
+      <div>
+        <h2>Solicitações de Compra para Operações</h2>
+        <p class="muted">Peça passagens, hotéis, locação de carro ou insumos para o time de Compras executar e registrar.</p>
+      </div>
+      <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="abrirNovaRequisicao()">
+        <mat-icon>add</mat-icon> Nova Solicitação
+      </button>
+    </div>
+
+    @if (exibirFormRequisicao()) {
+      <div class="realoque-drawer" style="margin-bottom: 18px;">
+        <div class="g12">
+          <mat-form-field appearance="outline" class="c-4">
+            <mat-label>Alocação / Projeto</mat-label>
+            <mat-select [(ngModel)]="formRequisicao.alocacaoLogisticaId">
+              @for (a of alocacoes(); track a.id) {
+                <mat-option [value]="a.id">{{ a.tituloProjeto }} ({{ a.cidade }}/{{ a.uf }})</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="c-3">
+            <mat-label>Categoria</mat-label>
+            <mat-select [(ngModel)]="formRequisicao.categoria">
+              <mat-option value="Aereo">Aéreo</mat-option>
+              <mat-option value="Hospedagem">Hospedagem</mat-option>
+              <mat-option value="VeiculoCombustivel">Veículo / Comb.</mat-option>
+              <mat-option value="Alimentacao">Alimentação</mat-option>
+              <mat-option value="PlacasInsumos">Placas / Insumos</mat-option>
+              <mat-option value="Outros">Outros</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="c-2"><mat-label>Qtd.</mat-label><input matInput type="number" min="1" [(ngModel)]="formRequisicao.quantidade" /></mat-form-field>
+          <mat-form-field appearance="outline" class="c-3"><mat-label>Valor est. (R$)</mat-label><input matInput type="number" min="0" step="0.01" [(ngModel)]="formRequisicao.valorEstimado" /></mat-form-field>
+
+          <mat-form-field appearance="outline" class="c-6"><mat-label>Descrição do pedido</mat-label><input matInput [(ngModel)]="formRequisicao.descricao" placeholder="Ex.: 2 diárias Hotel Ibis Campinas" /></mat-form-field>
+          <mat-form-field appearance="outline" class="c-3"><mat-label>Necessário até</mat-label><input matInput type="date" [(ngModel)]="formRequisicao.dataNecessidade" /></mat-form-field>
+          <div class="c-3 btn-group" style="align-items: center;">
+            <button mat-flat-button color="primary" type="button" class="btn-primario w-full" (click)="criarRequisicao()" [disabled]="salvando() || !formRequisicao.alocacaoLogisticaId">
+              <mat-icon>check</mat-icon> Salvar pedido
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="tabela-rolagem">
+      <table class="dados">
+        <thead>
+          <tr>
+            <th>Projeto / Local</th>
+            <th>Categoria</th>
+            <th>Descrição</th>
+            <th class="num">Qtd.</th>
+            <th class="num">Estimado</th>
+            <th>Status</th>
+            <th class="direita">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of requisicoesFiltradas(); track r.id) {
+            <tr>
+              <td>
+                <strong>{{ r.tituloProjeto }}</strong>
+                <div class="muted">{{ r.clienteNome }} · {{ r.cidadeUf }}</div>
+              </td>
+              <td><span class="pill pill-neutro">{{ r.categoriaRotulo }}</span></td>
+              <td>{{ r.descricao }}</td>
+              <td class="num">{{ r.quantidade }}</td>
+              <td class="num"><strong>R$ {{ r.valorEstimado | number:'1.2-2' }}</strong></td>
+              <td>
+                <span class="pill" [class.pill-ok]="r.status === 'Comprada'" [class.pill-info]="r.status === 'EnviadaCompras'" [class.pill-aviso]="r.status === 'Pendente'">
+                  {{ rotuloStatusReq(r.status) }}
+                </span>
+              </td>
+              <td class="direita">
+                <div class="btn-group" style="justify-content: flex-end;">
+                  @if (r.status === 'Pendente') {
+                    <button mat-stroked-button type="button" (click)="enviarRequisicaoParaCompras(r)" [disabled]="salvando()">
+                      Enviar p/ Compras →
+                    </button>
+                  }
+                  <button mat-icon-button color="warn" type="button" (click)="excluirRequisicao(r)" aria-label="Excluir"><mat-icon>delete</mat-icon></button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="muted">Nenhuma solicitação registrada ainda.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </mat-card>
+}

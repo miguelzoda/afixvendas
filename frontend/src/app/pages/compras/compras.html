@@ -65,32 +65,20 @@
   </mat-card>
 }
 
-<!-- BARRA DE 3 ABAS EM LARGURA TOTAL -->
+<!-- BARRA DE 2 SUBABAS EM LARGURA TOTAL -->
 <div class="compras-tabs-wrap">
-  <div class="compras-tabs" role="tablist" aria-label="Visões da Central de Compras">
+  <div class="compras-tabs compras-tabs-2" role="tablist" aria-label="Visões da Central de Compras">
     <button
       type="button"
       role="tab"
       class="compras-tab-btn"
-      [class.ativo]="abaAtiva() === 'kanban'"
-      [attr.aria-selected]="abaAtiva() === 'kanban'"
-      (click)="trocarAba('kanban')"
+      [class.ativo]="abaAtiva() === 'projetos'"
+      [attr.aria-selected]="abaAtiva() === 'projetos'"
+      (click)="trocarAba('projetos')"
     >
-      <mat-icon>view_kanban</mat-icon>
-      <span>Central de Clientes &amp; Kanban</span>
-    </button>
-
-    <button
-      type="button"
-      role="tab"
-      class="compras-tab-btn"
-      [class.ativo]="abaAtiva() === 'compras'"
-      [attr.aria-selected]="abaAtiva() === 'compras'"
-      (click)="trocarAba('compras')"
-    >
-      <mat-icon>shopping_bag</mat-icon>
-      <span>Compras &amp; Caixinhas</span>
-      @if (detalhe(); as detTab) {
+      <mat-icon>{{ projetoAberto() ? 'shopping_bag' : 'view_kanban' }}</mat-icon>
+      <span>{{ projetoAberto() ? 'Projeto · Caixinhas & Histórico' : 'Projetos & Clientes' }}</span>
+      @if (projetoAberto() && detalhe(); as detTab) {
         <span class="tab-badge">{{ detTab.resumo.titulo }}</span>
       }
     </button>
@@ -109,8 +97,36 @@
   </div>
 </div>
 
-<!-- ABA 1: CENTRAL DE CLIENTES & KANBAN -->
-@if (abaAtiva() === 'kanban') {
+<!-- ABA 1: PROJETOS & CLIENTES (LISTA KANBAN OU DRILL-DOWN NO PROJETO) -->
+@if (abaAtiva() === 'projetos' && !projetoAberto()) {
+  @if (requisicoesLogistica().length > 0) {
+    <mat-card appearance="outlined" class="card-pad drawer-lancamento">
+      <div class="section-header">
+        <div>
+          <h2>Solicitações vindas da Logística ({{ requisicoesLogistica().length }})</h2>
+          <p class="muted">Pedidos enviados pela equipe de campo aguardando compra e registro na caixinha.</p>
+        </div>
+      </div>
+      <div class="hist-lista">
+        @for (rl of requisicoesLogistica(); track rl.id) {
+          <div class="cli-proj-row">
+            <span>
+              <span class="pill pill-info">{{ rl.categoriaRotulo }}</span>
+              <strong>{{ rl.descricao }}</strong>
+              <small class="muted">· {{ rl.tituloProjeto }} ({{ rl.cidadeUf }}) · Qtd {{ rl.quantidade }}</small>
+            </span>
+            <span class="btn-group">
+              <strong class="num">R$ {{ rl.valorEstimado | number:'1.2-2' }}</strong>
+              <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="atenderRequisicaoLogistica(rl)">
+                <mat-icon>add_shopping_cart</mat-icon> Comprar &amp; Registrar
+              </button>
+            </span>
+          </div>
+        }
+      </div>
+    </mat-card>
+  }
+
   <mat-card appearance="outlined" class="card-pad">
     <div class="central-toolbar">
       <mat-form-field appearance="outline" class="central-busca">
@@ -319,13 +335,13 @@
   }
 }
 
-<!-- ABA 2: COMPRAS & CAIXINHAS (LARGURA TOTAL + HISTÓRICO DO MESMO CLIENTE) -->
-@if (abaAtiva() === 'compras') {
+<!-- DRILL-DOWN DO PROJETO SELECIONADO (SUBABA DE COMPRAS) -->
+@if (abaAtiva() === 'projetos' && projetoAberto()) {
   <div class="painel-projeto">
     <div class="projeto-switcher-bar">
       <div class="btn-group">
-        <button mat-stroked-button type="button" (click)="trocarAba('kanban')">
-          <mat-icon>arrow_back</mat-icon> Voltar ao Kanban
+        <button mat-stroked-button type="button" (click)="voltarParaProjetos()">
+          <mat-icon>arrow_back</mat-icon> Voltar aos Projetos
         </button>
         @if (projetos().length > 0) {
           <mat-form-field appearance="outline" class="switcher-select">

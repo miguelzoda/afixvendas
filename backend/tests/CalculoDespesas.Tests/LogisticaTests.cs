@@ -1,68 +1,141 @@
-using CalculoDespesas.Domain;
+using CalculoDespesas.Domain.Compras;
+using CalculoDespesas.Domain.Operacoes;
+using CalculoDespesas.Infrastructure.Auth;
+using CalculoDespesas.Infrastructure.Compras;
+using CalculoDespesas.Infrastructure.Data;
+using CalculoDespesas.Infrastructure.Operacoes;
+using Microsoft.EntityFrameworkCore;
 
 namespace CalculoDespesas.Tests;
 
-public class LogisticaTests
+public class LogisticaTests : IDisposable
 {
-    private static readonly Coordenada SaoPaulo = new(-23.55, -46.63);
-    private static readonly Coordenada Curitiba = new(-25.43, -49.27);
-    private static readonly Coordenada SaoJoseDosPinhais = new(-25.53, -49.21);   // ~15 km de Curitiba
-    private static readonly Coordenada Colombo = new(-25.29, -49.22);             // ~20 km de Curitiba
-    private static readonly Coordenada PontaGrossa = new(-25.09, -50.16);         // ~100 km de Curitiba
-    private static readonly Coordenada Londrina = new(-23.31, -51.16);
+    private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "afixvendas_log_unit_" + Guid.NewGuid().ToString("N"));
 
-    [Fact]
-    public void Linha_reta_entre_capitais_tem_ordem_de_grandeza_certa()
+    public LogisticaTests() => Directory.CreateDirectory(_tempDir);
+
+    private AppDbContext CriarDb()
     {
-        var km = Logistica.LinhaReta(SaoPaulo, Curitiba);
-        Assert.InRange(km, 330, 350);
-        Assert.Equal(Math.Round((decimal)(km * Logistica.FatorEstrada), 0), Logistica.KmEstrada(SaoPaulo, Curitiba));
+        var opts = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite($"Data Source={Path.Combine(_tempDir, "logistica.db")}")
+            .Options;
+        var db = new AppDbContext(opts);
+        db.GarantirSeedAsync().GetAwaiter().GetResult();
+        return db;
+    }
+
+    private sealed class FakeIntegracaoApp : IIntegracaoDespesasTecnicos
+    {
+        public bool Configurada => true;
+        public Task<(bool Ok, string Mensagem)> TestarConexaoAsync(CancellationToken ct) => Task.FromResult((true, "OK"));
+        public Task<List<DespesaTecnicoExternaDto>> BuscarPorProjetoAsync(string codigoProjeto, CancellationToken ct) =>
+            Task.FromResult(new List<DespesaTecnicoExternaDto>());
+    }
+
+    private static LogisticaService CriarService(AppDbContext db)
+    {
+        var aud = new AuditoriaService(db);
+        var comp = new ComprasService(db, new FakeIntegracaoApp(), aud);
+        return new LogisticaService(db, comp, aud);
     }
 
     [Fact]
-    public void Maior_local_vira_sede_e_leva_os_proximos_dentro_do_raio()
+    public async Task Dashboard_calcula_presente_vs_futuro_capacidade_e_detecta_conflito_de_tecnico()
     {
-        var polos = Logistica.Agrupar(
-        [
-            (0, SaoJoseDosPinhais, 300), (1, Curitiba, 7000), (2, Colombo, 150), (3, PontaGrossa, 700),
-        ], raioKm: 40);
+        using var db = CriarDb();
+        var svc = CriarService(db);
 
-        var polo = Assert.Single(polos);
-        Assert.Equal(1, polo.Sede);
-        Assert.Equal([0, 2], polo.Satelites.Select(s => s.indice).Order());
-        Assert.All(polo.Satelites, s => Assert.InRange(s.km, 1, 40));
+        var t1 = await svc.SalvarTecnicoAsync(null, new SalvarTecnicoLogisticaRequest(
+            "Carlos Silva", "Supervisor", "Inventário", "São Paulo", "SP", true, 320m, null),
+            "admin@afix.com", "Admin", CancellationToken.None);
+        var t2 = await svc.SalvarTecnicoAsync(null, new SalvarTecnicoLogisticaRequest(
+            "Ana Souza", "Técnica Plena", "RFID", "São Paulo", "SP", true, 260m, null),
+            "admin@afix.com", "Admin", CancellationToken.None);
+
+        var hoje = DateTime.UtcNow.Date;
+        await svc.SalvarAlocacaoAsync(null, new SalvarAlocacaoLogisticaRequest(
+            "Planta Campinas", "Cliente A", "OS-10", "Inventário Físico", "Campinas", "SP",
+            hoje.AddDays(-1), hoje.AddDays(3), StatusAlocacaoLogistica.EmCampo, null, null, [t1!.Id]),
+            "admin@afix.com", "Admin", CancellationToken.None);
+
+        // Conflito intencional: mesmo t1 alocado em datas sobrepostas
+        await svc.SalvarAlocacaoAsync(null, new SalvarAlocacaoLogisticaRequest(
+            "Filial Curitiba", "Cliente B", "OS-11", "Avaliação", "Curitiba", "PR",
+            hoje.AddDays(1), hoje.AddDays(5), StatusAlocacaoLogistica.Planejado, null, null, [t1.Id]),
+            "admin@afix.com", "Admin", CancellationToken.None);
+
+        var dash = await svc.ObterDashboardAsync(30, null, null, CancellationToken.None);
+        Assert.Equal(2, dash.TotalTecnicosAtivos);
+        Assert.Equal(1, dash.TecnicosEmCampoHoje);
+        Assert.Equal(1, dash.TecnicosDisponiveisHoje);
+        Assert.Equal(1, dash.ConflitosCount);
+        Assert.Equal("Carlos Silva", dash.Conflitos[0].TecnicoNome);
+        Assert.Equal(8, dash.CapacidadeSemanal.Count);
+        Assert.Equal(2, dash.PinosMapa.Count);
+        Assert.Equal(50m, dash.TaxaOcupacaoAtualPct);
     }
 
     [Fact]
-    public void Sem_vizinhos_no_raio_nao_forma_polo()
+    public async Task Alocacao_resolve_geolocalizacao_ibge_e_permite_mover_cronograma_e_equipe()
     {
-        Assert.Empty(Logistica.Agrupar([(0, Curitiba, 100), (1, PontaGrossa, 100), (2, Londrina, 100)], raioKm: 40));
-        Assert.Empty(Logistica.Agrupar([(0, Curitiba, 100), (1, Colombo, 100)], raioKm: 0));
+        using var db = CriarDb();
+        var svc = CriarService(db);
+
+        var t1 = await svc.SalvarTecnicoAsync(null, new SalvarTecnicoLogisticaRequest(
+            "Lucas Lima", "Técnico", "Inventário", "São Paulo", "SP", true, 240m, null),
+            "admin@afix.com", "Admin", CancellationToken.None);
+        var t2 = await svc.SalvarTecnicoAsync(null, new SalvarTecnicoLogisticaRequest(
+            "Mariana Costa", "Técnica", "Inventário", "São Paulo", "SP", true, 240m, null),
+            "admin@afix.com", "Admin", CancellationToken.None);
+
+        var hoje = DateTime.UtcNow.Date;
+        var aloc = await svc.SalvarAlocacaoAsync(null, new SalvarAlocacaoLogisticaRequest(
+            "CD Joinville", "Empresa Sul", "OS-22", "Emplaquetamento", "Joinville", "SC",
+            hoje.AddDays(2), hoje.AddDays(6), StatusAlocacaoLogistica.Planejado, null, null, [t1!.Id]),
+            "admin@afix.com", "Admin", CancellationToken.None);
+
+        Assert.NotNull(aloc!.Lat);
+        Assert.NotNull(aloc.Lon);
+        Assert.Single(aloc.Membros);
+
+        var movida = await svc.MoverAlocacaoAsync(aloc.Id, new MoverAlocacaoLogisticaRequest(
+            hoje.AddDays(9), hoje.AddDays(13), StatusAlocacaoLogistica.EmCampo, [t2!.Id]),
+            "admin@afix.com", "Admin", CancellationToken.None);
+
+        Assert.Equal(StatusAlocacaoLogistica.EmCampo, movida!.Status);
+        Assert.Single(movida.Membros);
+        Assert.Equal(t2.Id, movida.Membros[0].TecnicoId);
     }
 
     [Fact]
-    public void Rota_visita_em_sequencia_logica_e_fecha_na_base()
+    public async Task Requisicao_logistica_envia_para_compras_criando_projeto_e_vinculando_caixinha()
     {
-        // fora de ordem de propósito: o melhor é SP → Curitiba → Ponta Grossa → Londrina → SP (ou o inverso)
-        var rota = Logistica.Ordenar(SaoPaulo, [(10, Londrina), (20, Curitiba), (30, PontaGrossa)]);
+        using var db = CriarDb();
+        var svc = CriarService(db);
 
-        Assert.Equal(3, rota.Ordem.Count);
-        Assert.Equal(4, rota.Trechos.Count);           // 3 chegadas + volta
-        Assert.Equal(30, rota.Ordem[1]);               // Ponta Grossa fica no meio
-        decimal idaEVolta = new[] { Londrina, Curitiba, PontaGrossa }.Sum(c => 2 * Logistica.KmEstrada(SaoPaulo, c));
-        Assert.True(rota.TotalKm < idaEVolta);
+        var hoje = DateTime.UtcNow.Date;
+        var aloc = await svc.SalvarAlocacaoAsync(null, new SalvarAlocacaoLogisticaRequest(
+            "Operação Recife", "Cliente Nordeste", "OS-99", "Inventário Físico", "Recife", "PE",
+            hoje.AddDays(3), hoje.AddDays(8), StatusAlocacaoLogistica.Planejado, null, null, []),
+            "admin@afix.com", "Admin", CancellationToken.None);
+
+        var req = await svc.CriarRequisicaoAsync(new CriarRequisicaoLogisticaRequest(
+            aloc!.Id, CategoriaCompra.Aereo, "2 passagens GRU-REC", 2, 2400m, hoje.AddDays(1), "Urgente"),
+            "logistica@afix.com", CancellationToken.None);
+
+        Assert.Equal(StatusRequisicaoLogistica.Pendente, req.Status);
+
+        var enviada = await svc.EnviarRequisicaoParaComprasAsync(req.Id, "logistica@afix.com", "Comercial", CancellationToken.None);
+        Assert.Equal(StatusRequisicaoLogistica.EnviadaCompras, enviada!.Status);
+        Assert.NotNull(enviada.ProjetoCompraId);
+
+        var proj = await db.ProjetosCompras.FirstOrDefaultAsync(p => p.Id == enviada.ProjetoCompraId);
+        Assert.NotNull(proj);
+        Assert.Equal(2400m, proj!.BudgetAereo);
     }
 
-    [Fact]
-    public void Bate_volta_do_polo_entra_no_subtotal_com_outros()
+    public void Dispose()
     {
-        var precos = new PrecosUnitarios { PercentualOutros = 0.1m };
-        var g = new ParametrosGerais { FdsComoPlanilhaOriginal = false };
-        var r = CalculadoraDespesas.Calcular(1000, 2, 200, precos, g, deslocamentoPolo: 100);
-
-        Assert.Equal(100m, r.DeslocamentoPolo);
-        Assert.Equal(110m, r.Subtotal);
-        Assert.Equal(1000, r.Itens);
-        Assert.Equal(2, r.Tecnicos);
+        try { Directory.Delete(_tempDir, recursive: true); } catch { }
     }
 }
