@@ -127,11 +127,11 @@ export class MapaLogisticaComponent implements AfterViewInit, OnChanges, OnDestr
         fillOpacity: 0.95,
       })
         .bindPopup(
-          `<strong>${p.tituloProjeto}</strong><br/>` +
-            `${p.clienteNome} · ${p.cidadeUf}<br/>` +
-            `<b>Atividade:</b> ${p.atividade}<br/>` +
-            `<b>Período:</b> ${ini} a ${fim}<br/>` +
-            `<b>Equipe:</b> ${equipeTxt}`,
+          `<strong>${this.esc(p.tituloProjeto)}</strong><br/>` +
+            `${this.esc(p.clienteNome)} · ${this.esc(p.cidadeUf)}<br/>` +
+            `<b>Atividade:</b> ${this.esc(p.atividade)}<br/>` +
+            `<b>Período:</b> ${this.esc(ini)} a ${this.esc(fim)}<br/>` +
+            `<b>Equipe:</b> ${this.esc(equipeTxt)}`,
         )
         .addTo(this.layerGroup);
     }
@@ -148,5 +148,14 @@ export class MapaLogisticaComponent implements AfterViewInit, OnChanges, OnDestr
         this.mapInstance.invalidateSize({ animate: false });
       }
     }, 120);
+  }
+
+  private esc(s: string): string {
+    return (s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 }

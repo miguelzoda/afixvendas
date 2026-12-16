@@ -212,8 +212,8 @@ public class LogisticaService(
         entidade.Uf = mun?.Uf ?? uf;
         entidade.Lat = mun?.Lat;
         entidade.Lon = mun?.Lon;
-        entidade.DataInicio = req.DataInicio.Date.ToUniversalTime();
-        entidade.DataFim = req.DataFim.Date.ToUniversalTime();
+        entidade.DataInicio = DataUtc(req.DataInicio);
+        entidade.DataFim = DataUtc(req.DataFim);
         entidade.Status = req.Status;
         entidade.Observacoes = string.IsNullOrWhiteSpace(req.Observacoes) ? null : req.Observacoes.Trim();
         entidade.AtualizadoEm = agora;
@@ -252,8 +252,8 @@ public class LogisticaService(
         var entidade = await db.AlocacoesLogistica.Include(a => a.Membros).FirstOrDefaultAsync(a => a.Id == id, ct);
         if (entidade is null) return null;
 
-        var inicio = req.DataInicio?.Date.ToUniversalTime() ?? entidade.DataInicio;
-        var fim = req.DataFim?.Date.ToUniversalTime() ?? entidade.DataFim;
+        var inicio = req.DataInicio.HasValue ? DataUtc(req.DataInicio.Value) : entidade.DataInicio;
+        var fim = req.DataFim.HasValue ? DataUtc(req.DataFim.Value) : entidade.DataFim;
         if (fim.Date < inicio.Date)
             throw new ValidacaoLogisticaException(["Data final não pode ser anterior à data inicial."]);
 
@@ -341,7 +341,7 @@ public class LogisticaService(
             Descricao = req.Descricao.Trim(),
             Quantidade = req.Quantidade,
             ValorEstimado = Math.Round(req.ValorEstimado, 2, MidpointRounding.AwayFromZero),
-            DataNecessidade = req.DataNecessidade == default ? aloc.DataInicio : req.DataNecessidade.Date.ToUniversalTime(),
+            DataNecessidade = req.DataNecessidade == default ? aloc.DataInicio : DataUtc(req.DataNecessidade),
             Status = StatusRequisicaoLogistica.Pendente,
             Observacao = string.IsNullOrWhiteSpace(req.Observacao) ? null : req.Observacao.Trim(),
             CriadoPor = usuarioEmail,
@@ -826,8 +826,8 @@ public class LogisticaService(
                     Uf = mun?.Uf ?? "SP",
                     Lat = mun?.Lat,
                     Lon = mun?.Lon,
-                    DataInicio = inicioBase.ToUniversalTime(),
-                    DataFim = fim.ToUniversalTime(),
+                    DataInicio = DataUtc(inicioBase),
+                    DataFim = DataUtc(fim),
                     Status = StatusAlocacaoLogistica.Planejado,
                     Observacoes = "Importado da Central de Compras.",
                     CriadoPor = usuarioEmail,
@@ -899,8 +899,8 @@ public class LogisticaService(
                         Uf = mun?.Uf ?? u.Uf,
                         Lat = mun?.Lat,
                         Lon = mun?.Lon,
-                        DataInicio = iniUn.ToUniversalTime(),
-                        DataFim = fimUn.ToUniversalTime(),
+                        DataInicio = DataUtc(iniUn),
+                        DataFim = DataUtc(fimUn),
                         Status = StatusAlocacaoLogistica.Planejado,
                         Observacoes = $"Importado da venda Rev.{orc.Revisao} ({u.Tecnicos} téc. · {dias}d úteis).",
                         CriadoPor = usuarioEmail,
@@ -929,8 +929,8 @@ public class LogisticaService(
                     Uf = mun?.Uf ?? "SP",
                     Lat = mun?.Lat,
                     Lon = mun?.Lon,
-                    DataInicio = inicioBase.ToUniversalTime(),
-                    DataFim = fim.ToUniversalTime(),
+                    DataInicio = DataUtc(inicioBase),
+                    DataFim = DataUtc(fim),
                     Status = StatusAlocacaoLogistica.Planejado,
                     Observacoes = $"Importado da venda Rev.{orc.Revisao} ({diasCampo}d úteis).",
                     CriadoPor = usuarioEmail,
@@ -968,6 +968,9 @@ public class LogisticaService(
         if (req.QtdAvaliacao > 0) frentes.Add("Avaliação");
         return frentes.Count > 0 ? string.Join(" + ", frentes) : "Operação de Campo";
     }
+
+    private static DateTime DataUtc(DateTime d) =>
+        DateTime.SpecifyKind(d.Date, DateTimeKind.Utc);
 
     private static DateTime ProximaSegunda()
     {
