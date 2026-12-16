@@ -77,11 +77,27 @@ button[mat-raised-button],
 button[mat-stroked-button],
 a[mat-flat-button],
 a[mat-stroked-button] {
-  min-height: 34px;
+  min-height: 38px;
+  height: 38px;
   border-radius: 8px !important;
   font-size: 0.82rem !important;
   font-weight: 600;
-  padding: 0 12px;
+  padding: 0 14px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-primario {
+  background: var(--navy-500, #0b3a66) !important;
+  color: #fff !important;
+  border-color: var(--navy-500, #0b3a66) !important;
+}
+
+.link-limpo {
+  text-decoration: none;
+  color: inherit;
 }
 
 @media (pointer: coarse) {
@@ -91,26 +107,63 @@ a[mat-stroked-button] {
   a[mat-flat-button],
   a[mat-stroked-button] {
     min-height: 44px;
+    height: auto;
   }
 }
 
 .linha {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 10px;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
 }
 .linha > mat-form-field { flex: 0 1 auto; }
 
+.section-header,
+.topo-equipe {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.btn-group,
+.acoes-extras {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: start; }
+
+@media (max-width: 960px) {
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+}
+
 /* Tamanhos individuais de campos (fim do esticamento horizontal) */
-.w-xs { width: 104px !important; max-width: 100%; }
-.w-sm { width: 146px !important; max-width: 100%; }
-.w-md { width: 204px !important; max-width: 100%; }
-.w-lg { width: 276px !important; max-width: 100%; }
-.w-xl { width: 356px !important; max-width: 100%; }
+.w-xs { width: 108px !important; max-width: 100%; }
+.w-sm { width: 152px !important; max-width: 100%; }
+.w-md { width: 210px !important; max-width: 100%; }
+.w-lg { width: 280px !important; max-width: 100%; }
+.w-xl { width: 360px !important; max-width: 100%; }
 .w-full { width: 100% !important; flex: 1 1 100% !important; }
-.largo { width: 280px !important; max-width: 100%; }
+.largo { width: 280px; max-width: 100%; }
 
 .direita { text-align: right; }
 .muted { color: #64748b; font-size: 0.8rem; margin: 0; }
@@ -149,7 +202,7 @@ table.dados {
     top: 0;
   }
   td.num, th.num {
-    text-align: right;
+    text-align: right !important;
     font-family: 'JetBrains Mono', monospace;
     font-variant-numeric: tabular-nums;
   }

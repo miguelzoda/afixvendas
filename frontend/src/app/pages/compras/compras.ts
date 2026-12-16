@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from '../../core/auth.service';
 import { mensagemErro } from '../../core/api.service';
 import { ComprasService } from '../../core/compras.service';
@@ -42,6 +43,7 @@ import {
 })
 export class ComprasPage implements OnInit {
   private readonly svc = inject(ComprasService);
+  private readonly snack = inject(MatSnackBar);
   readonly auth = inject(AuthService);
 
   readonly projetos = signal<ProjetoCompraResumoDto[]>([]);
@@ -54,8 +56,8 @@ export class ComprasPage implements OnInit {
 
   busca = '';
   filtroStatus: StatusProjetoCompra | '' = '';
-  filtroCategoria: CategoriaCompra | '' = '';
-  filtroOrigem: OrigemLancamentoCompra | '' = '';
+  readonly filtroCategoria = signal<CategoriaCompra | ''>('');
+  readonly filtroOrigem = signal<OrigemLancamentoCompra | ''>('');
 
   exibirNovoProjeto = signal(false);
   novoProjeto: CriarProjetoCompraRequest = this.criarProjetoPadrao();
@@ -64,13 +66,17 @@ export class ComprasPage implements OnInit {
   statusEdit: StatusProjetoCompra = 'Aberto';
 
   lancamento: CriarLancamentoCompraRequest = this.criarLancamentoPadrao();
+  readonly lancamentoCategoria = signal<CategoriaCompra>('Hospedagem');
+  readonly lancamentoValor = signal<number>(0);
 
   readonly estouroPrevisto = computed(() => {
     const det = this.detalhe();
-    if (!det) return null;
-    const caixa = det.caixinhas.find(c => c.categoria === this.lancamento.categoria);
-    if (!caixa || (this.lancamento.valor || 0) <= 0) return null;
-    const apos = caixa.realizadoTotal + this.lancamento.valor;
+    const cat = this.lancamentoCategoria();
+    const val = Number(this.lancamentoValor()) || 0;
+    if (!det || val <= 0) return null;
+    const caixa = det.caixinhas.find(c => c.categoria === cat);
+    if (!caixa) return null;
+    const apos = caixa.realizadoTotal + val;
     if (apos <= caixa.orcado) return null;
     return {
       rotulo: caixa.rotulo,
@@ -82,10 +88,12 @@ export class ComprasPage implements OnInit {
 
   readonly lancamentosFiltrados = computed(() => {
     const det = this.detalhe();
+    const cat = this.filtroCategoria();
+    const orig = this.filtroOrigem();
     if (!det) return [];
     return det.lancamentos.filter(l => {
-      if (this.filtroCategoria && l.categoria !== this.filtroCategoria) return false;
-      if (this.filtroOrigem && l.origem !== this.filtroOrigem) return false;
+      if (cat && l.categoria !== cat) return false;
+      if (orig && l.origem !== orig) return false;
       return true;
     });
   });
@@ -173,7 +181,10 @@ export class ComprasPage implements OnInit {
       const att = await this.svc.lancarDespesa(id, this.lancamento);
       this.detalhe.set(att);
       this.lancamento = this.criarLancamentoPadrao(this.lancamento.categoria);
+      this.lancamentoCategoria.set(this.lancamento.categoria);
+      this.lancamentoValor.set(0);
       this.feedback.set('Despesa lançada na caixinha.');
+      this.snack.open('Despesa lançada na caixinha.', 'OK', { duration: 3000 });
       await this.carregarProjetos(id);
     } catch (e: unknown) {
       this.erro.set(mensagemErro(e));
@@ -217,6 +228,15 @@ export class ComprasPage implements OnInit {
     }
   }
 
+  formatarStatus(status: StatusProjetoCompra): string {
+    const mapa: Record<StatusProjetoCompra, string> = {
+      Aberto: 'Aberto',
+      EmExecucao: 'Em Execução',
+      Encerrado: 'Encerrado',
+    };
+    return mapa[status] ?? status;
+  }
+
   private criarProjetoPadrao(): CriarProjetoCompraRequest {
     return {
       titulo: '',
@@ -238,7 +258,7 @@ export class ComprasPage implements OnInit {
       dataDespesa: new Date().toISOString().slice(0, 10),
       descricao: '',
       fornecedor: '',
-      valor: 0,
+      valor: null as unknown as number,
       numeroNfOuRecibo: '',
       justificativaEstouro: '',
     };

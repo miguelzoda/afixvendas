@@ -1,4 +1,4 @@
-:host { display: block; padding-bottom: 72px; }
+:host { display: block; padding-bottom: 24px; }
 .topo { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 8px;
   p { margin: 0; } }
 .acoes-topo { display: flex; gap: 8px; }
@@ -50,9 +50,10 @@ table.valor { td { white-space: normal; } tr.sub td { font-weight: 600; backgrou
 td.quebra { white-space: normal !important; }
 table.memoria { th { position: static; width: 220px; } tr.total td, tr.total th { font-weight: 700; background: var(--mat-sys-primary-container); } }
 
-.resumo-fixo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px 24px;
-  align-items: center; justify-content: center; padding: 10px 16px; background: var(--mat-sys-surface-container-high);
-  border-top: 1px solid var(--mat-sys-outline-variant); box-shadow: 0 -2px 10px rgb(0 0 0 / .08); font-size: 14px;
+.resumo-fixo { position: sticky; bottom: 8px; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px 24px;
+  align-items: center; justify-content: center; padding: 12px 18px; margin-top: 16px; border-radius: 12px;
+  background: var(--mat-sys-surface-container-high, #ffffff);
+  border: 1px solid var(--mat-sys-outline-variant, #d6dce5); box-shadow: 0 -2px 12px rgb(0 0 0 / .08); font-size: 14px;
   span { display: flex; align-items: center; gap: 4px; }
   mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--mat-sys-primary); }
   .preco strong { font-size: 17px; color: var(--mat-sys-primary); margin-left: 4px; }

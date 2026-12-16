@@ -33,8 +33,12 @@ public class ServicosController(
         servico.CalcularAsync(req, ct);
 
     [HttpGet("orcamentos")]
-    public Task<List<OrcamentoServicoResumoDto>> Listar(CancellationToken ct) =>
-        servico.ListarAsync(ct);
+    public Task<List<OrcamentoServicoResumoDto>> Listar(
+        [FromQuery] string? busca = null,
+        [FromQuery] int? ano = null,
+        [FromQuery] string? status = null,
+        CancellationToken ct = default) =>
+        servico.ListarAsync(busca, ano, status, ct);
 
     [HttpGet("orcamentos/{id:guid}")]
     public async Task<ActionResult<OrcamentoServicoDetalheDto>> Obter(Guid id, CancellationToken ct) =>

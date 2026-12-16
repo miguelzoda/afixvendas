@@ -104,6 +104,9 @@ public class OrcamentoServico
     public decimal TotalServicos { get; set; }
     public decimal TotalExtras { get; set; }
     public decimal TotalProposta { get; set; }
+    public int AnoReferencia { get; set; } = DateTime.UtcNow.Year;
+    public int UnidadesViagem { get; set; }
+    public decimal TotalViagem { get; set; }
     public bool RequerAprovacao { get; set; }
     public string? AprovadoPor { get; set; }
     public DateTime? AprovadoEm { get; set; }
@@ -113,6 +116,8 @@ public class OrcamentoServico
     public string RequestJson { get; set; } = "";
     public string ResponseJson { get; set; } = "";
     public string SnapshotParametrosJson { get; set; } = "";
+    public string? ViagemRequestJson { get; set; }
+    public string? ViagemResponseJson { get; set; }
 }
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
@@ -265,6 +270,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(o => o.CriadoPor).HasMaxLength(180);
             e.HasIndex(o => o.CriadoEm);
             e.HasIndex(o => o.Status);
+            e.HasIndex(o => o.ClienteCnpj);
+            e.HasIndex(o => o.AnoReferencia);
         });
 
         b.Entity<ProjetoCompra>(e =>
@@ -502,9 +509,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         await Database.ExecuteSqlRawAsync(
             "CREATE TABLE IF NOT EXISTS OrcamentosServicos (Id TEXT NOT NULL PRIMARY KEY, OrcamentoOrigemId TEXT NULL, Revisao INTEGER NOT NULL, " +
             "Titulo TEXT NOT NULL, ClienteCnpj TEXT NULL, ClienteNome TEXT NULL, SetorId INTEGER NOT NULL, Status TEXT NOT NULL, " +
-            "TotalServicos REAL NOT NULL, TotalExtras REAL NOT NULL, TotalProposta REAL NOT NULL, RequerAprovacao INTEGER NOT NULL, " +
-            "AprovadoPor TEXT NULL, AprovadoEm TEXT NULL, CriadoPor TEXT NOT NULL, CriadoEm TEXT NOT NULL, AtualizadoEm TEXT NOT NULL, " +
-            "RequestJson TEXT NOT NULL, ResponseJson TEXT NOT NULL, SnapshotParametrosJson TEXT NOT NULL);");
+            "TotalServicos REAL NOT NULL, TotalExtras REAL NOT NULL, TotalProposta REAL NOT NULL, " +
+            "AnoReferencia INTEGER NOT NULL DEFAULT 2026, UnidadesViagem INTEGER NOT NULL DEFAULT 0, TotalViagem REAL NOT NULL DEFAULT 0, " +
+            "RequerAprovacao INTEGER NOT NULL, AprovadoPor TEXT NULL, AprovadoEm TEXT NULL, CriadoPor TEXT NOT NULL, CriadoEm TEXT NOT NULL, AtualizadoEm TEXT NOT NULL, " +
+            "RequestJson TEXT NOT NULL, ResponseJson TEXT NOT NULL, SnapshotParametrosJson TEXT NOT NULL, " +
+            "ViagemRequestJson TEXT NULL, ViagemResponseJson TEXT NULL);");
         await Database.ExecuteSqlRawAsync(
             "CREATE TABLE IF NOT EXISTS ParametrosViagemV2 (Id INTEGER NOT NULL PRIMARY KEY, BaseCidade TEXT NOT NULL, BaseUf TEXT NOT NULL, " +
             "BaseLat REAL NOT NULL, BaseLon REAL NOT NULL, PassageirosPorCarro INTEGER NOT NULL, RaioBateVoltaKm INTEGER NOT NULL, " +
@@ -556,6 +565,31 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             await Database.ExecuteSqlRawAsync(
                 "ALTER TABLE ParametrosGerais ADD COLUMN UsarPassagemAntecedencia INTEGER NOT NULL DEFAULT 0;" +
                 "UPDATE ParametrosGerais SET FdsComoPlanilhaOriginal = 1;");
+        }
+
+        var colunasOrc = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var cmd = Database.GetDbConnection().CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA table_info('OrcamentosServicos')";
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync()) colunasOrc.Add(r.GetString(1));
+        }
+        if (colunasOrc.Count > 0)
+        {
+            if (!colunasOrc.Contains(nameof(OrcamentoServico.AnoReferencia)))
+            {
+                await Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE OrcamentosServicos ADD COLUMN AnoReferencia INTEGER NOT NULL DEFAULT 0;" +
+                    "UPDATE OrcamentosServicos SET AnoReferencia = CAST(strftime('%Y', CriadoEm) AS INTEGER) WHERE AnoReferencia = 0;");
+            }
+            if (!colunasOrc.Contains(nameof(OrcamentoServico.UnidadesViagem)))
+                await Database.ExecuteSqlRawAsync("ALTER TABLE OrcamentosServicos ADD COLUMN UnidadesViagem INTEGER NOT NULL DEFAULT 0;");
+            if (!colunasOrc.Contains(nameof(OrcamentoServico.TotalViagem)))
+                await Database.ExecuteSqlRawAsync("ALTER TABLE OrcamentosServicos ADD COLUMN TotalViagem REAL NOT NULL DEFAULT 0;");
+            if (!colunasOrc.Contains(nameof(OrcamentoServico.ViagemRequestJson)))
+                await Database.ExecuteSqlRawAsync("ALTER TABLE OrcamentosServicos ADD COLUMN ViagemRequestJson TEXT NULL;");
+            if (!colunasOrc.Contains(nameof(OrcamentoServico.ViagemResponseJson)))
+                await Database.ExecuteSqlRawAsync("ALTER TABLE OrcamentosServicos ADD COLUMN ViagemResponseJson TEXT NULL;");
         }
     }
 

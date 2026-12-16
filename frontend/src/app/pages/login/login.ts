@@ -32,7 +32,7 @@ import { AuthService } from '../../core/auth.service';
         <form (ngSubmit)="entrar()" class="login-form">
           <mat-form-field appearance="outline">
             <mat-label>Usuário ou e-mail</mat-label>
-            <input matInput type="text" name="email" [(ngModel)]="email" required autocomplete="username" />
+            <input matInput type="text" name="email" [(ngModel)]="email" required autocomplete="username" autofocus />
           </mat-form-field>
 
           <mat-form-field appearance="outline">
@@ -52,17 +52,18 @@ import { AuthService } from '../../core/auth.service';
   `,
   styles: [`
     .login-wrap {
-      min-height: 100vh;
+      min-height: 100dvh;
+      box-sizing: border-box;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 16px;
       background: var(--surface-app, #f5f7fa);
     }
     .login-card {
       width: 100%;
-      max-width: 400px;
-      padding: 32px 28px;
+      max-width: 390px;
+      padding: 24px 24px;
     }
     .login-marca {
       display: inline-flex;
@@ -81,8 +82,8 @@ import { AuthService } from '../../core/auth.service';
       background: var(--accent-primary, #17d3ff);
     }
     .subtitulo {
-      margin: 0 0 20px;
-      font-size: 0.92rem;
+      margin: 0 0 14px;
+      font-size: 0.9rem;
     }
     .login-form {
       display: flex;

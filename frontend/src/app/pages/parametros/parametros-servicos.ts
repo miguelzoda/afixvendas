@@ -2,12 +2,13 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
-import { MatTabsModule } from '@angular/material/tabs';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { ServicosService } from '../../core/servicos.service';
 import { ViagemV2Service } from '../../core/viagem-v2.service';
 import { ParametrosViagemV2Dto } from '../../core/viagem-v2.models';
@@ -26,7 +27,7 @@ import {
     FormsModule,
     DecimalPipe,
     MatCardModule,
-    MatTabsModule,
+    MatButtonToggleModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -41,215 +42,218 @@ import {
       <div class="alerta erro"><mat-icon>error</mat-icon><span>{{ erro() }}</span></div>
     }
 
-    <mat-tab-group mat-stretch-tabs="false" animationDuration="120ms">
-      <!-- 1. COMERCIAL & MARGENS -->
-      <mat-tab label="Comercial, Pisos & Equipe">
-        @if (comercial(); as c) {
-          <mat-card class="card-pad">
-            <div class="topo-sec">
-              <h2>Impostos, ADM &amp; Pisos</h2>
-              <button mat-flat-button color="primary" type="button" (click)="salvarComercial()">
-                <mat-icon>save</mat-icon> Salvar Comercial
-              </button>
-            </div>
-            <div class="linha">
-              <mat-form-field class="w-sm"><mat-label>ADM/COM</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.admComPercentual" /></mat-form-field>
-              <mat-form-field class="w-sm"><mat-label>Imp. PATRIMÔNIO</mat-label><input matInput type="number" step="0.0001" [(ngModel)]="c.impostoPatrimonio" /></mat-form-field>
-              <mat-form-field class="w-sm"><mat-label>Imp. SOL. ADM.</mat-label><input matInput type="number" step="0.0001" [(ngModel)]="c.impostoSolAdm" /></mat-form-field>
-              <mat-form-field class="w-xs"><mat-label>Teto V1</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.tetoDenominadorV1" /></mat-form-field>
-            </div>
-            <div class="linha">
-              <mat-form-field class="w-xs"><mat-label>Piso INV</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoInv" /></mat-form-field>
-              <mat-form-field class="w-xs"><mat-label>Piso CTB</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoCtb" /></mat-form-field>
-              <mat-form-field class="w-sm"><mat-label>Piso INV+CTB</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoInvCtb" /></mat-form-field>
-              <mat-form-field class="w-xs"><mat-label>Piso AVAL</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoAval" /></mat-form-field>
-            </div>
-            <h3>Presets de Margem &amp; Fator de Porte</h3>
-            <div class="linha">
-              <mat-form-field class="w-xs"><mat-label>Desespero</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemDesespero" /></mat-form-field>
-              <mat-form-field class="w-xs"><mat-label>Mínimo</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemMinimo" /></mat-form-field>
-              <mat-form-field class="w-xs"><mat-label>Padrão</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemPadrao" /></mat-form-field>
-              <mat-form-field class="w-xs"><mat-label>Desejável</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemDesejavel" /></mat-form-field>
-              <mat-form-field class="w-xs"><mat-label>Alta</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemAlta" /></mat-form-field>
-              <mat-form-field class="w-xs"><mat-label>Excelente</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemExcelente" /></mat-form-field>
-              <mat-form-field class="w-xs"><mat-label>Top</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemTop" /></mat-form-field>
-            </div>
-            <div class="linha">
-              <mat-form-field class="w-sm"><mat-label>Porte &le; 1.000</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.fatorPorteAte1000" /></mat-form-field>
-              <mat-form-field class="w-sm"><mat-label>Porte &le; 3.000</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.fatorPorteAte3000" /></mat-form-field>
-              <mat-form-field class="w-sm"><mat-label>Porte &gt; 3.000</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.fatorPorteAcima3000" /></mat-form-field>
-              <mat-form-field class="w-sm"><mat-label>Aux./Sup.</mat-label><input matInput type="number" step="1" [(ngModel)]="c.auxiliaresPorSupervisor" /></mat-form-field>
-            </div>
-          </mat-card>
-        }
-      </mat-tab>
+    <mat-button-toggle-group [value]="secao()" (change)="secao.set($event.value)" class="subnav" aria-label="Seções de Serviços">
+      <mat-button-toggle value="comercial">Comercial &amp; Pisos</mat-button-toggle>
+      <mat-button-toggle value="cargos">Cargos MDO</mat-button-toggle>
+      <mat-button-toggle value="matriz">Matriz Setor/Porte</mat-button-toggle>
+      <mat-button-toggle value="placas">Placas &amp; Civil</mat-button-toggle>
+      <mat-button-toggle value="viagem">Viagem V2</mat-button-toggle>
+    </mat-button-toggle-group>
 
-      <!-- 2. 17 CARGOS -->
-      <mat-tab label="17 Cargos &amp; Salários">
+    @if (secao() === 'comercial') {
+      @if (comercial(); as c) {
         <mat-card class="card-pad">
-          <div class="tabela-rolagem">
-            <table class="dados">
-              <thead>
-                <tr>
-                  <th>Cargo</th>
-                  <th>Grupo</th>
-                  <th class="num">Salário R$</th>
-                  <th class="num">Encargos (fração)</th>
-                  <th class="num">Custo/h</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (cargo of cargos(); track cargo.id) {
-                  <tr>
-                    <td>{{ cargo.nome }}</td>
-                    <td>{{ cargo.grupo }}</td>
-                    <td class="num"><input class="inp num" type="number" step="10" [(ngModel)]="cargo.salarioMensal" /></td>
-                    <td class="num"><input class="inp num" type="number" step="0.01" [(ngModel)]="cargo.percentualEncargos" /></td>
-                    <td class="num">R$ {{ cargo.custoHora | number:'1.2-2' }}</td>
-                    <td>
-                      <button mat-stroked-button type="button" (click)="salvarCargo(cargo)">Salvar</button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+          <div class="topo-sec">
+            <h2>Impostos, ADM &amp; Pisos</h2>
+            <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="salvarComercial()">
+              <mat-icon>save</mat-icon> Salvar Comercial
+            </button>
           </div>
-        </mat-card>
-      </mat-tab>
-
-      <!-- 3. SETORES x PORTE -->
-      <mat-tab label="Setores × Porte">
-        <mat-card class="card-pad">
           <div class="linha">
-            <mat-form-field appearance="outline">
-              <mat-label>Filtrar Setor</mat-label>
-              <mat-select [ngModel]="setorFiltro()" (ngModelChange)="setorFiltro.set($event)">
-                @for (s of setores; track s.id) {
-                  <mat-option [value]="s.id">{{ s.id }} - {{ s.nome }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+            <mat-form-field class="w-sm"><mat-label>ADM/COM</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.admComPercentual" /></mat-form-field>
+            <mat-form-field class="w-sm"><mat-label>Imp. PATRIMÔNIO</mat-label><input matInput type="number" step="0.0001" [(ngModel)]="c.impostoPatrimonio" /></mat-form-field>
+            <mat-form-field class="w-sm"><mat-label>Imp. SOL. ADM.</mat-label><input matInput type="number" step="0.0001" [(ngModel)]="c.impostoSolAdm" /></mat-form-field>
+            <mat-form-field class="w-xs"><mat-label>Teto V1</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.tetoDenominadorV1" /></mat-form-field>
           </div>
-          <div class="tabela-rolagem">
-            <table class="dados">
-              <thead>
-                <tr>
-                  <th>Faixa</th>
-                  <th class="num">Físico/d</th>
-                  <th class="num">Contábil/d</th>
-                  <th class="num">Aval/d</th>
-                  <th class="num">Saneam (h)</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (m of matrizesFiltradas(); track m.id) {
-                  <tr>
-                    <td>{{ m.faixaDescricao }}</td>
-                    <td class="num"><input class="inp num" type="number" [(ngModel)]="m.prodFisico" /></td>
-                    <td class="num"><input class="inp num" type="number" [(ngModel)]="m.prodContabil" /></td>
-                    <td class="num"><input class="inp num" type="number" [(ngModel)]="m.prodAvaliacao" /></td>
-                    <td class="num"><input class="inp num" type="number" [(ngModel)]="m.horasSaneamento" /></td>
-                    <td><button mat-stroked-button type="button" (click)="salvarMatriz(m)">Salvar</button></td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+          <div class="linha">
+            <mat-form-field class="w-xs"><mat-label>Piso INV</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoInv" /></mat-form-field>
+            <mat-form-field class="w-xs"><mat-label>Piso CTB</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoCtb" /></mat-form-field>
+            <mat-form-field class="w-sm"><mat-label>Piso INV+CTB</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoInvCtb" /></mat-form-field>
+            <mat-form-field class="w-xs"><mat-label>Piso AVAL</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoAval" /></mat-form-field>
+          </div>
+          <h3>Presets de Margem &amp; Fator de Porte</h3>
+          <div class="linha">
+            <mat-form-field class="w-xs"><mat-label>Emergencial</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemDesespero" /></mat-form-field>
+            <mat-form-field class="w-xs"><mat-label>Mínimo</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemMinimo" /></mat-form-field>
+            <mat-form-field class="w-xs"><mat-label>Padrão</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemPadrao" /></mat-form-field>
+            <mat-form-field class="w-xs"><mat-label>Desejável</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemDesejavel" /></mat-form-field>
+            <mat-form-field class="w-xs"><mat-label>Alta</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemAlta" /></mat-form-field>
+            <mat-form-field class="w-xs"><mat-label>Excelente</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemExcelente" /></mat-form-field>
+            <mat-form-field class="w-xs"><mat-label>Top</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemTop" /></mat-form-field>
+          </div>
+          <div class="linha">
+            <mat-form-field class="w-sm"><mat-label>Porte &le; 1.000</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.fatorPorteAte1000" /></mat-form-field>
+            <mat-form-field class="w-sm"><mat-label>Porte &le; 3.000</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.fatorPorteAte3000" /></mat-form-field>
+            <mat-form-field class="w-sm"><mat-label>Porte &gt; 3.000</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.fatorPorteAcima3000" /></mat-form-field>
+            <mat-form-field class="w-sm"><mat-label>Aux./Sup.</mat-label><input matInput type="number" step="1" [(ngModel)]="c.auxiliaresPorSupervisor" /></mat-form-field>
           </div>
         </mat-card>
-      </mat-tab>
+      }
+    }
 
-      <!-- 4. PLACAS & CIVIL -->
-      <mat-tab label="Placas &amp; Civil">
-        <mat-card class="card-pad">
-          <h2>Catálogo de Placas / Etiquetas</h2>
-          <div class="tabela-rolagem">
-            <table class="dados">
-              <thead>
+    @if (secao() === 'cargos') {
+      <mat-card class="card-pad">
+        <div class="tabela-rolagem">
+          <table class="dados">
+            <thead>
+              <tr>
+                <th>Cargo</th>
+                <th>Grupo</th>
+                <th class="num">Salário R$</th>
+                <th class="num">Encargos (fração)</th>
+                <th class="num">Custo/h</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (cargo of cargos(); track cargo.id) {
                 <tr>
-                  <th>Item</th>
-                  <th>Fornecedor</th>
-                  <th class="num">Mínimo R$</th>
-                  <th class="num">Sugerido R$</th>
-                  <th></th>
+                  <td>{{ cargo.nome }}</td>
+                  <td>{{ cargo.grupo }}</td>
+                  <td class="num"><input class="inp num" type="number" step="10" [(ngModel)]="cargo.salarioMensal" /></td>
+                  <td class="num"><input class="inp num" type="number" step="0.01" [(ngModel)]="cargo.percentualEncargos" /></td>
+                  <td class="num">R$ {{ cargo.custoHora | number:'1.2-2' }}</td>
+                  <td>
+                    <button mat-stroked-button type="button" (click)="salvarCargo(cargo)">Salvar</button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                @for (p of placas(); track p.id) {
-                  <tr>
-                    <td>{{ p.nome }}</td>
-                    <td>{{ p.fornecedor }}</td>
-                    <td class="num"><input class="inp num" type="number" step="0.01" [(ngModel)]="p.precoMinimo" /></td>
-                    <td class="num"><input class="inp num" type="number" step="0.01" [(ngModel)]="p.precoSugerido" /></td>
-                    <td><button mat-stroked-button type="button" (click)="salvarPlaca(p)">Salvar</button></td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </mat-card>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-card>
+    }
 
-        <mat-card class="card-pad">
-          <h2>Tabela Civil (Sérgio)</h2>
-          <div class="tabela-rolagem">
-            <table class="dados">
-              <thead>
+    @if (secao() === 'matriz') {
+      <mat-card class="card-pad">
+        <div class="linha">
+          <mat-form-field appearance="outline" class="w-lg">
+            <mat-label>Filtrar Setor</mat-label>
+            <mat-select [ngModel]="setorFiltro()" (ngModelChange)="setorFiltro.set($event)">
+              @for (s of setores; track s.id) {
+                <mat-option [value]="s.id">{{ s.id }} - {{ s.nome }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="tabela-rolagem">
+          <table class="dados">
+            <thead>
+              <tr>
+                <th>Faixa</th>
+                <th class="num">Físico/d</th>
+                <th class="num">Contábil/d</th>
+                <th class="num">Aval/d</th>
+                <th class="num">Saneam (h)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of matrizesFiltradas(); track m.id) {
                 <tr>
-                  <th>Imóvel</th>
-                  <th class="num">Completa R$</th>
-                  <th class="num">Somente VU R$</th>
-                  <th class="num">Seguros R$</th>
-                  <th></th>
+                  <td>{{ m.faixaDescricao }}</td>
+                  <td class="num"><input class="inp num" type="number" [(ngModel)]="m.prodFisico" /></td>
+                  <td class="num"><input class="inp num" type="number" [(ngModel)]="m.prodContabil" /></td>
+                  <td class="num"><input class="inp num" type="number" [(ngModel)]="m.prodAvaliacao" /></td>
+                  <td class="num"><input class="inp num" type="number" [(ngModel)]="m.horasSaneamento" /></td>
+                  <td><button mat-stroked-button type="button" (click)="salvarMatriz(m)">Salvar</button></td>
                 </tr>
-              </thead>
-              <tbody>
-                @for (cv of civil(); track cv.id) {
-                  <tr>
-                    <td>{{ cv.nome }}</td>
-                    <td class="num"><input class="inp num" type="number" step="50" [(ngModel)]="cv.valorCompleta" /></td>
-                    <td class="num"><input class="inp num" type="number" step="50" [(ngModel)]="cv.valorSomenteVu" /></td>
-                    <td class="num"><input class="inp num" type="number" step="50" [(ngModel)]="cv.valorSeguros" /></td>
-                    <td><button mat-stroked-button type="button" (click)="salvarCivil(cv)">Salvar</button></td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-card>
+    }
+
+    @if (secao() === 'placas') {
+      <mat-card class="card-pad">
+        <h2>Catálogo de Placas / Etiquetas</h2>
+        <div class="tabela-rolagem">
+          <table class="dados">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Fornecedor</th>
+                <th class="num">Mínimo R$</th>
+                <th class="num">Sugerido R$</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of placas(); track p.id) {
+                <tr>
+                  <td>{{ p.nome }}</td>
+                  <td>{{ p.fornecedor }}</td>
+                  <td class="num"><input class="inp num" type="number" step="0.01" [(ngModel)]="p.precoMinimo" /></td>
+                  <td class="num"><input class="inp num" type="number" step="0.01" [(ngModel)]="p.precoSugerido" /></td>
+                  <td><button mat-stroked-button type="button" (click)="salvarPlaca(p)">Salvar</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-card>
+
+      <mat-card class="card-pad">
+        <h2>Tabela Civil (Imóveis)</h2>
+        <div class="tabela-rolagem">
+          <table class="dados">
+            <thead>
+              <tr>
+                <th>Imóvel</th>
+                <th class="num">Completa R$</th>
+                <th class="num">Somente VU R$</th>
+                <th class="num">Seguros R$</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (cv of civil(); track cv.id) {
+                <tr>
+                  <td>{{ cv.nome }}</td>
+                  <td class="num"><input class="inp num" type="number" step="50" [(ngModel)]="cv.valorCompleta" /></td>
+                  <td class="num"><input class="inp num" type="number" step="50" [(ngModel)]="cv.valorSomenteVu" /></td>
+                  <td class="num"><input class="inp num" type="number" step="50" [(ngModel)]="cv.valorSeguros" /></td>
+                  <td><button mat-stroked-button type="button" (click)="salvarCivil(cv)">Salvar</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-card>
+    }
+
+    @if (secao() === 'viagem') {
+      @if (viagem(); as v) {
+        <mat-card class="card-pad">
+          <div class="topo-sec">
+            <h2>Regras Oficiais de Viagem (AfixVendas)</h2>
+            <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="salvarViagem()">
+              <mat-icon>save</mat-icon> Salvar Viagem
+            </button>
+          </div>
+          <div class="linha">
+            <mat-form-field appearance="outline" class="w-md"><mat-label>Base Cidade</mat-label><input matInput [(ngModel)]="v.baseCidade" /></mat-form-field>
+            <mat-form-field appearance="outline" class="w-xs"><mat-label>Base UF</mat-label><input matInput [(ngModel)]="v.baseUf" /></mat-form-field>
+            <mat-form-field appearance="outline" class="w-xs"><mat-label>Pax / Carro</mat-label><input matInput type="number" [(ngModel)]="v.passageirosPorCarro" /></mat-form-field>
+            <mat-form-field appearance="outline" class="w-sm"><mat-label>Raio Bate-Volta (km)</mat-label><input matInput type="number" [(ngModel)]="v.raioBateVoltaKm" /></mat-form-field>
+            <mat-form-field appearance="outline" class="w-sm"><mat-label>Raio Carro Base (km)</mat-label><input matInput type="number" [(ngModel)]="v.raioCarroBaseKm" /></mat-form-field>
+            <mat-form-field appearance="outline" class="w-sm"><mat-label>Raio Polos (km)</mat-label><input matInput type="number" [(ngModel)]="v.raioPoloKm" /></mat-form-field>
+          </div>
+          <div class="linha">
+            <mat-form-field appearance="outline" class="w-sm"><mat-label>Alim. Bate-Volta (R$)</mat-label><input matInput type="number" [(ngModel)]="v.alimentacaoBateVolta" /></mat-form-field>
+            <mat-form-field appearance="outline" class="w-sm"><mat-label>Alim. Pernoite (R$)</mat-label><input matInput type="number" [(ngModel)]="v.alimentacaoPernoite" /></mat-form-field>
+            <mat-form-field appearance="outline" class="w-md"><mat-label>Taxa Única Km (Comb+Pedágio)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="v.custoKmTaxaUnica" /></mat-form-field>
+            <mat-form-field appearance="outline" class="w-md"><mat-label>Locomoção s/ Carro (R$/d)</mat-label><input matInput type="number" [(ngModel)]="v.locomocaoDiariaSemCarro" /></mat-form-field>
+            <mat-form-field appearance="outline" class="w-sm"><mat-label>% Outros (fração)</mat-label><input matInput type="number" step="0.01" [(ngModel)]="v.percentualOutros" /></mat-form-field>
           </div>
         </mat-card>
-      </mat-tab>
-      <!-- 5. VIAGEM V2 -->
-      <mat-tab label="Regras de Viagem (V2)">
-        @if (viagem(); as v) {
-          <mat-card class="card-pad">
-            <div class="topo-sec">
-              <h2>Regras Oficiais de Viagem (AfixVendas)</h2>
-              <button mat-flat-button color="primary" type="button" (click)="salvarViagem()">
-                <mat-icon>save</mat-icon> Salvar Viagem
-              </button>
-            </div>
-            <div class="linha">
-              <mat-form-field appearance="outline"><mat-label>Base Cidade</mat-label><input matInput [(ngModel)]="v.baseCidade" /></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Base UF</mat-label><input matInput [(ngModel)]="v.baseUf" /></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Pax / Carro</mat-label><input matInput type="number" [(ngModel)]="v.passageirosPorCarro" /></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Raio Bate-Volta (km)</mat-label><input matInput type="number" [(ngModel)]="v.raioBateVoltaKm" /></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Raio Carro Base (km)</mat-label><input matInput type="number" [(ngModel)]="v.raioCarroBaseKm" /></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Raio Polos (km)</mat-label><input matInput type="number" [(ngModel)]="v.raioPoloKm" /></mat-form-field>
-            </div>
-            <div class="linha">
-              <mat-form-field appearance="outline"><mat-label>Alim. Bate-Volta (R$)</mat-label><input matInput type="number" [(ngModel)]="v.alimentacaoBateVolta" /></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Alim. Pernoite (R$)</mat-label><input matInput type="number" [(ngModel)]="v.alimentacaoPernoite" /></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Taxa Única Km (Comb+Pedágio)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="v.custoKmTaxaUnica" /></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Locomoção s/ Carro (R$/dia)</mat-label><input matInput type="number" [(ngModel)]="v.locomocaoDiariaSemCarro" /></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>% Outros (fração)</mat-label><input matInput type="number" step="0.01" [(ngModel)]="v.percentualOutros" /></mat-form-field>
-            </div>
-          </mat-card>
-        }
-      </mat-tab>
-    </mat-tab-group>
+      }
+    }
   `,
   styles: [`
-    .card-pad { padding: 20px; margin-top: 14px; }
+    .subnav { margin: 8px 0 14px; flex-wrap: wrap; }
+    .card-pad { padding: 20px; margin-top: 10px; }
     .topo-sec { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
     .inp { width: 92px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--gray-300, #b7c0ce); background: #fff; }
   `],
@@ -257,6 +261,9 @@ import {
 export class ParametrosServicosTab implements OnInit {
   private readonly svc = inject(ServicosService);
   private readonly viagemSvc = inject(ViagemV2Service);
+  private readonly snack = inject(MatSnackBar);
+
+  readonly secao = signal<'comercial' | 'cargos' | 'matriz' | 'placas' | 'viagem'>('comercial');
 
   readonly setores = SETORES_AFIXCODE;
   readonly setorFiltro = signal(6);

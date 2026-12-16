@@ -320,7 +320,7 @@ public class McpToolDispatcher(
     private async Task<McpToolExecResultado> ExecutarListarOrcamentosAsync(JsonElement a, CancellationToken ct)
     {
         int limite = Math.Clamp(LerInt(a, "limite") ?? 20, 1, 50);
-        var lista = await servicosOrc.ListarAsync(ct);
+        var lista = await servicosOrc.ListarAsync(ct: ct);
         return Ok(lista.Take(limite).ToList());
     }
 

@@ -1,3 +1,5 @@
+import { CalculoViagemV2Request, CalculoViagemV2Response } from './viagem-v2.models';
+
 export type EmpresaFaturamento = 'Patrimonio' | 'SolAdm';
 export type PresetMargem = 'Desespero' | 'Minimo' | 'Padrao' | 'Desejavel' | 'Alta' | 'Excelente' | 'Top' | 'Personalizada';
 export type TipoServicoComercial = 'Padrao' | 'Premium' | 'LowCost';
@@ -179,6 +181,8 @@ export interface CalculoServicosRequest {
   prazoPagamento: PrazoPagamentoComercial;
   regimeDespesasViagem: RegimeDespesasViagem;
   descontoPercentual: number;
+  anoReferencia?: number | null;
+  viagem?: CalculoViagemV2Request | null;
   horasPorCargoOverride?: Record<string, number> | null;
   placas: PlacaSelecionadaInput[];
   avaliacoesCivis: CivilSelecionadaInput[];
@@ -285,12 +289,16 @@ export interface OrcamentoServicoResumoDto {
   criadoPor: string;
   criadoEm: string;
   atualizadoEm: string;
+  anoReferencia: number;
+  unidadesViagem: number;
+  totalViagem: number;
 }
 
 export interface OrcamentoServicoDetalheDto {
   resumo: OrcamentoServicoResumoDto;
   request: CalculoServicosRequest;
   response: CalculoServicosResponse;
+  viagemResponse?: CalculoViagemV2Response | null;
 }
 
 export const SETORES_AFIXCODE: ReadonlyArray<{ id: number; nome: string }> = [

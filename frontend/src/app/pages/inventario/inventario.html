@@ -12,7 +12,7 @@
   </div>
 </div>
 
-<mat-tab-group [selectedIndex]="aba()" (selectedIndexChange)="aba.set($event)" mat-stretch-tabs="false" class="abas">
+<mat-tab-group [selectedIndex]="aba()" (selectedIndexChange)="aba.set($event)" mat-stretch-tabs="false" animationDuration="0ms" class="abas">
   <!-- ================= 1. Cliente ================= -->
   <mat-tab>
     <ng-template mat-tab-label><mat-icon>business</mat-icon>&nbsp;Cliente</ng-template>
@@ -74,7 +74,7 @@
                 @for (s of salvos(); track s.id) {
                   <tr [class.atual]="s.id === idSalvo()">
                     <td>{{ s.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</td>
-                    <td>{{ s.titulo }} @if (s.pendenteAnalise) { <mat-icon class="pequeno" matTooltip="Pendente de análise do Glauco">gpp_maybe</mat-icon> }</td>
+                    <td>{{ s.titulo }} @if (s.pendenteAnalise) { <mat-icon class="pequeno" matTooltip="Pendente de análise gerencial">gpp_maybe</mat-icon> }</td>
                     <td>{{ s.cliente }}</td>
                     <td class="num">{{ s.skus | number }}</td>
                     <td class="num">{{ s.dias }}</td>
@@ -98,38 +98,24 @@
   <mat-tab>
     <ng-template mat-tab-label><mat-icon>inventory_2</mat-icon>&nbsp;Estoque e locais</ng-template>
     <div class="aba">
-      <mat-card appearance="outlined">
-        <mat-card-header><mat-card-title>Tipo de inventário</mat-card-title></mat-card-header>
-        <mat-card-content>
-          <mat-button-toggle-group [value]="r.tipo" (change)="set({ tipo: $event.value })" aria-label="Tipo de inventário">
-            <mat-button-toggle value="Estoque"><mat-icon>inventory</mat-icon> Estoque</mat-button-toggle>
-            <mat-button-toggle value="Ativo"><mat-icon>chair</mat-icon> Ativo</mat-button-toggle>
-          </mat-button-toggle-group>
-          @if (r.tipo === 'Ativo') {
-            <div class="alerta info"><mat-icon>construction</mat-icon><span>A rotina de inventário de <b>ativo</b> ainda está em definição. Por enquanto, use <b>Estoque</b>.</span></div>
-          }
-        </mat-card-content>
-      </mat-card>
-
-      @if (r.tipo === 'Estoque') {
         <mat-card appearance="outlined">
-          <mat-card-header><mat-card-title>Estoque</mat-card-title></mat-card-header>
+          <mat-card-header><mat-card-title>Estoque (SKUs e Locais)</mat-card-title></mat-card-header>
           <mat-card-content>
             <div class="linha">
-              <mat-form-field>
+              <mat-form-field class="w-sm">
                 <mat-label>Quantidade de SKUs</mat-label>
                 <input matInput type="number" min="1" [ngModel]="r.skus || null" (ngModelChange)="set({ skus: +$event || 0 })" />
               </mat-form-field>
-              <mat-form-field>
-                <mat-label>Quantidade de itens (somatória)</mat-label>
+              <mat-form-field class="w-md">
+                <mat-label>Total de itens</mat-label>
                 <input matInput type="number" min="0" [ngModel]="r.itens || null" (ngModelChange)="set({ itens: +$event || 0 })" />
                 @if (r.skus && r.itens) { <mat-hint>{{ r.itens / r.skus | number: '1.1-1' }} itens por SKU</mat-hint> }
               </mat-form-field>
-              <mat-form-field>
-                <mat-label>Quantidade de locais</mat-label>
+              <mat-form-field class="w-sm">
+                <mat-label>Locais</mat-label>
                 <input matInput type="number" min="1" [ngModel]="r.locais" (ngModelChange)="set({ locais: +$event || 1 })" />
               </mat-form-field>
-              <mat-form-field>
+              <mat-form-field class="w-md">
                 <mat-label>Galpões por local</mat-label>
                 <input matInput type="number" min="1" [ngModel]="r.galpoesPorLocal" (ngModelChange)="set({ galpoesPorLocal: +$event || 1 })" />
                 <mat-hint>{{ totalGalpoes() }} galpão(ões) no total</mat-hint>
@@ -140,9 +126,9 @@
 
         <mat-card appearance="outlined">
           <mat-card-header><mat-card-title>Tipo de item a inventariar (% da base)</mat-card-title></mat-card-header>
-          <mat-card-content>
+          <mat-card-content style="padding-top: 8px;">
             <div class="linha">
-              <mat-form-field>
+              <mat-form-field class="w-md">
                 <mat-label>Pequeno</mat-label>
                 <input matInput type="number" min="0" max="100" [ngModel]="r.pctPequeno" (ngModelChange)="mudarMix('pctPequeno', $event)" />
                 <span matTextSuffix>%</span>
@@ -185,7 +171,7 @@
             @if (r.tipoLocal === 'Risco') {
               <div class="alerta erro">
                 <mat-icon>gpp_maybe</mat-icon>
-                <span>Local de risco: o sistema calcula uma <b>referência</b>, mas o valor precisa da <b>análise do Glauco</b> antes de ir ao cliente.</span>
+                <span>Local de risco: o sistema calcula uma <b>referência</b>, mas o valor precisa de <b>aprovação gerencial</b> antes de ir ao cliente.</span>
                 <a mat-flat-button [href]="linkAnaliseGlauco()"><mat-icon>mail</mat-icon> Solicitar análise</a>
               </div>
             }
@@ -194,7 +180,6 @@
             <button mat-flat-button (click)="aba.set(2)">Próximo: equipe e custos <mat-icon iconPositionEnd>arrow_forward</mat-icon></button>
           </mat-card-actions>
         </mat-card>
-      }
     </div>
   </mat-tab>
 
@@ -354,7 +339,7 @@
         @if (res.pendenteAnaliseGlauco) {
           <div class="alerta erro">
             <mat-icon>gpp_maybe</mat-icon>
-            <span><b>Pendente de análise do Glauco</b> — local de risco. Não envie este valor ao cliente antes da aprovação.</span>
+            <span><b>Pendente de aprovação gerencial</b> — local de risco. Não envie este valor ao cliente antes da aprovação.</span>
             <a mat-flat-button [href]="linkAnaliseGlauco()"><mat-icon>mail</mat-icon> Solicitar análise</a>
           </div>
         }
@@ -449,6 +434,6 @@
     <span><mat-icon>person</mat-icon> {{ res.inventariantes }} inventariantes · {{ res.totalPessoas }} pessoas</span>
     <span><mat-icon>payments</mat-icon> Custo {{ res.custoTotal | currency: 'BRL' }}</span>
     <span class="preco">Valor ao cliente <strong>{{ res.precoCliente | currency: 'BRL' }}</strong></span>
-    @if (res.pendenteAnaliseGlauco) { <span class="risco"><mat-icon>gpp_maybe</mat-icon> Pendente Glauco</span> }
+    @if (res.pendenteAnaliseGlauco) { <span class="risco"><mat-icon>gpp_maybe</mat-icon> Pendente aprovação</span> }
   </div>
 }

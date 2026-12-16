@@ -2,20 +2,20 @@
   <div>
     <h1>Ativo Imobilizado</h1>
     <p class="muted">
-      Serviços por hora
+      Orçamento guiado · Serviços por hora + Logística de viagem
       @if (resumoSalvo(); as r) {
         · <span class="badge-rev">Rev. {{ r.revisao }}</span>
-        · <span class="badge-status" [class.aprovado]="r.status === 'Aprovado'" [class.pendente]="r.status === 'AguardandoAprovacao'">{{ r.status }}</span>
+        · <span class="badge-status" [class.aprovado]="r.status === 'Aprovado'" [class.pendente]="r.status === 'AguardandoAprovacao'">{{ formatarStatus(r.status) }}</span>
       }
     </p>
   </div>
   <div class="acoes-topo">
-    <a mat-button routerLink="/calculo/Padrao">
-      <mat-icon>flight</mat-icon> Viagem (CPMS)
-    </a>
+    <button mat-stroked-button type="button" (click)="novoOrcamento()">
+      <mat-icon>add</mat-icon> Novo
+    </button>
     @if (resumoSalvo()) {
       <button mat-stroked-button type="button" (click)="duplicarRevisao()" [disabled]="salvando()">
-        <mat-icon>content_copy</mat-icon> Rev. +1
+        <mat-icon>content_copy</mat-icon> Nova revisão
       </button>
     }
     <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="salvar()" [disabled]="salvando()">
@@ -24,6 +24,9 @@
   </div>
 </div>
 
+@if (carregando()) {
+  <mat-progress-bar mode="indeterminate" style="margin-bottom: 12px;" />
+}
 @if (erro()) {
   <div class="alerta erro" role="alert"><mat-icon>error</mat-icon><span>{{ erro() }}</span></div>
 }
@@ -32,116 +35,30 @@
 }
 
 <div class="layout-duas-colunas">
-  <!-- COLUNA ESQUERDA: 4 ABAS ENXUTAS -->
+  <!-- COLUNA ESQUERDA: 4 PASSOS GUIADOS -->
   <div class="coluna-principal">
-    <mat-tab-group mat-stretch-tabs="false" animationDuration="120ms">
-      <!-- ABA 1: ESCOPO -->
-      <mat-tab label="1. Escopo">
+    <mat-tab-group
+      mat-stretch-tabs="false"
+      animationDuration="0ms"
+      [(selectedIndex)]="abaAtiva"
+      (selectedIndexChange)="aoTrocarAba($event)"
+    >
+      <!-- PASSO 1: CLIENTE & LOCAIS -->
+      <mat-tab label="1. Cliente &amp; Locais">
         <div class="aba-corpo">
-          <mat-accordion style="display: block; margin-bottom: 10px;">
-            <mat-expansion-panel class="hig-card">
-              <mat-expansion-panel-header>
-                <mat-panel-title>
-                  <mat-icon style="margin-right: 8px; font-size: 18px; width: 18px; height: 18px; color: var(--navy-700, #002449);">auto_awesome</mat-icon>
-                  Extrair de texto / planilha (IA)
-                </mat-panel-title>
-              </mat-expansion-panel-header>
-
-              <mat-form-field class="w-full" style="margin-top: 6px;">
-                <mat-label>Cole mensagem do cliente ou CSV</mat-label>
-                <textarea
-                  matInput
-                  rows="3"
-                  [(ngModel)]="textoEscopoIa"
-                  placeholder="Ex.: CNPJ 12.345.678/0001-90 · 4.500 bens · Campinas/SP e Joinville/SC"
-                ></textarea>
-              </mat-form-field>
-
-              <div class="acoes-extras">
-                <button
-                  mat-flat-button
-                  color="primary"
-                  type="button"
-                  class="btn-primario"
-                  (click)="extrairEscopoComIa()"
-                  [disabled]="extraindoEscopoIa() || !textoEscopoIa.trim()"
-                >
-                  <mat-icon>auto_awesome</mat-icon>
-                  {{ extraindoEscopoIa() ? 'Extraindo…' : 'Extrair' }}
-                </button>
-              </div>
-
-              @if (previaEscopoIa(); as pv) {
-                <div class="previa-ia-box">
-                  <div class="topo-equipe" style="margin-bottom: 8px;">
-                    <strong>Prévia extraída (confirme antes de aplicar)</strong>
-                    <span class="muted num">Custo: US\$ {{ pv.custoEstimadoUsd | number:'1.4-4' }}</span>
-                  </div>
-
-                  <div class="previa-chips">
-                    @if (pv.razaoSocial) { <span class="tag-edit">Cliente: {{ pv.razaoSocial }}</span> }
-                    @if (pv.cnpj) { <span class="tag-edit">CNPJ: {{ pv.cnpj }}</span> }
-                    @if (pv.setorNome) { <span class="tag-edit">Setor: {{ pv.setorNome }}</span> }
-                    @if (pv.qtdInventario != null) { <span class="tag-edit">Físico: {{ pv.qtdInventario | number }}</span> }
-                    @if (pv.qtdContabil != null) { <span class="tag-edit">Contábil: {{ pv.qtdContabil | number }}</span> }
-                    @if (pv.qtdAvaliacao != null) { <span class="tag-edit">Avaliação: {{ pv.qtdAvaliacao | number }}</span> }
-                  </div>
-
-                  @if (pv.unidades.length > 0) {
-                    <div class="tabela-rolagem" style="margin-top: 10px;">
-                      <table class="dados">
-                        <thead>
-                          <tr>
-                            <th>Unidade</th>
-                            <th>Cidade informada</th>
-                            <th>Validação IBGE</th>
-                            <th class="num">Itens</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          @for (u of pv.unidades; track $index) {
-                            <tr>
-                              <td>{{ u.nome }}</td>
-                              <td>{{ u.cidadeOriginal }}/{{ u.ufOriginal }}</td>
-                              <td>
-                                @if (u.cidadeValidadaIbge) {
-                                  <span class="pill-ok">IBGE OK · {{ u.cidadeIbge }}/{{ u.ufIbge }} ({{ u.aeroportoIata }})</span>
-                                } @else {
-                                  <span class="pill-alerta">Revisar cidade</span>
-                                }
-                              </td>
-                              <td class="num">{{ u.qtdeItens | number }}</td>
-                            </tr>
-                          }
-                        </tbody>
-                      </table>
-                    </div>
-                  }
-
-                  @for (a of pv.alertas; track $index) {
-                    <div class="alerta aviso" style="margin-top: 8px;"><mat-icon>warning</mat-icon><span>{{ a }}</span></div>
-                  }
-
-                  <div class="acoes-extras" style="margin-top: 12px;">
-                    <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="aplicarPreviaEscopoIa()">
-                      <mat-icon>check</mat-icon> Confirmar e aplicar no orçamento
-                    </button>
-                    <button mat-stroked-button type="button" (click)="descartarPreviaEscopoIa()">
-                      Descartar
-                    </button>
-                  </div>
-                </div>
-              }
-            </mat-expansion-panel>
-          </mat-accordion>
-
           <mat-card class="card-pad">
-            <h2>Cliente &amp; Setor</h2>
+            <div class="section-header">
+              <div>
+                <h2>Dados do Cliente</h2>
+                <p class="muted">Informe o CNPJ para preencher automaticamente razão social e setor CNAE.</p>
+              </div>
+            </div>
+
             <div class="linha">
               <mat-form-field class="w-md">
                 <mat-label>CNPJ</mat-label>
                 <input matInput [(ngModel)]="req.cnpj" placeholder="00.000.000/0001-00" (keyup.enter)="consultarCnpj()" />
-                <button mat-icon-button matSuffix type="button" (click)="consultarCnpj()" [disabled]="buscandoCnpj()" matTooltip="Buscar na Receita">
+                <button mat-icon-button matSuffix type="button" (click)="consultarCnpj()" [disabled]="buscandoCnpj()" matTooltip="Consultar Receita">
                   <mat-icon>search</mat-icon>
                 </button>
               </mat-form-field>
@@ -151,7 +68,7 @@
                 <input matInput [(ngModel)]="req.razaoSocial" (ngModelChange)="agendarCalculo()" />
               </mat-form-field>
 
-              <mat-form-field class="w-md">
+              <mat-form-field class="w-lg">
                 <mat-label>Setor (CNAE)</mat-label>
                 <mat-select [(ngModel)]="req.setorId" (ngModelChange)="agendarCalculo()">
                   @for (s of setores; track s.id) {
@@ -161,8 +78,13 @@
               </mat-form-field>
 
               <mat-form-field class="w-lg">
-                <mat-label>Título do orçamento</mat-label>
-                <input matInput [(ngModel)]="req.titulo" placeholder="Ex.: Planta Campinas + CD" />
+                <mat-label>Título do projeto</mat-label>
+                <input matInput [(ngModel)]="req.titulo" placeholder="Ex.: Inventário Planta + Filiais" />
+              </mat-form-field>
+
+              <mat-form-field class="w-xs">
+                <mat-label>Ano</mat-label>
+                <input matInput type="number" min="2020" max="2035" [(ngModel)]="req.anoReferencia" />
               </mat-form-field>
             </div>
 
@@ -171,103 +93,303 @@
             }
           </mat-card>
 
+          <!-- LOCAIS / UNIDADES (LUGAR ÚNICO) -->
           <mat-card class="card-pad">
-            <h2>Escopo (Qtde de Itens)</h2>
-            <div class="grid-escopo">
-              <div class="bloco-frente">
-                <span class="frente-titulo">Inventário Físico</span>
-                <div class="linha">
-                  <mat-form-field class="w-sm">
+            <div class="section-header">
+              <div>
+                <h2>Locais do Projeto (Cidades &amp; Filiais)</h2>
+                <p class="muted">Importe uma planilha, extraia com IA ou adicione cidades manualmente. A viagem e a quantidade de itens usam esta lista.</p>
+              </div>
+              <div class="btn-group">
+                <input #filePlanilha type="file" accept=".xlsx,.csv,.txt" hidden (change)="importarPlanilhaLocais($event)" />
+                <button mat-stroked-button type="button" (click)="baixarModeloPlanilha()">
+                  <mat-icon>download</mat-icon> Modelo .xlsx
+                </button>
+                <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="filePlanilha.click()" [disabled]="importandoPlanilha()">
+                  <mat-icon>upload_file</mat-icon> {{ importandoPlanilha() ? 'Importando…' : 'Importar planilha' }}
+                </button>
+              </div>
+            </div>
+
+            <mat-accordion style="display: block; margin-bottom: 14px;">
+              <mat-expansion-panel class="hig-card">
+                <mat-expansion-panel-header>
+                  <mat-panel-title>
+                    <mat-icon style="margin-right: 8px; font-size: 18px; width: 18px; height: 18px; color: var(--navy-700, #002449);">auto_awesome</mat-icon>
+                    Extrair cliente e cidades de um texto/e-mail (IA)
+                  </mat-panel-title>
+                </mat-expansion-panel-header>
+
+                <mat-form-field class="w-full" style="margin-top: 8px;">
+                  <mat-label>Cole o texto ou e-mail do cliente</mat-label>
+                  <textarea
+                    matInput
+                    rows="3"
+                    [(ngModel)]="textoEscopoIa"
+                    placeholder="Ex.: CNPJ 12.345.678/0001-90 · 4.500 bens em Campinas/SP e Joinville/SC"
+                  ></textarea>
+                </mat-form-field>
+
+                <div class="btn-group">
+                  <button
+                    mat-flat-button
+                    color="primary"
+                    type="button"
+                    class="btn-primario"
+                    (click)="extrairEscopoComIa()"
+                    [disabled]="extraindoEscopoIa() || !textoEscopoIa.trim()"
+                  >
+                    <mat-icon>auto_awesome</mat-icon>
+                    {{ extraindoEscopoIa() ? 'Extraindo…' : 'Extrair com IA' }}
+                  </button>
+                </div>
+
+                @if (previaEscopoIa(); as pv) {
+                  <div class="previa-ia-box">
+                    <div class="section-header" style="margin-bottom: 8px;">
+                      <strong>Prévia extraída (confirme antes de aplicar)</strong>
+                      <span class="muted num">Custo: US$ {{ pv.custoEstimadoUsd | number:'1.4-4' }}</span>
+                    </div>
+
+                    <div class="previa-chips">
+                      @if (pv.razaoSocial) { <span class="tag-edit">Cliente: {{ pv.razaoSocial }}</span> }
+                      @if (pv.cnpj) { <span class="tag-edit">CNPJ: {{ pv.cnpj }}</span> }
+                      @if (pv.setorNome) { <span class="tag-edit">Setor: {{ pv.setorNome }}</span> }
+                      @if (pv.qtdInventario != null) { <span class="tag-edit">Físico: {{ pv.qtdInventario | number }}</span> }
+                      @if (pv.qtdContabil != null) { <span class="tag-edit">Contábil: {{ pv.qtdContabil | number }}</span> }
+                      @if (pv.qtdAvaliacao != null) { <span class="tag-edit">Avaliação: {{ pv.qtdAvaliacao | number }}</span> }
+                    </div>
+
+                    @if (pv.unidades.length > 0) {
+                      <div class="tabela-rolagem" style="margin-top: 10px;">
+                        <table class="dados">
+                          <thead>
+                            <tr>
+                              <th>Unidade</th>
+                              <th>Cidade informada</th>
+                              <th>Validação IBGE</th>
+                              <th class="num">Itens</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (u of pv.unidades; track $index) {
+                              <tr>
+                                <td>{{ u.nome }}</td>
+                                <td>{{ u.cidadeOriginal }}/{{ u.ufOriginal }}</td>
+                                <td>
+                                  @if (u.cidadeValidadaIbge) {
+                                    <span class="pill-ok">IBGE OK · {{ u.cidadeIbge }}/{{ u.ufIbge }} ({{ u.aeroportoIata }})</span>
+                                  } @else {
+                                    <span class="pill-alerta">Revisar cidade</span>
+                                  }
+                                </td>
+                                <td class="num">{{ u.qtdeItens | number }}</td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    }
+
+                    @for (a of pv.alertas; track $index) {
+                      <div class="alerta aviso" style="margin-top: 8px;"><mat-icon>warning</mat-icon><span>{{ a }}</span></div>
+                    }
+
+                    <div class="btn-group" style="margin-top: 12px;">
+                      <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="aplicarPreviaEscopoIa()">
+                        <mat-icon>check</mat-icon> Aplicar no orçamento
+                      </button>
+                      <button mat-stroked-button type="button" (click)="descartarPreviaEscopoIa()">Descartar</button>
+                    </div>
+                  </div>
+                }
+              </mat-expansion-panel>
+            </mat-accordion>
+
+            <div class="linha">
+              <mat-form-field class="w-md">
+                <mat-label>Nome da unidade (opc.)</mat-label>
+                <input matInput [(ngModel)]="novaUnidadeNome" placeholder="Ex.: CD Joinville" />
+              </mat-form-field>
+
+              <div class="campo-cidade-wrap">
+                <mat-form-field class="w-lg">
+                  <mat-label>Buscar cidade (IBGE)</mat-label>
+                  <input matInput [(ngModel)]="termoCidade" (ngModelChange)="pesquisarMunicipio()" placeholder="Digite 2+ letras e selecione" />
+                  <mat-hint>Selecione na lista para adicionar</mat-hint>
+                </mat-form-field>
+
+                @if (buscaCidade().length > 0) {
+                  <div class="lista-ibge">
+                    @for (m of buscaCidade(); track m.ibge) {
+                      <button type="button" class="ibge-item" (click)="adicionarUnidadeDeBusca(m)">
+                        <strong>{{ m.nome }}/{{ m.uf }}</strong>
+                        <span>{{ m.aeroportoIata }} ({{ m.kmAeroporto }} km)</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+
+              <mat-form-field class="w-xs">
+                <mat-label>Itens</mat-label>
+                <input matInput type="number" min="1" [(ngModel)]="novaUnidadeItens" />
+              </mat-form-field>
+            </div>
+
+            <div class="sync-row">
+              <mat-slide-toggle [checked]="sincronizarItensComLocais()" (change)="aoMudarSincronizacao($event.checked)">
+                Preencher quantidade de itens nos serviços automaticamente pela soma dos locais ({{ totalItensUnidades() | number }} itens)
+              </mat-slide-toggle>
+            </div>
+
+            @if (unidadesViagem.length > 0) {
+              <div class="tabela-rolagem">
+                <table class="dados">
+                  <thead>
+                    <tr>
+                      <th>Unidade</th>
+                      <th>Cidade/UF</th>
+                      <th class="num">Itens</th>
+                      <th class="num">Téc. (Auto)</th>
+                      <th>Modal de Viagem</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (u of unidadesViagem; track $index) {
+                      <tr>
+                        <td><input class="inp-txt" [(ngModel)]="u.nome" /></td>
+                        <td>{{ u.cidade }}/{{ u.uf }}</td>
+                        <td class="num"><input class="input-hora num" type="number" min="1" [(ngModel)]="u.qtdeItens" (ngModelChange)="aoEditarUnidade()" /></td>
+                        <td class="num"><input class="input-hora num" type="number" min="1" [(ngModel)]="u.qtdeTecnicos" placeholder="Auto" (ngModelChange)="aoEditarUnidade()" /></td>
+                        <td>
+                          <mat-form-field appearance="outline" class="select-tabela">
+                            <mat-select [(ngModel)]="u.modalOverride" (ngModelChange)="aoEditarUnidade()">
+                              <mat-option value="Automatico">Automático</mat-option>
+                              <mat-option value="BateVoltaCarro">Bate-volta (≤120 km)</mat-option>
+                              <mat-option value="CarroBase">Carro da base</mat-option>
+                              <mat-option value="AviaoCarro">Avião + Carro</mat-option>
+                              <mat-option value="AviaoSemCarro">Avião s/ Carro</mat-option>
+                              <mat-option value="Onibus">Ônibus</mat-option>
+                            </mat-select>
+                          </mat-form-field>
+                        </td>
+                        <td class="direita">
+                          <button mat-icon-button color="warn" type="button" (click)="removerUnidadeViagem($index)" aria-label="Remover local">
+                            <mat-icon>delete</mat-icon>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="vazio-box">
+                <mat-icon>location_city</mat-icon>
+                <div>
+                  <strong>Nenhum local adicionado ainda</strong>
+                  <p class="muted">Importe uma planilha de filiais ou digite uma cidade acima. Se for um serviço 100% remoto ou local único sem viagem, avance para o Passo 2.</p>
+                </div>
+              </div>
+            }
+          </mat-card>
+
+          <div class="rodape-passo">
+            <span></span>
+            <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="irParaAba(1)">
+              Próximo: Serviços &amp; Preço <mat-icon>arrow_forward</mat-icon>
+            </button>
+          </div>
+        </div>
+      </mat-tab>
+
+      <!-- PASSO 2: SERVIÇOS & PREÇO -->
+      <mat-tab label="2. Serviços &amp; Preço">
+        <div class="aba-corpo">
+          <mat-card class="card-pad">
+            <div class="section-header">
+              <div>
+                <h2>Frentes de Serviço</h2>
+                <p class="muted">Ative os serviços incluídos nesta proposta. Quando há locais no Passo 1, os itens são preenchidos automaticamente.</p>
+              </div>
+              @if (unidadesViagem.length > 0 && sincronizarItensComLocais()) {
+                <span class="tag-edit">Sincronizado com {{ unidadesViagem.length }} local(is)</span>
+              }
+            </div>
+
+            <div class="grid-3">
+              <div class="bloco-frente" [class.inativo]="req.qtdInventario <= 0">
+                <div class="frente-topo">
+                  <span class="frente-titulo">Inventário Físico</span>
+                  <mat-slide-toggle [checked]="req.qtdInventario > 0" (change)="alternarFrente('inv', $event.checked)"></mat-slide-toggle>
+                </div>
+                <p class="muted">Levantamento e emplaquetamento em campo.</p>
+                @if (req.qtdInventario > 0) {
+                  <mat-form-field class="w-full">
                     <mat-label>Itens Físico</mat-label>
                     <input matInput type="number" min="0" [(ngModel)]="req.qtdInventario" (ngModelChange)="agendarCalculo()" />
                   </mat-form-field>
-                  <mat-form-field class="w-sm">
-                    <mat-label>Téc. campo (opc.)</mat-label>
-                    <input matInput type="number" min="1" [(ngModel)]="req.tecnicosCampoDesejados" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
-                  </mat-form-field>
-                </div>
+                }
               </div>
 
-              <div class="bloco-frente">
-                <span class="frente-titulo">Conciliação Contábil</span>
-                <mat-form-field class="w-sm">
-                  <mat-label>Itens Contábil</mat-label>
-                  <input matInput type="number" min="0" [(ngModel)]="req.qtdContabil" (ngModelChange)="agendarCalculo()" />
-                </mat-form-field>
-                <div class="toggles-ctb">
-                  <mat-slide-toggle [(ngModel)]="req.incluirSaneamento" (ngModelChange)="agendarCalculo()">Saneamento</mat-slide-toggle>
-                  <mat-slide-toggle [(ngModel)]="req.incluirCpcs" (ngModelChange)="agendarCalculo()">CPCs</mat-slide-toggle>
+              <div class="bloco-frente" [class.inativo]="req.qtdContabil <= 0">
+                <div class="frente-topo">
+                  <span class="frente-titulo">Conciliação Contábil</span>
+                  <mat-slide-toggle [checked]="req.qtdContabil > 0" (change)="alternarFrente('ctb', $event.checked)"></mat-slide-toggle>
                 </div>
+                <p class="muted">Cruzamento físico × base contábil e saneamento.</p>
+                @if (req.qtdContabil > 0) {
+                  <mat-form-field class="w-full">
+                    <mat-label>Itens Contábil</mat-label>
+                    <input matInput type="number" min="0" [(ngModel)]="req.qtdContabil" (ngModelChange)="agendarCalculo()" />
+                  </mat-form-field>
+                  <div class="toggles-ctb">
+                    <mat-slide-toggle [(ngModel)]="req.incluirSaneamento" (ngModelChange)="agendarCalculo()">Saneamento</mat-slide-toggle>
+                    <mat-slide-toggle [(ngModel)]="req.incluirCpcs" (ngModelChange)="agendarCalculo()">CPCs</mat-slide-toggle>
+                  </div>
+                }
               </div>
 
-              <div class="bloco-frente">
-                <span class="frente-titulo">Avaliação de Bens</span>
-                <div class="linha">
-                  <mat-form-field class="w-sm">
-                    <mat-label>Itens Avaliação</mat-label>
-                    <input matInput type="number" min="0" [(ngModel)]="req.qtdAvaliacao" (ngModelChange)="agendarCalculo()" />
-                  </mat-form-field>
-                  <mat-form-field class="w-xs">
-                    <mat-label>Eng. (dias)</mat-label>
-                    <input matInput type="number" min="0" [(ngModel)]="req.diasVisitaTecnicaEngenheiro" (ngModelChange)="agendarCalculo()" />
-                  </mat-form-field>
+              <div class="bloco-frente" [class.inativo]="req.qtdAvaliacao <= 0">
+                <div class="frente-topo">
+                  <span class="frente-titulo">Avaliação / Laudo</span>
+                  <mat-slide-toggle [checked]="req.qtdAvaliacao > 0" (change)="alternarFrente('aval', $event.checked)"></mat-slide-toggle>
                 </div>
+                <p class="muted">Vida útil, valor justo e laudo técnico.</p>
+                @if (req.qtdAvaliacao > 0) {
+                  <div class="grid-2">
+                    <mat-form-field class="w-full">
+                      <mat-label>Itens Avaliação</mat-label>
+                      <input matInput type="number" min="0" [(ngModel)]="req.qtdAvaliacao" (ngModelChange)="agendarCalculo()" />
+                    </mat-form-field>
+                    <mat-form-field class="w-full">
+                      <mat-label>Dias eng.</mat-label>
+                      <input matInput type="number" min="0" [(ngModel)]="req.diasVisitaTecnicaEngenheiro" (ngModelChange)="agendarCalculo()" />
+                    </mat-form-field>
+                  </div>
+                }
               </div>
             </div>
           </mat-card>
 
-          <mat-accordion>
-            <mat-expansion-panel class="hig-card">
-              <mat-expansion-panel-header>
-                <mat-panel-title>Complexidade &amp; Produtividade</mat-panel-title>
-              </mat-expansion-panel-header>
-              <div class="toggles-complexidade">
-                <mat-slide-toggle [(ngModel)]="req.trocaPlacasAntigas" (ngModelChange)="agendarCalculo()">Troca de placas (-10%)</mat-slide-toggle>
-                <mat-slide-toggle [(ngModel)]="req.ambienteRestritoIndustrial" (ngModelChange)="agendarCalculo()">Ambiente restrito (-10%)</mat-slide-toggle>
-                <mat-slide-toggle [(ngModel)]="req.baseContabilDesorganizada" (ngModelChange)="agendarCalculo()">Base desorganizada (+20%)</mat-slide-toggle>
-              </div>
-              <div class="linha" style="margin-top: 10px;">
-                <mat-form-field class="w-xs">
-                  <mat-label>% emplaq.</mat-label>
-                  <input matInput type="number" min="0" max="100" [(ngModel)]="req.percentualJaEmplaquetado" (ngModelChange)="agendarCalculo()" />
-                </mat-form-field>
-                <mat-form-field class="w-sm">
-                  <mat-label>Prod. Físico/d</mat-label>
-                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeInvOverride" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
-                </mat-form-field>
-                <mat-form-field class="w-sm">
-                  <mat-label>Prod. Contábil/d</mat-label>
-                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeCtbOverride" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
-                </mat-form-field>
-                <mat-form-field class="w-sm">
-                  <mat-label>Prod. Aval./d</mat-label>
-                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeAvalOverride" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
-                </mat-form-field>
-              </div>
-            </mat-expansion-panel>
-          </mat-accordion>
-        </div>
-      </mat-tab>
-
-      <!-- ABA 2: EQUIPE & COMERCIAL -->
-      <mat-tab label="2. Equipe & Comercial">
-        <div class="aba-corpo">
           <mat-card class="card-pad">
-            <h2>Seletores Comerciais</h2>
-            <div class="linha">
-              <mat-form-field class="w-md">
+            <h2>Condições Comerciais</h2>
+            <div class="grid-4" style="margin-top: 10px;">
+              <mat-form-field>
                 <mat-label>Faturamento</mat-label>
                 <mat-select [(ngModel)]="req.empresaFaturamento" (ngModelChange)="agendarCalculo()">
-                  <mat-option value="Patrimonio">PATRIMÔNIO (17,60%)</mat-option>
-                  <mat-option value="SolAdm">SOL. ADM. (13,84%)</mat-option>
+                  <mat-option value="Patrimonio">Afix Patrimônio (17,60%)</mat-option>
+                  <mat-option value="SolAdm">Soluções Adm. (13,84%)</mat-option>
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field class="w-md">
+              <mat-form-field>
                 <mat-label>Margem</mat-label>
                 <mat-select [(ngModel)]="req.margemPreset" (ngModelChange)="agendarCalculo()">
-                  <mat-option value="Desespero">Desespero (8%)</mat-option>
-                  <mat-option value="Minimo">Mínimo (13%)</mat-option>
+                  <mat-option value="Desespero">Emergencial (8%)</mat-option>
+                  <mat-option value="Minimo">Mínima (13%)</mat-option>
                   <mat-option value="Padrao">Padrão (18%)</mat-option>
                   <mat-option value="Desejavel">Desejável (25%)</mat-option>
                   <mat-option value="Alta">Alta (30%)</mat-option>
@@ -278,34 +400,34 @@
               </mat-form-field>
 
               @if (req.margemPreset === 'Personalizada') {
-                <mat-form-field class="w-xs">
-                  <mat-label>Margem</mat-label>
+                <mat-form-field>
+                  <mat-label>Margem (decimal)</mat-label>
                   <input matInput type="number" step="0.01" min="0" max="0.8" [(ngModel)]="req.margemPersonalizada" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
               }
 
-              <mat-form-field class="w-sm">
+              <mat-form-field>
                 <mat-label>Trimestre</mat-label>
                 <mat-select [(ngModel)]="req.trimestre" (ngModelChange)="agendarCalculo()">
-                  <mat-option [value]="1">1º Trim (0%)</mat-option>
-                  <mat-option [value]="2">2º Trim (+1%)</mat-option>
-                  <mat-option [value]="3">3º Trim (+1,5%)</mat-option>
-                  <mat-option [value]="4">4º Trim (+1%)</mat-option>
+                  <mat-option [value]="1">1º Trimestre (0%)</mat-option>
+                  <mat-option [value]="2">2º Trimestre (+1%)</mat-option>
+                  <mat-option [value]="3">3º Trimestre (+1,5%)</mat-option>
+                  <mat-option [value]="4">4º Trimestre (+1%)</mat-option>
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field class="w-sm">
-                <mat-label>Prazo</mat-label>
+              <mat-form-field>
+                <mat-label>Prazo pagamento</mat-label>
                 <mat-select [(ngModel)]="req.prazoPagamento" (ngModelChange)="agendarCalculo()">
-                  <mat-option value="Ate30">Até 30d (0%)</mat-option>
-                  <mat-option value="Ate60">Até 60d (+0,5%)</mat-option>
-                  <mat-option value="Ate90">Até 90d (+1%)</mat-option>
-                  <mat-option value="Mais120">120+ d (+1,5%)</mat-option>
+                  <mat-option value="Ate30">Até 30 dias (0%)</mat-option>
+                  <mat-option value="Ate60">Até 60 dias (+0,5%)</mat-option>
+                  <mat-option value="Ate90">Até 90 dias (+1%)</mat-option>
+                  <mat-option value="Mais120">Mais de 120 dias (+1,5%)</mat-option>
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field class="w-sm">
-                <mat-label>Padrão</mat-label>
+              <mat-form-field>
+                <mat-label>Nível de serviço</mat-label>
                 <mat-select [(ngModel)]="req.tipoServico" (ngModelChange)="agendarCalculo()">
                   <mat-option value="Padrao">Padrão (0%)</mat-option>
                   <mat-option value="Premium">Premium (+25%)</mat-option>
@@ -313,97 +435,37 @@
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field class="w-md">
-                <mat-label>Viagem na NF</mat-label>
+              <mat-form-field>
+                <mat-label>Despesas de viagem</mat-label>
                 <mat-select [(ngModel)]="req.regimeDespesasViagem" (ngModelChange)="agendarCalculo()">
                   <mat-option value="Reembolso">Reembolso / ND (0%)</mat-option>
                   <mat-option value="InclusasNaNf">Inclusas na NF</mat-option>
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field class="w-xs">
-                <mat-label>Desc. %</mat-label>
+              <mat-form-field>
+                <mat-label>Desconto (%)</mat-label>
                 <input matInput type="number" min="0" max="50" step="0.5" [(ngModel)]="req.descontoPercentual" (ngModelChange)="agendarCalculo()" />
               </mat-form-field>
             </div>
           </mat-card>
 
-          @if (resultado(); as res) {
-            <mat-card class="card-pad">
-              <div class="topo-equipe">
-                <div>
-                  <h2>Equipe Montada Automaticamente</h2>
-                  <p class="muted">
-                    Campo: <strong>{{ res.resumoCampoParaViagem.tecnicosCampo }} técnicos × {{ res.resumoCampoParaViagem.diasUteisCampo }} dias</strong>
-                    · Prod.: {{ res.resumoCampoParaViagem.produtividadeInvEfetiva }}/dia (Fís) · {{ res.resumoCampoParaViagem.produtividadeCtbEfetiva }}/dia (Ctb)
-                  </p>
-                </div>
-                @if (horasEditadasCount() > 0) {
-                  <button mat-stroked-button type="button" (click)="limparHorasManuais()">
-                    <mat-icon>restart_alt</mat-icon> Restaurar horas padrão
-                  </button>
-                }
-              </div>
-
-              <mat-accordion multi>
-                @for (etapa of res.etapasEquipe; track etapa.etapa) {
-                  <mat-expansion-panel [expanded]="etapa.etapa === 'Campo'">
-                    <mat-expansion-panel-header>
-                      <mat-panel-title>{{ etapa.titulo }}</mat-panel-title>
-                      <mat-panel-description class="num">
-                        {{ etapa.totalHoras | number:'1.0-1' }}h · R$ {{ etapa.custoTotal | number:'1.2-2' }}
-                      </mat-panel-description>
-                    </mat-expansion-panel-header>
-                    <div class="tabela-rolagem">
-                      <table class="dados">
-                        <thead>
-                          <tr>
-                            <th>Cargo</th>
-                            <th class="num">Horas</th>
-                            <th class="num">Custo/h</th>
-                            <th class="num">Subtotal MO</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          @for (c of etapa.cargos; track c.cargoCodigo) {
-                            <tr>
-                              <td>
-                                {{ c.cargoNome }}
-                                @if (c.editadoManual) { <span class="tag-edit">editado</span> }
-                              </td>
-                              <td class="num">
-                                <input
-                                  class="input-hora num"
-                                  type="number"
-                                  min="0"
-                                  step="1"
-                                  [ngModel]="c.horas"
-                                  (ngModelChange)="alterarHorasCargo(etapa.etapa, c.cargoCodigo, $event)"
-                                />
-                              </td>
-                              <td class="num">R$ {{ c.custoHora | number:'1.2-2' }}</td>
-                              <td class="num">R$ {{ c.custoTotal | number:'1.2-2' }}</td>
-                            </tr>
-                          }
-                        </tbody>
-                      </table>
-                    </div>
-                  </mat-expansion-panel>
-                }
-              </mat-accordion>
-            </mat-card>
-          }
-
-          <!-- BLOCOS OPCIONAIS -->
           <mat-card class="card-pad">
-            <div class="topo-equipe">
-              <h2>Placas, Avaliação Civil &amp; Extras</h2>
-              <div class="acoes-extras">
+            <div class="section-header">
+              <div>
+                <h2>Placas, Avaliação Civil &amp; Extras</h2>
+                <p class="muted">Adicione etiquetas patrimoniais, laudos de imóveis ou softwares/itens avulsos.</p>
+              </div>
+              <div class="btn-group">
                 <button mat-stroked-button type="button" (click)="adicionarPlaca()"><mat-icon>qr_code_2</mat-icon> + Placa</button>
                 <button mat-stroked-button type="button" (click)="adicionarCivil()"><mat-icon>home_work</mat-icon> + Civil</button>
                 <button mat-stroked-button type="button" (click)="adicionarAdicional()"><mat-icon>add</mat-icon> + Item</button>
               </div>
             </div>
+
+            @if (req.placas.length === 0 && req.avaliacoesCivis.length === 0 && req.itensAdicionais.length === 0) {
+              <p class="muted">Nenhum item opcional adicionado.</p>
+            }
 
             @for (pl of req.placas; track $index) {
               <div class="linha-extra">
@@ -415,11 +477,11 @@
                     }
                   </mat-select>
                 </mat-form-field>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" class="w-xs">
                   <mat-label>Qtd.</mat-label>
                   <input matInput type="number" min="0" [(ngModel)]="pl.quantidade" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" class="w-sm">
                   <mat-label>Unit. R$ (opc.)</mat-label>
                   <input matInput type="number" step="0.01" min="0" [(ngModel)]="pl.valorUnitarioOverride" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
@@ -435,14 +497,14 @@
             @for (cv of req.avaliacoesCivis; track $index) {
               <div class="linha-extra">
                 <mat-form-field appearance="outline" class="extra-nome">
-                  <mat-label>Imóvel (Civil - Sérgio)</mat-label>
+                  <mat-label>Imóvel (Avaliação Civil)</mat-label>
                   <mat-select [(ngModel)]="cv.codigo" (ngModelChange)="agendarCalculo()">
                     @for (cat of referencias()?.civil ?? []; track cat.codigo) {
                       <mat-option [value]="cat.codigo">{{ cat.nome }}</mat-option>
                     }
                   </mat-select>
                 </mat-form-field>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" class="w-sm">
                   <mat-label>Escopo</mat-label>
                   <mat-select [(ngModel)]="cv.escopo" (ngModelChange)="agendarCalculo()">
                     <mat-option value="Completa">Completa</mat-option>
@@ -450,11 +512,11 @@
                     <mat-option value="Seguros">Seguros</mat-option>
                   </mat-select>
                 </mat-form-field>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" class="w-xs">
                   <mat-label>Qtd.</mat-label>
                   <input matInput type="number" min="1" [(ngModel)]="cv.quantidade" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
-                <mat-slide-toggle [(ngModel)]="cv.distancia300a500Km" (ngModelChange)="agendarCalculo()">300–500km (+20%)</mat-slide-toggle>
+                <mat-slide-toggle [(ngModel)]="cv.distancia300a500Km" (ngModelChange)="agendarCalculo()">300–500 km (+20%)</mat-slide-toggle>
                 <button mat-icon-button color="warn" type="button" (click)="removerCivil($index)" aria-label="Remover imóvel">
                   <mat-icon>delete</mat-icon>
                 </button>
@@ -467,15 +529,15 @@
                   <mat-label>Descrição (Software / Extra)</mat-label>
                   <input matInput [(ngModel)]="ad.descricao" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" class="w-xs">
                   <mat-label>Un.</mat-label>
                   <input matInput [(ngModel)]="ad.unidade" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" class="w-xs">
                   <mat-label>Qtd.</mat-label>
                   <input matInput type="number" min="1" [(ngModel)]="ad.quantidade" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
-                <mat-form-field appearance="outline">
+                <mat-form-field appearance="outline" class="w-sm">
                   <mat-label>Valor unit. R$</mat-label>
                   <input matInput type="number" min="0" step="0.01" [(ngModel)]="ad.valorUnitario" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
@@ -485,221 +547,289 @@
               </div>
             }
           </mat-card>
+
+          <!-- AJUSTES AVANÇADOS RECOLHIDOS -->
+          <mat-accordion>
+            <mat-expansion-panel class="hig-card">
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  Ajustes Avançados (Equipe, Horas &amp; Complexidade)
+                  @if (horasEditadasCount() > 0) {
+                    <span class="tag-edit">{{ horasEditadasCount() }} hora(s) editada(s)</span>
+                  }
+                </mat-panel-title>
+              </mat-expansion-panel-header>
+
+              <div class="toggles-complexidade" style="margin-top: 8px;">
+                <mat-slide-toggle [(ngModel)]="req.trocaPlacasAntigas" (ngModelChange)="agendarCalculo()">Troca de placas (-10%)</mat-slide-toggle>
+                <mat-slide-toggle [(ngModel)]="req.ambienteRestritoIndustrial" (ngModelChange)="agendarCalculo()">Ambiente restrito (-10%)</mat-slide-toggle>
+                <mat-slide-toggle [(ngModel)]="req.baseContabilDesorganizada" (ngModelChange)="agendarCalculo()">Base desorganizada (+20%)</mat-slide-toggle>
+              </div>
+
+              <div class="linha" style="margin-top: 12px;">
+                <mat-form-field class="w-xs">
+                  <mat-label>% emplaq.</mat-label>
+                  <input matInput type="number" min="0" max="100" [(ngModel)]="req.percentualJaEmplaquetado" (ngModelChange)="agendarCalculo()" />
+                </mat-form-field>
+                <mat-form-field class="w-sm">
+                  <mat-label>Téc. campo (opc.)</mat-label>
+                  <input matInput type="number" min="1" [(ngModel)]="req.tecnicosCampoDesejados" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
+                </mat-form-field>
+                <mat-form-field class="w-sm">
+                  <mat-label>Prod. Físico/d</mat-label>
+                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeInvOverride" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
+                </mat-form-field>
+                <mat-form-field class="w-sm">
+                  <mat-label>Prod. Contábil/d</mat-label>
+                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeCtbOverride" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
+                </mat-form-field>
+                <mat-form-field class="w-sm">
+                  <mat-label>Prod. Aval./d</mat-label>
+                  <input matInput type="number" min="1" [(ngModel)]="req.produtividadeAvalOverride" placeholder="Auto" (ngModelChange)="agendarCalculo()" />
+                </mat-form-field>
+              </div>
+
+              @if (resultado(); as res) {
+                <div class="section-header" style="margin-top: 8px;">
+                  <p class="muted">
+                    Campo: <strong>{{ res.resumoCampoParaViagem.tecnicosCampo }} técnicos × {{ res.resumoCampoParaViagem.diasUteisCampo }} dias</strong>
+                    · Prod.: {{ res.resumoCampoParaViagem.produtividadeInvEfetiva }}/dia (Fís) · {{ res.resumoCampoParaViagem.produtividadeCtbEfetiva }}/dia (Ctb)
+                  </p>
+                  @if (horasEditadasCount() > 0) {
+                    <button mat-stroked-button type="button" (click)="limparHorasManuais()">
+                      <mat-icon>restart_alt</mat-icon> Restaurar horas padrão
+                    </button>
+                  }
+                </div>
+
+                <mat-accordion multi>
+                  @for (etapa of res.etapasEquipe; track etapa.etapa) {
+                    <mat-expansion-panel [expanded]="etapa.etapa === 'Campo'">
+                      <mat-expansion-panel-header>
+                        <mat-panel-title>{{ etapa.titulo }}</mat-panel-title>
+                        <mat-panel-description class="num">
+                          {{ etapa.totalHoras | number:'1.0-1' }}h · R$ {{ etapa.custoTotal | number:'1.2-2' }}
+                        </mat-panel-description>
+                      </mat-expansion-panel-header>
+                      <div class="tabela-rolagem">
+                        <table class="dados">
+                          <thead>
+                            <tr>
+                              <th>Cargo</th>
+                              <th class="num">Horas</th>
+                              <th class="num">Custo/h</th>
+                              <th class="num">Subtotal MO</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (c of etapa.cargos; track c.cargoCodigo) {
+                              <tr>
+                                <td>
+                                  {{ c.cargoNome }}
+                                  @if (c.editadoManual) { <span class="tag-edit">editado</span> }
+                                </td>
+                                <td class="num">
+                                  <input
+                                    class="input-hora num"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    [ngModel]="c.horas"
+                                    (ngModelChange)="alterarHorasCargo(etapa.etapa, c.cargoCodigo, $event)"
+                                  />
+                                </td>
+                                <td class="num">R$ {{ c.custoHora | number:'1.2-2' }}</td>
+                                <td class="num">R$ {{ c.custoTotal | number:'1.2-2' }}</td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    </mat-expansion-panel>
+                  }
+                </mat-accordion>
+              }
+            </mat-expansion-panel>
+          </mat-accordion>
+
+          <div class="rodape-passo">
+            <button mat-stroked-button type="button" (click)="irParaAba(0)">
+              <mat-icon>arrow_back</mat-icon> Voltar
+            </button>
+            <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="irParaAba(2)">
+              Próximo: Viagem &amp; Mapa <mat-icon>arrow_forward</mat-icon>
+            </button>
+          </div>
         </div>
       </mat-tab>
 
-      <!-- ABA 3: VIAGEM & MAPA -->
+      <!-- PASSO 3: VIAGEM & MAPA -->
       <mat-tab label="3. Viagem &amp; Mapa">
         <div class="aba-corpo">
-          <mat-card class="card-pad">
-            <div class="topo-equipe">
-              <h2>Unidades &amp; Viagem (Base SP · 120 km)</h2>
-              <div class="acoes-extras">
-                <button
-                  mat-stroked-button
-                  type="button"
-                  (click)="atualizarPrecosViagemComIa()"
-                  [disabled]="cotandoViagemIa() || unidadesViagem.length === 0"
-                >
-                  <mat-icon>travel_explore</mat-icon>
-                  {{ cotandoViagemIa() ? 'Cotando…' : 'Preços IA' }}
-                </button>
-                @if (temOverridesIaViagem()) {
-                  <button mat-button type="button" (click)="limparPrecosIaViagem()">
-                    <mat-icon>restart_alt</mat-icon> Limpar IA
-                  </button>
-                }
-                <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="calcularViagem()" [disabled]="calculandoViagem()">
-                  <mat-icon>calculate</mat-icon> {{ calculandoViagem() ? 'Calculando...' : 'Calcular' }}
-                </button>
-              </div>
-            </div>
-
-            @if (resumoCotacaoIa(); as rIa) {
-              <div class="alerta info" style="margin-bottom: 10px;">
-                <mat-icon>auto_awesome</mat-icon>
-                <span>{{ rIa }}</span>
-              </div>
-            }
-
-            <div class="linha">
-              <mat-form-field class="w-md">
-                <mat-label>Unidade</mat-label>
-                <input matInput [(ngModel)]="novaUnidadeNome" placeholder="Ex.: CD Joinville" />
-              </mat-form-field>
-              <mat-form-field class="w-lg">
-                <mat-label>Cidade (IBGE)</mat-label>
-                <input matInput [(ngModel)]="termoCidade" (ngModelChange)="pesquisarMunicipio()" placeholder="Digite 2+ letras" />
-              </mat-form-field>
-              <mat-form-field class="w-xs">
-                <mat-label>Itens</mat-label>
-                <input matInput type="number" min="1" [(ngModel)]="novaUnidadeItens" />
-              </mat-form-field>
-              <mat-slide-toggle [(ngModel)]="agruparPolos" (ngModelChange)="calcularViagem()">Polos 40 km</mat-slide-toggle>
-              <mat-form-field class="w-md">
-                <mat-label>Finais de semana</mat-label>
-                <mat-select [(ngModel)]="estrategiaFds" (ngModelChange)="calcularViagem()">
-                  <mat-option value="AutomaticoMaisBarato">Automático (menor)</mat-option>
-                  <mat-option value="SempreFicar">Sempre ficar</mat-option>
-                  <mat-option value="SempreVoltar">Sempre voltar</mat-option>
-                </mat-select>
-              </mat-form-field>
-            </div>
-
-            @if (buscaCidade().length > 0) {
-              <div class="lista-ibge">
-                @for (m of buscaCidade(); track m.ibge) {
-                  <button type="button" class="ibge-item" (click)="adicionarUnidadeDeBusca(m)">
-                    <strong>{{ m.nome }}/{{ m.uf }}</strong>
-                    <span>{{ m.aeroportoIata }} ({{ m.kmAeroporto }} km)</span>
-                  </button>
-                }
-              </div>
-            }
-
-            <div class="tabela-rolagem">
-              <table class="dados">
-                <thead>
-                  <tr>
-                    <th>Unidade</th>
-                    <th>Cidade/UF</th>
-                    <th class="num">Itens</th>
-                    <th class="num">Téc.</th>
-                    <th>Modal (Override)</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (u of unidadesViagem; track $index) {
-                    <tr>
-                      <td><input class="inp-txt" [(ngModel)]="u.nome" /></td>
-                      <td>{{ u.cidade }}/{{ u.uf }}</td>
-                      <td class="num"><input class="input-hora num" type="number" min="1" [(ngModel)]="u.qtdeItens" (ngModelChange)="calcularViagem()" /></td>
-                      <td class="num"><input class="input-hora num" type="number" min="1" [(ngModel)]="u.qtdeTecnicos" placeholder="Auto" (ngModelChange)="calcularViagem()" /></td>
-                      <td>
-                        <select class="inp-txt" [(ngModel)]="u.modalOverride" (ngModelChange)="calcularViagem()">
-                          <option value="Automatico">Automático</option>
-                          <option value="BateVoltaCarro">Bate-volta (≤120km)</option>
-                          <option value="CarroBase">Carro da base</option>
-                          <option value="AviaoCarro">Avião + Carro</option>
-                          <option value="AviaoSemCarro">Avião s/ Carro</option>
-                          <option value="Onibus">Ônibus</option>
-                        </select>
-                      </td>
-                      <td>
-                        @if (cotacaoIaDaUnidade(u.cidade, u.uf); as cot) {
-                          <span class="tag-edit" [matTooltip]="cot.cidadeVizinhaOrigem || 'Cotação online'">
-                            {{ cot.origemDados === 'Cache20d' ? 'Cache 20d' : cot.origemDados === 'Vizinho40km' ? 'Vizinho 40km' : cot.origemDados }}
-                          </span>
-                        }
-                        <button mat-icon-button color="warn" type="button" (click)="removerUnidadeViagem($index)" aria-label="Remover unidade">
-                          <mat-icon>delete</mat-icon>
-                        </button>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </mat-card>
-
-          @if (viagemResultado(); as vr) {
+          @if (unidadesViagem.length === 0) {
             <mat-card class="card-pad">
-              <div class="topo-equipe">
-                <h2>Resultado Viagem &amp; Otimizador (MO Real)</h2>
-                <div class="acoes-extras">
-                  <button mat-stroked-button type="button" (click)="baixarRelatorioViagemPdf()"><mat-icon>picture_as_pdf</mat-icon> Relatório PDF</button>
-                  <button mat-stroked-button type="button" (click)="baixarRelatorioViagemExcel()"><mat-icon>table_view</mat-icon> Relatório Excel</button>
+              <div class="vazio-box">
+                <mat-icon>flight_takeoff</mat-icon>
+                <div>
+                  <strong>Nenhum local cadastrado para calcular viagem</strong>
+                  <p class="muted">Adicione pelo menos uma cidade no Passo 1 (ou importe a planilha de filiais) para calcular deslocamento, hospedagem e mapa.</p>
+                  <button mat-stroked-button type="button" style="margin-top: 10px;" (click)="irParaAba(0)">
+                    <mat-icon>arrow_back</mat-icon> Voltar ao Passo 1
+                  </button>
+                </div>
+              </div>
+            </mat-card>
+          } @else {
+            <mat-card class="card-pad">
+              <div class="section-header">
+                <div>
+                  <h2>Logística de Viagem (Base SP · Raio 120 km)</h2>
+                  <p class="muted">Cálculo automático para {{ unidadesViagem.length }} local(is) com otimização de polos (40 km) e equipe.</p>
+                </div>
+                <div class="btn-group">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="atualizarPrecosViagemComIa()"
+                    [disabled]="cotandoViagemIa()"
+                  >
+                    <mat-icon>travel_explore</mat-icon>
+                    {{ cotandoViagemIa() ? 'Cotando…' : 'Preços online (IA)' }}
+                  </button>
+                  @if (temOverridesIaViagem()) {
+                    <button mat-button type="button" (click)="limparPrecosIaViagem()">
+                      <mat-icon>restart_alt</mat-icon> Limpar IA
+                    </button>
+                  }
+                  <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="calcularViagem()" [disabled]="calculandoViagem()">
+                    <mat-icon>calculate</mat-icon> {{ calculandoViagem() ? 'Calculando...' : 'Recalcular' }}
+                  </button>
                 </div>
               </div>
 
-              <div class="tabela-rolagem">
-                <table class="dados">
-                  <thead>
-                    <tr>
-                      <th>Unidade</th>
-                      <th>Dist.</th>
-                      <th>Aerop.</th>
-                      <th>Modal</th>
-                      <th>Polo</th>
-                      <th>FDS</th>
-                      <th class="num">Total Viagem</th>
-                      <th>Equipe Ótima</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (ru of vr.unidades; track ru.indice) {
-                      <tr>
-                        <td>{{ ru.nome }}</td>
-                        <td class="num">{{ ru.distanciaBaseKm }} km</td>
-                        <td>{{ ru.aeroportoIata }}</td>
-                        <td>{{ ru.modalEfetivo }}</td>
-                        <td>{{ ru.papelPolo === 'Satelite' ? 'Satélite (' + ru.poloSedeNome + ')' : ru.papelPolo }}</td>
-                        <td>
-                          @if (ru.comparativoFds; as fds) {
-                            <span class="tag-edit">{{ fds.opcaoEscolhida }} (econ. R$ {{ fds.economiaFds | number:'1.0-0' }})</span>
-                          } @else { — }
-                        </td>
-                        <td class="num"><strong>R$ {{ ru.total | number:'1.2-2' }}</strong></td>
-                        <td>
-                          @if (ru.papelPolo !== 'Satelite' && ru.tecnicosRecomendados !== ru.tecnicos) {
-                            <button mat-stroked-button type="button" (click)="aplicarEquipeOtima(ru.indice, ru.tecnicosRecomendados)">
-                              Usar {{ ru.tecnicosRecomendados }} téc.
-                            </button>
-                          } @else {
-                            <span class="muted">{{ ru.tecnicos }} téc. (ótimo)</span>
-                          }
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+              @if (calculandoViagem()) {
+                <mat-progress-bar mode="indeterminate" style="margin-bottom: 12px;" />
+              }
+
+              <div class="linha" style="align-items: center;">
+                <mat-slide-toggle [(ngModel)]="agruparPolos" (ngModelChange)="calcularViagem()">Agrupar polos (40 km)</mat-slide-toggle>
+                <mat-form-field class="w-lg">
+                  <mat-label>Finais de semana (FDS)</mat-label>
+                  <mat-select [(ngModel)]="estrategiaFds" (ngModelChange)="calcularViagem()">
+                    <mat-option value="AutomaticoMaisBarato">Automático (menor custo)</mat-option>
+                    <mat-option value="SempreFicar">Sempre ficar no local</mat-option>
+                    <mat-option value="SempreVoltar">Sempre voltar à base</mat-option>
+                  </mat-select>
+                </mat-form-field>
               </div>
 
-              <h3 style="margin-top: 16px;">Mapa Logístico (Visualização)</h3>
-              <app-mapa-viagem [mapa]="vr.mapa" />
-
-              @for (u of unidadesViagem; track $index) {
-                @if (cotacaoIaDaUnidade(u.cidade, u.uf); as cot) {
-                  @if (cot.alertas.length > 0 || cot.fontes.length > 0) {
-                    <div class="fontes-ia-box">
-                      <strong>{{ cot.cidade }}/{{ cot.uf }} · {{ cot.origemDados }}</strong>
-                      @if (cot.cidadeVizinhaOrigem) {
-                        <span class="muted"> (reaproveitado de {{ cot.cidadeVizinhaOrigem }})</span>
-                      }
-                      @for (a of cot.alertas; track $index) {
-                        <div class="alerta aviso" style="margin-top: 6px;"><mat-icon>warning</mat-icon><span>{{ a }}</span></div>
-                      }
-                      @if (cot.fontes.length > 0) {
-                        <div class="fontes-links">
-                          @for (f of cot.fontes; track f.url) {
-                            <a [href]="f.url" target="_blank" rel="noopener noreferrer">{{ f.titulo }}</a>
-                          }
-                        </div>
-                      }
-                    </div>
-                  }
-                }
+              @if (resumoCotacaoIa(); as rIa) {
+                <div class="alerta info" style="margin-bottom: 10px;">
+                  <mat-icon>auto_awesome</mat-icon>
+                  <span>{{ rIa }}</span>
+                </div>
               }
             </mat-card>
+
+            @if (viagemResultado(); as vr) {
+              <mat-card class="card-pad">
+                <div class="section-header">
+                  <h2>Resumo Financeiro &amp; Mapa</h2>
+                  <div class="btn-group">
+                    <button mat-stroked-button type="button" (click)="baixarRelatorioViagemPdf()"><mat-icon>picture_as_pdf</mat-icon> Relatório PDF</button>
+                    <button mat-stroked-button type="button" (click)="baixarRelatorioViagemExcel()"><mat-icon>table_view</mat-icon> Relatório Excel</button>
+                  </div>
+                </div>
+
+                <div class="raiox-item" style="margin-bottom: 10px; border-left: 4px solid var(--navy-700, #002449);">
+                  <span>Total Viagem (com impostos)</span>
+                  <strong class="num" style="font-size: 1.15rem;">R$ {{ vr.resumo.totalGeral | number:'1.2-2' }}</strong>
+                </div>
+                <div class="grid-3" style="margin-bottom: 14px;">
+                  <div class="raiox-item"><span>Hospedagem</span><strong class="num">R$ {{ vr.resumo.hospedagem | number:'1.2-2' }}</strong></div>
+                  <div class="raiox-item"><span>Alimentação</span><strong class="num">R$ {{ vr.resumo.alimentacao | number:'1.2-2' }}</strong></div>
+                  <div class="raiox-item"><span>Aéreo</span><strong class="num">R$ {{ vr.resumo.aereo | number:'1.2-2' }}</strong></div>
+                  <div class="raiox-item"><span>Veículo / Desloc.</span><strong class="num">R$ {{ vr.resumo.veiculoEDeslocamento | number:'1.2-2' }}</strong></div>
+                  <div class="raiox-item"><span>Outros (10%)</span><strong class="num">R$ {{ vr.resumo.outros | number:'1.2-2' }}</strong></div>
+                  <div class="raiox-item"><span>Impostos ({{ vr.resumo.aliquotaImposto * 100 | number:'1.2-2' }}%)</span><strong class="num">R$ {{ vr.resumo.impostos | number:'1.2-2' }}</strong></div>
+                </div>
+
+                <div class="tabela-rolagem">
+                  <table class="dados">
+                    <thead>
+                      <tr>
+                        <th>Unidade</th>
+                        <th class="num">Dist.</th>
+                        <th>Aerop.</th>
+                        <th>Modal</th>
+                        <th>Polo</th>
+                        <th>FDS</th>
+                        <th class="num">Total Viagem</th>
+                        <th>Equipe</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (ru of vr.unidades; track ru.indice) {
+                        <tr>
+                          <td>{{ ru.nome }}</td>
+                          <td class="num">{{ ru.distanciaBaseKm }} km</td>
+                          <td>{{ ru.aeroportoIata }}</td>
+                          <td>{{ rotuloModal(ru.modalEfetivo) }}</td>
+                          <td>{{ ru.papelPolo === 'Satelite' ? 'Satélite (' + ru.poloSedeNome + ')' : ru.papelPolo }}</td>
+                          <td>
+                            @if (ru.comparativoFds; as fds) {
+                              <span class="tag-edit">{{ fds.opcaoEscolhida }} (econ. R$ {{ fds.economiaFds | number:'1.0-0' }})</span>
+                            } @else { — }
+                          </td>
+                          <td class="num"><strong>R$ {{ ru.total | number:'1.2-2' }}</strong></td>
+                          <td>
+                            @if (ru.papelPolo !== 'Satelite' && ru.tecnicosRecomendados !== ru.tecnicos) {
+                              <button mat-stroked-button type="button" (click)="aplicarEquipeOtima(ru.indice, ru.tecnicosRecomendados)">
+                                Usar {{ ru.tecnicosRecomendados }} téc.
+                              </button>
+                            } @else {
+                              <span class="muted">{{ ru.tecnicos }} téc. (ótimo)</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+
+                <h3 style="margin-top: 16px;">Mapa Logístico</h3>
+                <app-mapa-viagem [mapa]="vr.mapa" />
+              </mat-card>
+            }
           }
+
+          <div class="rodape-passo">
+            <button mat-stroked-button type="button" (click)="irParaAba(1)">
+              <mat-icon>arrow_back</mat-icon> Voltar
+            </button>
+            <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="irParaAba(3)">
+              Próximo: Proposta &amp; Envio <mat-icon>arrow_forward</mat-icon>
+            </button>
+          </div>
         </div>
       </mat-tab>
 
-      <!-- ABA 4: PROPOSTA -->
-      <mat-tab label="4. Proposta">
+      <!-- PASSO 4: PROPOSTA & ENVIO -->
+      <mat-tab label="4. Proposta &amp; Envio">
         @if (resultado(); as res) {
           <div class="aba-corpo">
             <mat-card class="card-pad">
-              <div class="topo-equipe">
+              <div class="section-header">
                 <div>
-                  <h2>Itens P&amp;S (Padrão CRM NOVO 2025/26)</h2>
+                  <h2>Itens da Proposta (P&amp;S)</h2>
                   <p class="muted">{{ res.resumoComercial.setorNome }} · {{ res.resumoComercial.faixaDescricao }}</p>
                 </div>
-                <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="copiarTabelaCrm()">
-                  <mat-icon>{{ copiadoCrm() ? 'check' : 'content_copy' }}</mat-icon>
-                  {{ copiadoCrm() ? 'Copiado!' : 'Copiar p/ CRM' }}
-                </button>
+                <div class="btn-group">
+                  <button mat-stroked-button type="button" (click)="copiarTabelaCrm()">
+                    <mat-icon>{{ copiadoCrm() ? 'check' : 'content_copy' }}</mat-icon>
+                    {{ copiadoCrm() ? 'Copiado!' : 'Copiar tabela' }}
+                  </button>
+                </div>
               </div>
 
               <div class="tabela-rolagem">
@@ -737,49 +867,68 @@
                   </tfoot>
                 </table>
               </div>
+
+              @if (viagemResultado(); as vr) {
+                <div class="viagem-resumo-linha">
+                  <div>
+                    <strong>Despesas de Viagem ({{ unidadesViagem.length }} local(is))</strong>
+                    <span class="muted"> · Regime: {{ req.regimeDespesasViagem === 'InclusasNaNf' ? 'Inclusas na NF (com impostos)' : 'Reembolso / Nota de Débito (0%)' }}</span>
+                  </div>
+                  <div class="btn-group">
+                    <strong class="num">R$ {{ vr.resumo.totalGeral | number:'1.2-2' }}</strong>
+                    <button mat-stroked-button type="button" (click)="baixarRelatorioViagemExcel()">
+                      <mat-icon>table_view</mat-icon> Excel Viagem
+                    </button>
+                  </div>
+                </div>
+              }
+
+              <!-- 3 AÇÕES FINAIS SEMPRE VISÍVEIS -->
+              <div class="acoes-finais">
+                <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="salvar()" [disabled]="salvando()">
+                  <mat-icon>save</mat-icon> {{ salvando() ? 'Salvando...' : 'Salvar Orçamento' }}
+                </button>
+                <button mat-stroked-button type="button" (click)="enviarParaCompras()" [disabled]="enviandoCompras() || salvando()">
+                  <mat-icon>shopping_bag</mat-icon> {{ enviandoCompras() ? 'Enviando…' : 'Enviar para Compras' }}
+                </button>
+                @if (resumoSalvo(); as sal) {
+                  @if (sal.status === 'Rascunho') {
+                    <button mat-stroked-button type="button" (click)="solicitarAprovacao()">
+                      <mat-icon>send</mat-icon> Solicitar Aprovação
+                    </button>
+                  }
+                  @if (auth.ehAdmin() && sal.status !== 'Aprovado' && sal.status !== 'EnviadoCompras') {
+                    <button mat-stroked-button type="button" (click)="aprovar()">
+                      <mat-icon>verified</mat-icon> Aprovar Orçamento
+                    </button>
+                  }
+                }
+              </div>
             </mat-card>
 
             <mat-card class="card-pad">
-              <h2>Raio-X Gerencial (Glauco)</h2>
-              <div class="raiox-grid">
+              <h2>Análise Gerencial</h2>
+              <div class="grid-3" style="margin-top: 10px;">
                 <div class="raiox-item"><span>Custo MO</span><strong class="num">R$ {{ res.resumoComercial.custoMoTotal | number:'1.2-2' }}</strong></div>
                 <div class="raiox-item"><span>ADM/COM ({{ res.resumoComercial.admComPercentual * 100 | number:'1.0-1' }}%)</span><strong class="num">R$ {{ res.resumoComercial.valorAdmCom | number:'1.2-2' }}</strong></div>
                 <div class="raiox-item"><span>Impostos ({{ res.resumoComercial.impostoPercentual * 100 | number:'1.2-2' }}%)</span><strong class="num">R$ {{ res.resumoComercial.valorImpostos | number:'1.2-2' }}</strong></div>
                 <div class="raiox-item"><span>Margem Efetiva ({{ res.resumoComercial.margemEfetiva * 100 | number:'1.1-1' }}%)</span><strong class="num">R$ {{ res.resumoComercial.valorMargemLiquida | number:'1.2-2' }}</strong></div>
                 <div class="raiox-item"><span>Fator V1 / Divisor</span><strong class="num">{{ res.resumoComercial.fatorV1 * 100 | number:'1.2-2' }}% · {{ res.resumoComercial.divisor | number:'1.4-4' }}</strong></div>
-                <div class="raiox-item"><span>Porte (Fator)</span><strong class="num">{{ res.resumoComercial.fatorPorte | number:'1.2-2' }}x</strong></div>
+                <div class="raiox-item"><span>Fator de Porte</span><strong class="num">{{ res.resumoComercial.fatorPorte | number:'1.2-2' }}x</strong></div>
               </div>
 
               @if (res.alertas.length > 0) {
-                <div class="alertas-lista">
+                <div class="alertas-lista" style="margin-top: 12px;">
                   @for (a of res.alertas; track $index) {
                     <div class="alerta aviso"><mat-icon>warning</mat-icon><span>{{ a }}</span></div>
                   }
                 </div>
               }
-
-              @if (resumoSalvo(); as sal) {
-                <div class="acoes-aprovacao">
-                  @if (sal.status === 'Rascunho') {
-                    <button mat-stroked-button type="button" (click)="solicitarAprovacao()">
-                      <mat-icon>send</mat-icon> Solicitar aprovação do Glauco
-                    </button>
-                  }
-                  @if (auth.ehAdmin() && sal.status !== 'Aprovado' && sal.status !== 'EnviadoCompras') {
-                    <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="aprovar()">
-                      <mat-icon>verified</mat-icon> Aprovar orçamento
-                    </button>
-                  }
-                  <button mat-stroked-button type="button" (click)="enviarParaCompras()" [disabled]="enviandoCompras()">
-                    <mat-icon>shopping_bag</mat-icon> {{ enviandoCompras() ? 'Enviando…' : 'Enviar p/ Central de Compras' }}
-                  </button>
-                </div>
-              }
             </mat-card>
 
-            <!-- INTEGRAÇÃO AFIXCRM (PROPOSTA DIRETA) -->
+            <!-- INTEGRAÇÃO AFIXCRM -->
             <mat-card class="card-pad">
-              <div class="topo-equipe">
+              <div class="section-header">
                 <div>
                   <h2>Enviar para AfixCRM</h2>
                   <p class="muted">Publique os Itens P&amp;S diretamente em um negócio do AfixCRM.</p>
@@ -798,7 +947,7 @@
                 </div>
               } @else {
                 <div class="linha">
-                  <mat-form-field appearance="outline" class="campo-grande">
+                  <mat-form-field appearance="outline" class="w-lg">
                     <mat-label>Buscar empresa no AfixCRM</mat-label>
                     <input matInput [(ngModel)]="crmBuscaEmpresa" [placeholder]="req.razaoSocial || 'Nome ou CNPJ'" (keyup.enter)="buscarEmpresasCrm()" />
                   </mat-form-field>
@@ -808,7 +957,7 @@
                 </div>
 
                 @if (crmEmpresas().length > 0 || crmNegocios().length > 0) {
-                  <div class="linha">
+                  <div class="grid-2">
                     <mat-form-field appearance="outline">
                       <mat-label>Empresa CRM</mat-label>
                       <mat-select [(ngModel)]="crmEmpresaSelecionadaId" (ngModelChange)="carregarNegociosCrm()">
@@ -848,7 +997,7 @@
 
                   @if (crmRefs(); as refs) {
                     @if (refs.catalogo.length > 0) {
-                      <div class="tabela-rolagem" style="margin-bottom: 12px;">
+                      <div class="tabela-rolagem" style="margin: 12px 0;">
                         <table class="dados">
                           <thead><tr><th>Item P&amp;S</th><th>Item no Catálogo AfixCRM</th></tr></thead>
                           <tbody>
@@ -870,7 +1019,7 @@
                     }
                   }
 
-                  <div class="acoes-extras">
+                  <div class="btn-group">
                     <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="publicarPropostaCrm()" [disabled]="publicandoCrm() || !crmDealSelecionadoId">
                       <mat-icon>cloud_upload</mat-icon> {{ publicandoCrm() ? 'Publicando…' : 'Publicar Proposta no AfixCRM' }}
                     </button>
@@ -890,19 +1039,26 @@
                 }
               }
             </mat-card>
+
+            <div class="rodape-passo">
+              <button mat-stroked-button type="button" (click)="irParaAba(2)">
+                <mat-icon>arrow_back</mat-icon> Voltar
+              </button>
+              <span></span>
+            </div>
           </div>
         }
       </mat-tab>
     </mat-tab-group>
   </div>
 
-  <!-- COLUNA DIREITA FIXA: RESUMO VIVO DA PROPOSTA -->
+  <!-- COLUNA DIREITA FIXA: RESUMO VIVO -->
   <aside class="coluna-resumo">
     <mat-card class="card-pad resumo-vivo">
       <div class="resumo-topo">
         <span>Resumo Vivo</span>
         @if (resultado()?.requerAprovacaoGlauco) {
-          <span class="pill-alerta">Requer Glauco</span>
+          <span class="pill-alerta">Requer Aprovação</span>
         } @else {
           <span class="pill-ok">Pisos OK</span>
         }
@@ -918,22 +1074,22 @@
           <div><span>Serviços</span><strong class="num">R$ {{ res.resumoComercial.subtotalServicosArredondado | number:'1.2-2' }}</strong></div>
           <div><span>Placas / Civil / Extras</span><strong class="num">R$ {{ res.resumoComercial.subtotalExtras | number:'1.2-2' }}</strong></div>
           @if (viagemResultado(); as vr) {
-            <div><span>Viagem ({{ req.regimeDespesasViagem === 'Reembolso' ? 'ND 0%' : 'NF' }})</span><strong class="num">R$ {{ vr.resumo.totalGeral | number:'1.2-2' }}</strong></div>
+            <div><span>Viagem ({{ unidadesViagem.length }} loc.)</span><strong class="num">R$ {{ vr.resumo.totalGeral | number:'1.2-2' }}</strong></div>
           }
-          <div><span>Campo (p/ Viagem)</span><strong class="num">{{ res.resumoCampoParaViagem.tecnicosCampo }} téc × {{ res.resumoCampoParaViagem.diasUteisCampo }}d</strong></div>
+          <div><span>Equipe Campo</span><strong class="num">{{ res.resumoCampoParaViagem.tecnicosCampo }} téc × {{ res.resumoCampoParaViagem.diasUteisCampo }}d</strong></div>
           <div><span>Margem Base</span><strong class="num">{{ res.resumoComercial.margemBase * 100 | number:'1.1-1' }}%</strong></div>
         </div>
 
         @if (res.semaforoPisos.length > 0) {
           <div class="semaforo-box">
-            <small>Pisos mínimos</small>
+            <small>Pisos mínimos (por item)</small>
             @for (s of res.semaforoPisos; track s.codigo) {
               <div class="semaforo-item">
                 <span>
                   <span class="bolinha" [class.verde]="s.aprovado" [class.vermelha]="!s.aprovado"></span>
                   {{ s.rotulo }}
                 </span>
-                <strong class="num">R$ {{ s.valorAtual | number:'1.2-2' }}</strong>
+                <strong class="num">R$ {{ s.valorAtual | number:'1.2-2' }}/item</strong>
               </div>
             }
           </div>

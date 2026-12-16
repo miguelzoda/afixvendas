@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -14,14 +13,14 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiService, mensagemErro } from '../../core/api.service';
-import { ImportacaoPlanilha, InfoUf, ParametroRegional, ParametrosGerais, ResultadoImportacao, StatusChave } from '../../core/models';
+import { ImportacaoPlanilha, InfoUf, ParametroRegional, ParametrosGerais, ResultadoImportacao } from '../../core/models';
 import { ParametrosServicosTab } from './parametros-servicos';
 import { ParametrosIntegracoesTab } from './parametros-integracoes';
 
 @Component({
   selector: 'app-parametros',
   imports: [
-    FormsModule, RouterLink, DatePipe, CurrencyPipe, DecimalPipe, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
+    FormsModule, DatePipe, CurrencyPipe, DecimalPipe, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
     MatSelectModule, MatSlideToggleModule, MatCheckboxModule, MatProgressBarModule, MatTabsModule, ParametrosServicosTab, ParametrosIntegracoesTab,
   ],
   templateUrl: './parametros.html',
@@ -35,8 +34,6 @@ import { ParametrosIntegracoesTab } from './parametros-integracoes';
       background: var(--mat-sys-surface); color: inherit; font: inherit; text-align: right; }
     tr.alterado td { background: #fff4d6; }
     .acoes-linha { display: flex; gap: 8px; }
-    .atalho-ia { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .atalho-ia span { flex: 1; min-width: 240px; }
   `,
 })
 export class Parametros implements OnInit {
@@ -47,10 +44,6 @@ export class Parametros implements OnInit {
   regionais = signal<ParametroRegional[]>([]);
   importacoes = signal<ImportacaoPlanilha[]>([]);
   ufs = signal<InfoUf[]>([]);
-  chave = signal<StatusChave | null>(null);
-  novaChave = '';
-  testandoChave = signal(false);
-  erroChave = signal<string | null>(null);
   alterados = signal(new Set<number>());
 
   arquivo = signal<File | null>(null);
@@ -61,7 +54,6 @@ export class Parametros implements OnInit {
   ngOnInit() {
     this.carregar();
     this.api.ufs().subscribe(u => this.ufs.set(u));
-    this.api.statusChave().subscribe({ next: s => this.chave.set(s), error: () => {} });
   }
 
   carregar() {
@@ -95,27 +87,6 @@ export class Parametros implements OnInit {
       },
       error: e => { this.ocupado.set(false); this.erro.set(mensagemErro(e)); },
     });
-  }
-
-  // ---------- Pesquisa online ----------
-  salvarChave() {
-    if (!this.novaChave.trim()) return;
-    this.erroChave.set(null);
-    this.testandoChave.set(true);
-    this.api.salvarChave(this.novaChave).subscribe({
-      next: s => {
-        this.chave.set(s);
-        this.novaChave = '';
-        this.testandoChave.set(false);
-        this.snack.open('Chave válida e salva. A pesquisa online já está ativa.', 'OK', { duration: 5000 });
-      },
-      error: e => { this.testandoChave.set(false); this.erroChave.set(mensagemErro(e)); },
-    });
-  }
-
-  removerChave() {
-    if (!confirm('Remover a chave da pesquisa online?')) return;
-    this.api.removerChave().subscribe(s => this.chave.set(s));
   }
 
   // ---------- Gerais ----------

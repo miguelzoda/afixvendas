@@ -178,6 +178,9 @@ CREATE TABLE [OrcamentosServicos] (
     [TotalServicos] decimal(18,4) NOT NULL,
     [TotalExtras] decimal(18,4) NOT NULL,
     [TotalProposta] decimal(18,4) NOT NULL,
+    [AnoReferencia] int NOT NULL,
+    [UnidadesViagem] int NOT NULL,
+    [TotalViagem] decimal(18,4) NOT NULL,
     [RequerAprovacao] bit NOT NULL,
     [AprovadoPor] nvarchar(180) NULL,
     [AprovadoEm] datetime2 NULL,
@@ -187,6 +190,8 @@ CREATE TABLE [OrcamentosServicos] (
     [RequestJson] nvarchar(max) NOT NULL,
     [ResponseJson] nvarchar(max) NOT NULL,
     [SnapshotParametrosJson] nvarchar(max) NOT NULL,
+    [ViagemRequestJson] nvarchar(max) NULL,
+    [ViagemResponseJson] nvarchar(max) NULL,
     CONSTRAINT [PK_OrcamentosServicos] PRIMARY KEY ([Id])
 );
 GO
@@ -450,6 +455,14 @@ GO
 
 
 CREATE INDEX [IX_OAuthRefreshTokens_UsuarioId] ON [OAuthRefreshTokens] ([UsuarioId]);
+GO
+
+
+CREATE INDEX [IX_OrcamentosServicos_AnoReferencia] ON [OrcamentosServicos] ([AnoReferencia]);
+GO
+
+
+CREATE INDEX [IX_OrcamentosServicos_ClienteCnpj] ON [OrcamentosServicos] ([ClienteCnpj]);
 GO
 
 

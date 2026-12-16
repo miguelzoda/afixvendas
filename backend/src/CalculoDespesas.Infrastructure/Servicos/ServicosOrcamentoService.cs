@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CalculoDespesas.Domain.Servicos;
+using CalculoDespesas.Domain.Viagem;
 using CalculoDespesas.Infrastructure.Auth;
 using CalculoDespesas.Infrastructure.Data;
+using CalculoDespesas.Infrastructure.Localidade;
 using Microsoft.EntityFrameworkCore;
 
 namespace CalculoDespesas.Infrastructure.Servicos;
@@ -32,14 +34,18 @@ public record OrcamentoServicoResumoDto(
     DateTime? AprovadoEm,
     string CriadoPor,
     DateTime CriadoEm,
-    DateTime AtualizadoEm);
+    DateTime AtualizadoEm,
+    int AnoReferencia,
+    int UnidadesViagem,
+    decimal TotalViagem);
 
 public record OrcamentoServicoDetalheDto(
     OrcamentoServicoResumoDto Resumo,
     CalculoServicosRequest Request,
-    CalculoServicosResponse Response);
+    CalculoServicosResponse Response,
+    CalculoViagemV2Response? ViagemResponse = null);
 
-public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditoria)
+public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditoria, DistanciaService? distancias = null)
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web)
     {
@@ -62,9 +68,30 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
         return CalculadoraServicos.Calcular(req, refs.Comercial, refs.Cargos, refs.Matrizes, refs.Placas, refs.Civil);
     }
 
-    public async Task<List<OrcamentoServicoResumoDto>> ListarAsync(CancellationToken ct)
+    public async Task<List<OrcamentoServicoResumoDto>> ListarAsync(
+        string? busca = null,
+        int? ano = null,
+        string? status = null,
+        CancellationToken ct = default)
     {
-        var lista = await db.OrcamentosServicos.AsNoTracking()
+        var query = db.OrcamentosServicos.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(busca))
+        {
+            var term = busca.Trim().ToLower();
+            query = query.Where(o =>
+                (o.ClienteNome != null && o.ClienteNome.ToLower().Contains(term)) ||
+                (o.ClienteCnpj != null && o.ClienteCnpj.ToLower().Contains(term)) ||
+                o.Titulo.ToLower().Contains(term));
+        }
+
+        if (ano.HasValue && ano.Value > 0)
+            query = query.Where(o => o.AnoReferencia == ano.Value);
+
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<StatusOrcamentoServico>(status, true, out var st))
+            query = query.Where(o => o.Status == st);
+
+        var lista = await query
             .OrderByDescending(o => o.AtualizadoEm)
             .Take(200)
             .ToListAsync(ct);
@@ -79,7 +106,10 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
 
         var req = JsonSerializer.Deserialize<CalculoServicosRequest>(entity.RequestJson, JsonOpts)!;
         var resp = JsonSerializer.Deserialize<CalculoServicosResponse>(entity.ResponseJson, JsonOpts)!;
-        return new(ParaResumo(entity), req, resp);
+        var viagemResp = !string.IsNullOrWhiteSpace(entity.ViagemResponseJson)
+            ? JsonSerializer.Deserialize<CalculoViagemV2Response>(entity.ViagemResponseJson, JsonOpts)
+            : null;
+        return new(ParaResumo(entity), req, resp, viagemResp);
     }
 
     public async Task<OrcamentoServicoDetalheDto> SalvarAsync(
@@ -120,6 +150,7 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
         entity.ClienteCnpj = req.Cnpj;
         entity.ClienteNome = req.RazaoSocial;
         entity.SetorId = req.SetorId;
+        entity.AnoReferencia = req.AnoReferencia is > 2000 ? req.AnoReferencia.Value : entity.CriadoEm.Year;
         entity.TotalServicos = resp.ResumoComercial.SubtotalServicosArredondado;
         entity.TotalExtras = resp.ResumoComercial.SubtotalExtras;
         entity.TotalProposta = resp.ResumoComercial.TotalProposta;
@@ -128,8 +159,24 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
         entity.ResponseJson = JsonSerializer.Serialize(resp, JsonOpts);
         entity.SnapshotParametrosJson = JsonSerializer.Serialize(refs, JsonOpts);
 
+        var viagemResp = await CalcularViagemVinculadaAsync(req, refs.Comercial, ct);
+        if (viagemResp is not null && req.Viagem is not null)
+        {
+            entity.UnidadesViagem = req.Viagem.Unidades.Count;
+            entity.TotalViagem = viagemResp.Resumo.TotalGeral;
+            entity.ViagemRequestJson = JsonSerializer.Serialize(req.Viagem, JsonOpts);
+            entity.ViagemResponseJson = JsonSerializer.Serialize(viagemResp, JsonOpts);
+        }
+        else
+        {
+            entity.UnidadesViagem = 0;
+            entity.TotalViagem = 0m;
+            entity.ViagemRequestJson = null;
+            entity.ViagemResponseJson = null;
+        }
+
         await db.SaveChangesAsync(ct);
-        return new(ParaResumo(entity), req, resp);
+        return new(ParaResumo(entity), req, resp, viagemResp);
     }
 
     public async Task<OrcamentoServicoDetalheDto?> DuplicarRevisaoAsync(Guid origemId, string usuarioEmail, CancellationToken ct)
@@ -147,6 +194,7 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
         var resp = CalculadoraServicos.Calcular(req, refs.Comercial, refs.Cargos, refs.Matrizes, refs.Placas, refs.Civil);
         var agora = DateTime.UtcNow;
 
+        var viagemResp = await CalcularViagemVinculadaAsync(req, refs.Comercial, ct);
         var nova = new OrcamentoServico
         {
             Id = Guid.NewGuid(),
@@ -156,10 +204,13 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
             ClienteCnpj = orig.ClienteCnpj,
             ClienteNome = orig.ClienteNome,
             SetorId = orig.SetorId,
+            AnoReferencia = req.AnoReferencia is > 2000 ? req.AnoReferencia.Value : (orig.AnoReferencia > 2000 ? orig.AnoReferencia : agora.Year),
             Status = StatusOrcamentoServico.Rascunho,
             TotalServicos = resp.ResumoComercial.SubtotalServicosArredondado,
             TotalExtras = resp.ResumoComercial.SubtotalExtras,
             TotalProposta = resp.ResumoComercial.TotalProposta,
+            UnidadesViagem = viagemResp is not null && req.Viagem is not null ? req.Viagem.Unidades.Count : orig.UnidadesViagem,
+            TotalViagem = viagemResp?.Resumo.TotalGeral ?? orig.TotalViagem,
             RequerAprovacao = resp.RequerAprovacaoGlauco,
             CriadoPor = usuarioEmail,
             CriadoEm = agora,
@@ -167,10 +218,12 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
             RequestJson = JsonSerializer.Serialize(req, JsonOpts),
             ResponseJson = JsonSerializer.Serialize(resp, JsonOpts),
             SnapshotParametrosJson = JsonSerializer.Serialize(refs, JsonOpts),
+            ViagemRequestJson = req.Viagem is not null ? JsonSerializer.Serialize(req.Viagem, JsonOpts) : orig.ViagemRequestJson,
+            ViagemResponseJson = viagemResp is not null ? JsonSerializer.Serialize(viagemResp, JsonOpts) : orig.ViagemResponseJson,
         };
         db.OrcamentosServicos.Add(nova);
         await db.SaveChangesAsync(ct);
-        return new(ParaResumo(nova), req, resp);
+        return new(ParaResumo(nova), req, resp, viagemResp);
     }
 
     public async Task<OrcamentoServicoResumoDto?> SolicitarAprovacaoAsync(Guid id, string usuarioEmail, string perfil, CancellationToken ct)
@@ -201,6 +254,33 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
         return ParaResumo(entity);
     }
 
+    private async Task<CalculoViagemV2Response?> CalcularViagemVinculadaAsync(
+        CalculoServicosRequest req,
+        ParametrosComerciaisServicos comercial,
+        CancellationToken ct)
+    {
+        if (req.Viagem is null || req.Viagem.Unidades.Count == 0)
+            return null;
+
+        var pv = await db.ParametrosViagemV2.AsNoTracking().FirstAsync(ct);
+        var regionais = await db.ParametrosRegionais.AsNoTracking().ToListAsync(ct);
+        Dictionary<string, decimal>? distMap = null;
+        if (distancias is not null)
+        {
+            distMap = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            foreach (var u in req.Viagem.Unidades)
+            {
+                if (u.DistanciaKmOverride.HasValue || string.IsNullOrWhiteSpace(u.Cidade) || string.IsNullOrWhiteSpace(u.Uf))
+                    continue;
+                var chave = DistanciaService.ChaveCidade(u.Cidade, u.Uf);
+                if (distMap.ContainsKey(chave)) continue;
+                var km = await distancias.RodoviariaKmAsync(pv.BaseCidade, pv.BaseUf, u.Cidade, u.Uf, ct);
+                if (km.HasValue) distMap[chave] = km.Value;
+            }
+        }
+        return CalculadoraViagemV2.Calcular(req.Viagem, pv, comercial, regionais, distMap);
+    }
+
     private static OrcamentoServicoResumoDto ParaResumo(OrcamentoServico o) => new(
         o.Id,
         o.OrcamentoOrigemId,
@@ -219,5 +299,8 @@ public class ServicosOrcamentoService(AppDbContext db, AuditoriaService auditori
         o.AprovadoEm,
         o.CriadoPor,
         o.CriadoEm,
-        o.AtualizadoEm);
+        o.AtualizadoEm,
+        o.AnoReferencia > 0 ? o.AnoReferencia : o.CriadoEm.Year,
+        o.UnidadesViagem,
+        o.TotalViagem);
 }

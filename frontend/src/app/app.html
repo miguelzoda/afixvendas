@@ -31,6 +31,7 @@
             routerLinkActive="ativo"
             class="menu-item"
             [matTooltip]="recolhida() ? 'Ativo Imobilizado' : ''"
+            [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
             <mat-icon>domain</mat-icon>
@@ -41,6 +42,7 @@
             routerLinkActive="ativo"
             class="menu-item"
             [matTooltip]="recolhida() ? 'Estoque' : ''"
+            [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
             <mat-icon>inventory_2</mat-icon>
@@ -50,11 +52,12 @@
             routerLink="/historico"
             routerLinkActive="ativo"
             class="menu-item"
-            [matTooltip]="recolhida() ? 'Orçamentos' : ''"
+            [matTooltip]="recolhida() ? 'Clientes & Histórico' : ''"
+            [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
             <mat-icon>history</mat-icon>
-            @if (!recolhida()) { <span>Orçamentos</span> }
+            @if (!recolhida()) { <span>Clientes &amp; Histórico</span> }
           </a>
         }
 
@@ -64,6 +67,7 @@
             routerLinkActive="ativo"
             class="menu-item"
             [matTooltip]="recolhida() ? 'Central de Compras' : ''"
+            [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
             <mat-icon>shopping_bag</mat-icon>
@@ -78,6 +82,7 @@
             routerLinkActive="ativo"
             class="menu-item"
             [matTooltip]="recolhida() ? 'Parâmetros' : ''"
+            [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
             <mat-icon>tune</mat-icon>
@@ -87,17 +92,19 @@
             routerLink="/ia"
             routerLinkActive="ativo"
             class="menu-item"
-            [matTooltip]="recolhida() ? 'IA' : ''"
+            [matTooltip]="recolhida() ? 'Config. IA' : ''"
+            [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
             <mat-icon>smart_toy</mat-icon>
-            @if (!recolhida()) { <span>IA</span> }
+            @if (!recolhida()) { <span>Config. IA</span> }
           </a>
           <a
             routerLink="/usuarios"
             routerLinkActive="ativo"
             class="menu-item"
             [matTooltip]="recolhida() ? 'Usuários' : ''"
+            [matTooltipDisabled]="!recolhida()"
             matTooltipPosition="right"
           >
             <mat-icon>group</mat-icon>

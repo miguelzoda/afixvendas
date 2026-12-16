@@ -1,8 +1,10 @@
 using System.Security.Claims;
+using CalculoDespesas.Domain.Geo;
 using CalculoDespesas.Domain.Viagem;
 using CalculoDespesas.Infrastructure.Auth;
 using CalculoDespesas.Infrastructure.Data;
 using CalculoDespesas.Infrastructure.Exportacao;
+using CalculoDespesas.Infrastructure.Importacao;
 using CalculoDespesas.Infrastructure.Localidade;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -74,5 +76,81 @@ public class ViagemV2Controller(
         var nome = string.IsNullOrWhiteSpace(req.ClienteNome) ? "estimativa-viagem" : req.ClienteNome.Trim();
         var limpo = string.Concat(nome.Split(Path.GetInvalidFileNameChars()));
         return File(bytes, MimeXlsx, $"{limpo}-viagem.xlsx");
+    }
+
+    [HttpGet("importar-modelo")]
+    public IActionResult BaixarModeloImportacao() =>
+        File(ImportadorUnidades.Modelo(), MimeXlsx, "modelo-locais-afixvendas.xlsx");
+
+    [HttpPost("importar-planilha")]
+    public async Task<IActionResult> ImportarPlanilha(IFormFile? arquivo, CancellationToken ct)
+    {
+        if (arquivo is null || arquivo.Length == 0)
+            return BadRequest(new { erro = "Envie um arquivo .xlsx, .csv ou .txt." });
+
+        List<string[]> linhas;
+        await using var stream = arquivo.OpenReadStream();
+        if (arquivo.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            linhas = ImportadorUnidades.LerXlsx(stream);
+        }
+        else
+        {
+            using var reader = new StreamReader(stream);
+            var texto = await reader.ReadToEndAsync(ct);
+            linhas = ImportadorUnidades.LerTexto(texto);
+        }
+
+        if (linhas.Count == 0)
+            return BadRequest(new { erro = "A planilha está vazia." });
+
+        var analise = ImportadorUnidades.Analisar(linhas);
+        var temColunaTecnicos = analise.MapaSugerido.ContainsKey("tecnicos");
+        var opcoes = new OpcoesImportacao
+        {
+            TemCabecalho = analise.CabecalhoDetectado,
+            Mapa = analise.MapaSugerido,
+            TecnicosPadrao = 1,
+            BuscarCep = false,
+        };
+
+        var res = await ImportadorUnidades.InterpretarAsync(
+            linhas,
+            opcoes,
+            uf =>
+            {
+                var nomes = BaseIbgeOffline.NomesPorUf(uf).ToList();
+                if (uf.Equals("SP", StringComparison.OrdinalIgnoreCase))
+                    nomes.AddRange(["Alphaville", "Tamboré", "Granja Viana", "ABC", "São Bernardo", "São Caetano", "Taboão", "Jabaquara", "Cidade de Deus", "Unifieo", "Jardim Conceição", "Vila Yara"]);
+                return Task.FromResult(nomes);
+            },
+            145,
+            null);
+
+        var unidades = res.Unidades.Select(u =>
+        {
+            var ibge = BaseIbgeOffline.Buscar(u.Cidade, u.Uf);
+            return new UnidadeViagemV2Input
+            {
+                Nome = u.Descricao,
+                Cidade = ibge?.Nome ?? u.Cidade,
+                Uf = ibge?.Uf ?? u.Uf,
+                QtdeItens = u.QtdeItens,
+                QtdeTecnicos = temColunaTecnicos && u.QtdeTecnicos > 0 ? u.QtdeTecnicos : null,
+                ProdutividadeOverride = u.Produtividade,
+                QtdeLocais = u.QtdeLocais ?? 1,
+                DistanciaKmOverride = u.DistanciaKm,
+            };
+        }).ToList();
+
+        return Ok(new
+        {
+            unidades,
+            totalItens = unidades.Sum(u => u.QtdeItens),
+            linhasLidas = res.LinhasLidas,
+            ignoradasSemQuantidade = res.IgnoradasSemQuantidade,
+            rejeitadas = res.Rejeitadas,
+            correcoes = res.Correcoes,
+        });
     }
 }

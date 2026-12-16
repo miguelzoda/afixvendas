@@ -89,6 +89,21 @@ public class ViagemV2ApiTests : IDisposable
         Assert.Equal((byte)'P', bytes[0]);
         Assert.Equal((byte)'K', bytes[1]);
 
+        // 3b. Baixar modelo e importar planilha CSV com alias SP (Alphaville -> Barueri)
+        var modeloResp = await client.GetAsync("/api/v1/viagem/importar-modelo");
+        Assert.Equal(HttpStatusCode.OK, modeloResp.StatusCode);
+        var modeloBytes = await modeloResp.Content.ReadAsByteArrayAsync();
+        Assert.Equal((byte)'P', modeloBytes[0]);
+
+        using var form = new MultipartFormDataContent();
+        var csv = "Unidade;UF;Cidade;Itens\nCD Alphaville;SP;Alphaville;1200\nFilial Campinas;SP;Campinas;800\n";
+        form.Add(new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(csv)), "arquivo", "locais.csv");
+        var impResp = await client.PostAsync("/api/v1/viagem/importar-planilha", form);
+        Assert.Equal(HttpStatusCode.OK, impResp.StatusCode);
+        var impJson = await impResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(2000, impJson.GetProperty("totalItens").GetInt32());
+        Assert.Equal("Barueri", impJson.GetProperty("unidades")[0].GetProperty("cidade").GetString());
+
         // 4. Comercial não pode alterar ParametrosViagemV2 (403); Admin pode (200)
         var putNegado = await client.PutAsJsonAsync("/api/v1/viagem/parametros", new ParametrosViagemV2());
         Assert.Equal(HttpStatusCode.Forbidden, putNegado.StatusCode);

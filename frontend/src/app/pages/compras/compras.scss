@@ -29,6 +29,13 @@
   align-items: start;
 }
 
+.filtros-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
 .projetos-itens {
   display: flex;
   flex-direction: column;
@@ -74,6 +81,7 @@
 .proj-nums {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
 }
 
@@ -102,8 +110,22 @@
 
 .grid-caixinhas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+@media (max-width: 960px) {
+  .grid-caixinhas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .grid-caixinhas { grid-template-columns: 1fr; }
+}
+.caixinha-rodape {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  span { white-space: nowrap; }
 }
 
 .caixinha-card {
@@ -140,10 +162,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  align-items: center;
+  align-items: flex-start;
 }
-
-.btn-lancar { min-height: 44px; }
 
 .badge-origem {
   font-size: 11px;

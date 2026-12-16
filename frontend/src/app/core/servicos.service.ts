@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
   CalculoServicosRequest,
@@ -32,8 +32,12 @@ export class ServicosService {
     return firstValueFrom(this.http.post<CalculoServicosResponse>('/api/v1/servicos/calcular', req));
   }
 
-  listarOrcamentos(): Promise<OrcamentoServicoResumoDto[]> {
-    return firstValueFrom(this.http.get<OrcamentoServicoResumoDto[]>('/api/v1/servicos/orcamentos'));
+  listarOrcamentos(filtros?: { busca?: string; ano?: number | null; status?: string }): Promise<OrcamentoServicoResumoDto[]> {
+    let params = new HttpParams();
+    if (filtros?.busca?.trim()) params = params.set('busca', filtros.busca.trim());
+    if (filtros?.ano && filtros.ano > 0) params = params.set('ano', String(filtros.ano));
+    if (filtros?.status) params = params.set('status', filtros.status);
+    return firstValueFrom(this.http.get<OrcamentoServicoResumoDto[]>('/api/v1/servicos/orcamentos', { params }));
   }
 
   obterOrcamento(id: string): Promise<OrcamentoServicoDetalheDto> {

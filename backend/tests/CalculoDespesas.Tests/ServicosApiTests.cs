@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CalculoDespesas.Domain.Seguranca;
 using CalculoDespesas.Domain.Servicos;
+using CalculoDespesas.Domain.Viagem;
 using CalculoDespesas.Infrastructure.Auth;
 using CalculoDespesas.Infrastructure.Data;
 using CalculoDespesas.Infrastructure.Servicos;
@@ -69,10 +70,18 @@ public class ServicosApiTests : IDisposable
         var req = new CalculoServicosRequest
         {
             Titulo = "Teste Snapshot Indústria",
+            Cnpj = "12.345.678/0001-99",
+            RazaoSocial = "Indústria Teste SA",
+            AnoReferencia = 2026,
             SetorId = 6,
             QtdInventario = 5000,
             QtdContabil = 5000,
             QtdAvaliacao = 5000,
+            Viagem = new CalculoViagemV2Request
+            {
+                ClienteNome = "Indústria Teste SA",
+                Unidades = [new UnidadeViagemV2Input { Nome = "Matriz", Cidade = "Campinas", Uf = "SP", QtdeItens = 5000, DistanciaKmOverride = 95m }],
+            },
         };
 
         var salvarResp = await client.PostAsJsonAsync("/api/v1/servicos/orcamentos", req);
@@ -101,12 +110,20 @@ public class ServicosApiTests : IDisposable
         var detalhe = await client.GetFromJsonAsync<OrcamentoServicoDetalheDto>($"/api/v1/servicos/orcamentos/{orcId}", JsonOpts);
         Assert.Equal(totalOriginal, detalhe!.Resumo.TotalProposta);
 
-        // 5. Duplicar revisão recalcula com nova tabela e gera Rev. 2
+        // 5. Duplicar revisão recalcula com nova tabela, preserva Viagem vinculada e gera Rev. 2
         var dupResp = await client.PostAsync($"/api/v1/servicos/orcamentos/{orcId}/duplicar", null);
         Assert.Equal(HttpStatusCode.OK, dupResp.StatusCode);
         var rev2 = await dupResp.Content.ReadFromJsonAsync<OrcamentoServicoDetalheDto>(JsonOpts);
         Assert.Equal(2, rev2!.Resumo.Revisao);
         Assert.True(rev2.Resumo.TotalProposta > totalOriginal);
+        Assert.Equal(1, rev2.Resumo.UnidadesViagem);
+        Assert.True(rev2.Resumo.TotalViagem > 0m);
+        Assert.NotNull(rev2.ViagemResponse);
+
+        // 5b. Filtrar orçamentos por busca, ano e status
+        var listResp = await client.GetFromJsonAsync<List<OrcamentoServicoResumoDto>>("/api/v1/servicos/orcamentos?busca=Ind%C3%BAstria&ano=2026&status=Rascunho", JsonOpts);
+        Assert.NotNull(listResp);
+        Assert.Contains(listResp!, o => o.Id == rev2.Resumo.Id);
 
         // 6. Admin aprova orçamento
         var aprovarOk = await client.PostAsync($"/api/v1/servicos/orcamentos/{orcId}/aprovar", null);

@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.service';
 
 @Component({
@@ -16,7 +17,7 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
   imports: [
     FormsModule, DatePipe,
     MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule,
-    MatButtonModule, MatIconModule, MatSlideToggleModule,
+    MatButtonModule, MatIconModule, MatSlideToggleModule, MatTooltipModule,
   ],
   template: `
     <h1>Usuários e Perfis</h1>
@@ -42,7 +43,10 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
         </mat-form-field>
         <mat-form-field class="w-sm">
           <mat-label>Senha (mín. 8)</mat-label>
-          <input matInput type="password" name="senha" [(ngModel)]="novaSenha" required />
+          <input matInput [type]="mostrarSenha() ? 'text' : 'password'" name="senha" [(ngModel)]="novaSenha" required />
+          <button matSuffix mat-icon-button type="button" (click)="mostrarSenha.set(!mostrarSenha())" aria-label="Mostrar ou ocultar senha">
+            <mat-icon>{{ mostrarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
         </mat-form-field>
         <mat-form-field class="w-sm">
           <mat-label>Perfil</mat-label>
@@ -52,7 +56,7 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
             <mat-option value="Admin">Admin</mat-option>
           </mat-select>
         </mat-form-field>
-        <button mat-flat-button color="primary" type="submit" [disabled]="salvando()">
+        <button mat-flat-button color="primary" type="submit" class="btn-primario" [disabled]="salvando()">
           <mat-icon>person_add</mat-icon> Criar
         </button>
       </form>
@@ -77,17 +81,31 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
                 <td>{{ u.nome }}</td>
                 <td class="mono">{{ u.email }}</td>
                 <td>
-                  <select class="select-inline" [ngModel]="u.perfil" (ngModelChange)="alterarPerfil(u, $event)">
-                    <option value="Comercial">Comercial</option>
-                    <option value="Compras">Compras</option>
-                    <option value="Admin">Admin</option>
-                  </select>
+                  <mat-form-field appearance="outline" class="select-tabela">
+                    <mat-select
+                      [ngModel]="u.perfil"
+                      (ngModelChange)="alterarPerfil(u, $event)"
+                      [disabled]="ehProprioUsuario(u)"
+                      [matTooltip]="ehProprioUsuario(u) ? 'Você não pode alterar seu próprio perfil' : ''"
+                    >
+                      <mat-option value="Comercial">Comercial</mat-option>
+                      <mat-option value="Compras">Compras</mat-option>
+                      <mat-option value="Admin">Admin</mat-option>
+                    </mat-select>
+                  </mat-form-field>
                 </td>
                 <td>
-                  <mat-slide-toggle [checked]="u.ativo" (change)="alternarAtivo(u, $event.checked)"></mat-slide-toggle>
+                  <mat-slide-toggle
+                    [checked]="u.ativo"
+                    (change)="alternarAtivo(u, $event.checked)"
+                    [disabled]="ehProprioUsuario(u)"
+                    [matTooltip]="ehProprioUsuario(u) ? 'Você não pode desativar sua própria conta' : ''"
+                  ></mat-slide-toggle>
                 </td>
                 <td>{{ u.ultimoAcessoEm ? (u.ultimoAcessoEm | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
               </tr>
+            } @empty {
+              <tr><td colspan="5" class="muted">Nenhum usuário cadastrado.</td></tr>
             }
           </tbody>
         </table>
@@ -95,14 +113,8 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
     </mat-card>
   `,
   styles: [`
-    .card-pad { padding: 20px; }
-    .select-inline {
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--gray-300, #b7c0ce);
-      background: #fff;
-      font-family: inherit;
-    }
+    .card-pad { padding: 20px; margin-bottom: 16px; }
+    .select-tabela { width: 145px; margin: -6px 0; }
   `],
 })
 export class UsuariosPage implements OnInit {
@@ -110,6 +122,7 @@ export class UsuariosPage implements OnInit {
 
   readonly usuarios = signal<UsuarioResumo[]>([]);
   readonly salvando = signal(false);
+  readonly mostrarSenha = signal(false);
   readonly mensagem = signal<string | null>(null);
   readonly erro = signal<string | null>(null);
 
@@ -162,6 +175,11 @@ export class UsuariosPage implements OnInit {
     await this.atualizar(u, u.perfil, ativo);
   }
 
+  ehProprioUsuario(u: UsuarioResumo): boolean {
+    const atual = this.auth.usuario()?.email?.toLowerCase();
+    return !!atual && u.email.toLowerCase() === atual;
+  }
+
   private async atualizar(u: UsuarioResumo, perfil: PerfilUsuario, ativo: boolean): Promise<void> {
     this.erro.set(null);
     this.mensagem.set(null);
@@ -171,6 +189,7 @@ export class UsuariosPage implements OnInit {
       await this.carregar();
     } catch {
       this.erro.set('Erro ao atualizar usuário.');
+      await this.carregar();
     }
   }
 }

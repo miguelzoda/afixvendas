@@ -72,6 +72,8 @@ public record CalculoServicosRequest
     public PrazoPagamentoComercial PrazoPagamento { get; init; } = PrazoPagamentoComercial.Ate30;
     public RegimeDespesasViagem RegimeDespesasViagem { get; init; } = RegimeDespesasViagem.Reembolso;
     public decimal DescontoPercentual { get; init; }
+    public int? AnoReferencia { get; init; }
+    public CalculoDespesas.Domain.Viagem.CalculoViagemV2Request? Viagem { get; init; }
 
     // Overrides manuais por cargo: chave = "{Etapa}:{CargoCodigo}" (ex.: "Campo:SUP_INV")
     public Dictionary<string, decimal>? HorasPorCargoOverride { get; init; }

@@ -184,7 +184,7 @@ interface McpStatusAdminDto {
   `,
   styles: `
     .grade-int { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
-    .col-form { display: flex; flex-direction: column; gap: 6px; }
+    .col-form { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
     .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn-primario { background: var(--navy-700, #002449) !important; color: #ffffff !important; }
     .lista-mcp { margin: 8px 0 12px; padding-left: 18px; font-size: 0.86rem; }
@@ -218,19 +218,26 @@ export class ParametrosIntegracoesTab implements OnInit {
   }
 
   async carregar(): Promise<void> {
-    try {
-      const [c, app, mcp] = await Promise.all([
-        this.crmSvc.obterConfig(),
-        this.comprasSvc.statusAppDespesas(),
-        firstValueFrom(this.http.get<McpStatusAdminDto>('/api/v1/mcp/admin/status')),
-      ]);
-      this.crm.set(c);
-      this.baseUrlEdit = c.baseUrl;
-      this.ambienteEdit = c.ambiente;
-      this.appStatus.set(app);
-      this.mcp.set(mcp);
-    } catch (e: unknown) {
-      this.snack.open(mensagemErro(e), 'OK', { duration: 4000 });
+    const [resCrm, resApp, resMcp] = await Promise.allSettled([
+      this.crmSvc.obterConfig(),
+      this.comprasSvc.statusAppDespesas(),
+      firstValueFrom(this.http.get<McpStatusAdminDto>('/api/v1/mcp/admin/status')),
+    ]);
+
+    if (resCrm.status === 'fulfilled') {
+      this.crm.set(resCrm.value);
+      this.baseUrlEdit = resCrm.value.baseUrl;
+      this.ambienteEdit = resCrm.value.ambiente;
+    } else {
+      this.snack.open(mensagemErro(resCrm.reason), 'OK', { duration: 4000 });
+    }
+
+    if (resApp.status === 'fulfilled') {
+      this.appStatus.set(resApp.value);
+    }
+
+    if (resMcp.status === 'fulfilled') {
+      this.mcp.set(resMcp.value);
     }
   }
 

@@ -31,8 +31,20 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
     MatTooltipModule,
   ],
   template: `
-    <h1>IA · Google Gemini</h1>
+    <h1>Config. IA · Google Gemini</h1>
     <p class="muted">Cotação online de viagem e extração de escopo com teto mensal.</p>
+
+    @if (erro() && !p()) {
+      <div class="alerta erro" role="alert">
+        <mat-icon>error</mat-icon>
+        <span>{{ erro() }}</span>
+        <button mat-stroked-button type="button" (click)="carregar()" style="margin-left: auto;">Tentar novamente</button>
+      </div>
+    }
+
+    @if (carregando()) {
+      <mat-progress-bar mode="indeterminate" style="margin-bottom: 12px;" />
+    }
 
     @if (p(); as p) {
       <div
@@ -100,6 +112,7 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
                 type="button"
                 (click)="mostrar.set(!mostrar())"
                 [matTooltip]="mostrar() ? 'Ocultar' : 'Mostrar'"
+                aria-label="Mostrar ou ocultar chave"
               >
                 <mat-icon>{{ mostrar() ? 'visibility_off' : 'visibility' }}</mat-icon>
               </button>
@@ -249,8 +262,6 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
           }
         </mat-card-content>
       </mat-card>
-    } @else {
-      <mat-progress-bar mode="indeterminate" />
     }
   `,
   styles: `
@@ -266,7 +277,7 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
     .cheio { width: 100%; }
     .botoes { display: flex; gap: 8px; flex-wrap: wrap; }
     .modelos { margin-bottom: 8px; flex-wrap: wrap; }
-    .linha-teto { display: flex; gap: 12px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+    .linha-teto { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; flex-wrap: wrap; }
     .campo-teto { max-width: 190px; }
     .barra-teto { margin-top: 4px; display: flex; flex-direction: column; gap: 6px; }
     .barra-topo { display: flex; justify-content: space-between; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
@@ -287,6 +298,7 @@ export class Ia implements OnInit {
 
   readonly p = signal<PainelGeminiDto | null>(null);
   readonly teste = signal<ResultadoTesteGeminiDto | null>(null);
+  readonly carregando = signal(true);
   readonly testando = signal(false);
   readonly salvando = signal(false);
   readonly mostrar = signal(false);
@@ -306,12 +318,16 @@ export class Ia implements OnInit {
   }
 
   async carregar(): Promise<void> {
+    this.carregando.set(true);
+    this.erro.set(null);
     try {
       const painel = await this.geminiSvc.painelGemini();
       this.p.set(painel);
       this.tetoEditavel = painel.status.tetoMensalUsd;
     } catch (e: unknown) {
       this.erro.set(mensagemErro(e));
+    } finally {
+      this.carregando.set(false);
     }
   }
 

@@ -119,7 +119,7 @@ export const TIPOS_LOCAL: { valor: TipoLocalInventario; nome: string; icone: str
   { valor: 'Simples', nome: 'Simples', icone: 'check_circle', dica: 'Endereçado e organizado — sem acréscimo' },
   { valor: 'Complexo', nome: 'Complexo (+20%)', icone: 'account_tree', dica: 'Muitos endereços, níveis altos ou difícil acesso — +20% no custo' },
   { valor: 'Desorganizado', nome: 'Desorganizado (+35%)', icone: 'warning', dica: 'Itens misturados, sem endereçamento — +35% no custo' },
-  { valor: 'Risco', nome: 'De risco', icone: 'gpp_maybe', dica: 'Área de risco — o valor precisa da análise do Glauco' },
+  { valor: 'Risco', nome: 'De risco', icone: 'gpp_maybe', dica: 'Área de risco — requer aprovação gerencial' },
 ];
 
 export const PREMISSAS_PADRAO: PremissasInventario = {

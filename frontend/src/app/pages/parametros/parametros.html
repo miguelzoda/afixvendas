@@ -1,7 +1,7 @@
 <h1>Parâmetros</h1>
 <p class="muted">Configurações de Serviços, Integrações e Viagem.</p>
 
-<mat-tab-group mat-stretch-tabs="false" animationDuration="120ms">
+<mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
   <mat-tab label="Serviços (Ativo Imobilizado)">
     <div style="padding-top: 14px;">
       <app-parametros-servicos />
@@ -18,14 +18,6 @@
 @if (erro()) {
   <div class="alerta erro"><mat-icon>error</mat-icon><span>{{ erro() }}</span></div>
 }
-
-<mat-card appearance="outlined" id="pesquisa-online">
-  <mat-card-content class="atalho-ia">
-    <mat-icon>smart_toy</mat-icon>
-    <span>A chave da pesquisa online, o modelo de IA e o consumo de créditos ficam na tela <b>Pesquisa com IA</b>.</span>
-    <a mat-flat-button routerLink="/ia"><mat-icon>arrow_forward</mat-icon> Abrir</a>
-  </mat-card-content>
-</mat-card>
 
 <mat-card appearance="outlined">
   <mat-card-header><mat-card-title>Importar planilha de cálculo</mat-card-title></mat-card-header>
@@ -107,34 +99,34 @@
         </mat-form-field>
       </div>
       <div class="linha">
-        <mat-form-field>
-          <mat-label>Carro alugado: custo por km (combustível + pedágio)</mat-label>
+        <mat-form-field class="w-md">
+          <mat-label>Carro alugado (R$/km)</mat-label>
           <span matTextPrefix>R$&nbsp;</span>
           <input matInput type="number" min="0" step="0.05" [ngModel]="g.custoKmCarro" (ngModelChange)="patchGerais({ custoKmCarro: $event })" />
           <span matTextSuffix>/km</span>
         </mat-form-field>
-        <mat-form-field>
-          <mat-label>Ônibus: tarifa estimada por km (sem pesquisa online)</mat-label>
+        <mat-form-field class="w-md">
+          <mat-label>Ônibus (R$/km)</mat-label>
           <span matTextPrefix>R$&nbsp;</span>
           <input matInput type="number" min="0" step="0.01" [ngModel]="g.tarifaOnibusKm" (ngModelChange)="patchGerais({ tarifaOnibusKm: $event })" />
           <span matTextSuffix>/km</span>
         </mat-form-field>
       </div>
       <div class="linha">
-        <mat-form-field>
-          <mat-label>Cidade-base da equipe (origem das viagens)</mat-label>
+        <mat-form-field class="w-lg">
+          <mat-label>Cidade-base da equipe</mat-label>
           <input matInput [ngModel]="g.cidadeOrigem" (ngModelChange)="patchGerais({ cidadeOrigem: $event })" />
         </mat-form-field>
-        <mat-form-field>
-          <mat-label>UF de origem</mat-label>
+        <mat-form-field class="w-xs">
+          <mat-label>UF</mat-label>
           <mat-select [value]="g.ufOrigem" (selectionChange)="patchGerais({ ufOrigem: $event.value })">
             @for (u of ufs(); track u.uf) { <mat-option [value]="u.uf">{{ u.uf }}</mat-option> }
           </mat-select>
         </mat-form-field>
       </div>
       <div class="linha">
-        <mat-form-field class="largo">
-          <mat-label>Cidades com equipe própria (sem hospedagem por perto)</mat-label>
+        <mat-form-field class="w-lg">
+          <mat-label>Bases sem hospedagem</mat-label>
           <input matInput [ngModel]="g.basesSemHospedagem" (ngModelChange)="patchGerais({ basesSemHospedagem: $event })"
                  placeholder="São Paulo/SP; Rio de Janeiro/RJ" />
           <mat-hint>Cidade/UF separadas por ponto e vírgula</mat-hint>
@@ -217,7 +209,7 @@
           Usar "Passagem com antecedência" quando o início for daqui a {{ g.diasAntecedenciaPassagem }}+ dias (a planilha não usa)
         </mat-slide-toggle>
       </div>
-      <button mat-flat-button (click)="salvarGerais()"><mat-icon>save</mat-icon> Salvar parâmetros gerais</button>
+      <button mat-flat-button class="btn-primario" (click)="salvarGerais()" [disabled]="ocupado()"><mat-icon>save</mat-icon> Salvar parâmetros gerais</button>
     </mat-card-content>
   </mat-card>
 }

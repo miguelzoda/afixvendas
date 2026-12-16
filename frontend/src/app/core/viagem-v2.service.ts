@@ -6,7 +6,17 @@ import {
   CalculoViagemV2Response,
   MunicipioBuscaDto,
   ParametrosViagemV2Dto,
+  UnidadeViagemV2Input,
 } from './viagem-v2.models';
+
+export interface ResultadoImportacaoViagemDto {
+  unidades: UnidadeViagemV2Input[];
+  totalItens: number;
+  linhasLidas: number;
+  ignoradasSemQuantidade: number;
+  rejeitadas: { linha: number; motivo: string; conteudo: string }[];
+  correcoes: { linha: number; campo: string; de: string; para: string }[];
+}
 
 @Injectable({ providedIn: 'root' })
 export class ViagemV2Service {
@@ -33,6 +43,18 @@ export class ViagemV2Service {
   exportarExcel(req: CalculoViagemV2Request): Promise<Blob> {
     return firstValueFrom(
       this.http.post('/api/v1/viagem/exportar/excel', req, { responseType: 'blob' }),
+    );
+  }
+
+  importarPlanilha(arquivo: File): Promise<ResultadoImportacaoViagemDto> {
+    const form = new FormData();
+    form.append('arquivo', arquivo);
+    return firstValueFrom(this.http.post<ResultadoImportacaoViagemDto>('/api/v1/viagem/importar-planilha', form));
+  }
+
+  baixarModeloImportacao(): Promise<Blob> {
+    return firstValueFrom(
+      this.http.get('/api/v1/viagem/importar-modelo', { responseType: 'blob' }),
     );
   }
 }
