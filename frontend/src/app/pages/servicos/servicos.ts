@@ -36,6 +36,13 @@ import { RelatorioViagemPdfService } from '../../core/relatorio-viagem-pdf.servi
 import { MapaViagemComponent } from '../../shared/mapa-viagem';
 import { MontadorPlacasComponent } from './montador-placas';
 import {
+  CronogramaViagem,
+  ModoCronogramaViagem,
+  construirCronogramaViagem,
+  proximaSegundaIso,
+  rotuloModalViagem,
+} from './cronograma-viagem';
+import {
   CalculoViagemV2Request,
   CalculoViagemV2Response,
   EstrategiaFds,
@@ -100,9 +107,15 @@ export class ServicosPage implements OnInit {
   readonly sujo = signal(false);
   readonly mostrarPainelIa = signal(false);
   readonly visitouPasso2 = signal(false);
+  readonly visitouPasso3 = signal(false);
+  readonly visitouPasso4 = signal(false);
 
-  // Navegação guiada 4 passos
+  // Navegação guiada 5 passos
   abaAtiva = 0;
+
+  // Cronograma de campo
+  dataInicioViagem = proximaSegundaIso();
+  modoCronograma: ModoCronogramaViagem = 'Sequencial';
 
   // Viagem V2 + IBGE + Mapa + Importação
   readonly viagemResultado = signal<CalculoViagemV2Response | null>(null);
@@ -211,6 +224,8 @@ export class ServicosPage implements OnInit {
         this.viagemResultado.set(detalhe.viagemResponse ?? null);
         this.sujo.set(false);
         this.visitouPasso2.set(true);
+        this.visitouPasso3.set(true);
+        this.visitouPasso4.set(Boolean(detalhe.viagemResponse));
         this.viagemSuja = false;
         if (abaSolicitada !== null) {
           this.abaAtiva = abaSolicitada;
@@ -222,6 +237,8 @@ export class ServicosPage implements OnInit {
         this.unidadesViagem = [];
         this.viagemResultado.set(null);
         this.visitouPasso2.set(false);
+        this.visitouPasso3.set(false);
+        this.visitouPasso4.set(false);
         const cliente = qp.get('cliente');
         const cnpj = qp.get('cnpj');
         const setor = Number(qp.get('setor'));
@@ -269,16 +286,35 @@ export class ServicosPage implements OnInit {
   }
 
   passo3Concluido(): boolean {
-    return Boolean(this.viagemResultado());
+    return this.visitouPasso3() || Boolean(this.resumoSalvo());
+  }
+
+  passo4Concluido(): boolean {
+    return Boolean(this.viagemResultado()) || (this.visitouPasso4() && this.unidadesViagem.length === 0);
+  }
+
+  passo5Concluido(): boolean {
+    return Boolean(this.resumoSalvo());
   }
 
   progressoPercentual(): number {
     return (
-      (this.passo1Concluido() ? 25 : 0) +
-      (this.passo2Concluido() ? 25 : 0) +
-      (this.passo3Concluido() ? 25 : 0) +
-      (this.resumoSalvo() ? 25 : 0)
+      (this.passo1Concluido() ? 20 : 0) +
+      (this.passo2Concluido() ? 20 : 0) +
+      (this.passo3Concluido() ? 20 : 0) +
+      (this.passo4Concluido() ? 20 : 0) +
+      (this.passo5Concluido() ? 20 : 0)
     );
+  }
+
+  proximoPassoRotulo(): string {
+    const rotulos: Record<number, string> = {
+      0: 'Escopo & Placas',
+      1: 'Comercial & Equipe',
+      2: 'Viagem & Cronograma',
+      3: 'Resumo & CRM',
+    };
+    return rotulos[this.abaAtiva] ?? 'Continuar';
   }
 
   irParaAba(indice: number): void {
@@ -288,9 +324,39 @@ export class ServicosPage implements OnInit {
 
   async aoTrocarAba(indice: number): Promise<void> {
     if (indice >= 1) this.visitouPasso2.set(true);
-    if (indice === 2 && this.unidadesViagem.length > 0 && (!this.viagemResultado() || this.viagemSuja)) {
+    if (indice >= 2) this.visitouPasso3.set(true);
+    if (indice >= 3) this.visitouPasso4.set(true);
+    if (indice === 3 && this.unidadesViagem.length > 0 && (!this.viagemResultado() || this.viagemSuja)) {
       await this.calcularViagem();
     }
+  }
+
+  cronogramaAtual(): CronogramaViagem | null {
+    const vr = this.viagemResultado();
+    if (!vr || vr.unidades.length === 0) return null;
+    return construirCronogramaViagem(vr.unidades, this.dataInicioViagem, this.modoCronograma);
+  }
+
+  categoriasViagemResumo(): Array<{ rotulo: string; valor: number; pct: number }> {
+    const r = this.viagemResultado()?.resumo;
+    if (!r) return [];
+    const base = Math.max(r.totalGeral, 1);
+    const item = (rotulo: string, valor: number) => ({
+      rotulo,
+      valor,
+      pct: Math.min(100, Math.round((valor / base) * 1000) / 10),
+    });
+    return [
+      item('Hospedagem', r.hospedagem),
+      item('Alimentação', r.alimentacao),
+      item('Aéreo', r.aereo),
+      item('Veículo / Desloc.', r.veiculoEDeslocamento),
+      item('Locomoção Local', r.locomocao),
+      item(
+        r.impostos > 0 ? `Outros + Imp. (${(r.aliquotaImposto * 100).toFixed(1)}%)` : 'Outros (10%)',
+        r.outros + r.impostos,
+      ),
+    ];
   }
 
   totalItensUnidades(): number {
@@ -436,6 +502,9 @@ export class ServicosPage implements OnInit {
     this.feedback.set(null);
     this.erro.set(null);
     this.sujo.set(false);
+    this.visitouPasso2.set(false);
+    this.visitouPasso3.set(false);
+    this.visitouPasso4.set(false);
     this.abaAtiva = 0;
     void this.router.navigate(['/']);
     void this.recalcular();
@@ -650,7 +719,7 @@ export class ServicosPage implements OnInit {
     this.viagemSuja = true;
     this.sujo.set(true);
     this.sincronizarItensSeAtivo();
-    if (this.abaAtiva === 2) {
+    if (this.abaAtiva === 3) {
       void this.calcularViagem();
     }
   }
@@ -662,7 +731,7 @@ export class ServicosPage implements OnInit {
     this.sincronizarItensSeAtivo();
     if (this.unidadesViagem.length === 0) {
       this.viagemResultado.set(null);
-    } else if (this.abaAtiva === 2) {
+    } else if (this.abaAtiva === 3) {
       void this.calcularViagem();
     }
   }
@@ -971,7 +1040,7 @@ export class ServicosPage implements OnInit {
   baixarRelatorioViagemPdf(): void {
     const resp = this.viagemResultado();
     if (!resp) return;
-    this.pdfSvc.gerar(this.montarViagemRequest(), resp);
+    this.pdfSvc.gerar(this.montarViagemRequest(), resp, this.cronogramaAtual());
   }
 
   async baixarRelatorioViagemExcel(): Promise<void> {
@@ -999,18 +1068,7 @@ export class ServicosPage implements OnInit {
   }
 
   rotuloModal(modal: string): string {
-    const mapa: Record<string, string> = {
-      BateVolta: 'Bate-volta',
-      BateVoltaCarro: 'Bate-volta',
-      CarroBase: 'Carro da base',
-      AviaoComCarro: 'Avião + Carro',
-      AviaoCarro: 'Avião + Carro',
-      AviaoSemCarro: 'Avião s/ Carro',
-      Onibus: 'Ônibus',
-      PoloTransfer: 'Traslado Polo',
-      TransferAeroporto: 'Transfer Aeroporto',
-    };
-    return mapa[modal] ?? modal;
+    return rotuloModalViagem(modal);
   }
 
   private resolverAbaQueryParam(raw: string | null): number | null {
@@ -1019,17 +1077,23 @@ export class ServicosPage implements OnInit {
     const aliases: Record<string, number> = {
       cliente: 0,
       locais: 0,
+      escopo: 1,
       servicos: 1,
       placas: 1,
-      viagem: 2,
-      mapa: 2,
-      resumo: 3,
-      crm: 3,
-      proposta: 3,
+      civil: 1,
+      comercial: 2,
+      equipe: 2,
+      ajustes: 2,
+      viagem: 3,
+      mapa: 3,
+      cronograma: 3,
+      resumo: 4,
+      crm: 4,
+      proposta: 4,
     };
     if (norm in aliases) return aliases[norm];
     const num = Number(norm);
-    return Number.isInteger(num) && num >= 0 && num <= 3 ? num : null;
+    return Number.isInteger(num) && num >= 0 && num <= 4 ? num : null;
   }
 
   private montarViagemRequest(): CalculoViagemV2Request {

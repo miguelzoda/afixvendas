@@ -435,7 +435,7 @@ const CODIGOS_PLAQUETA = new Set([
       }
     }
     .inp-qtd {
-      width: 54px;
+      width: 60px;
       height: 26px;
       padding: 2px 4px;
       text-align: center;
@@ -444,7 +444,7 @@ const CODIGOS_PLAQUETA = new Set([
     }
     @media (max-width: 1360px) {
       .step-500 { display: none; }
-      .col-material { min-width: 96px; }
+      .col-material { min-width: 90px; }
     }
     .col-sub { white-space: nowrap !important; }
     .col-sub strong {
