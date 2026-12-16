@@ -1,35 +1,27 @@
 <div class="hero-orcamento">
   <div class="hero-topo">
     <div class="hero-id">
-      <div class="hero-badges">
-        <span class="hero-pill">Ativo Imobilizado</span>
+      <div class="hero-title-row">
+        <h1>{{ req.titulo?.trim() || req.razaoSocial?.trim() || 'Novo Orçamento' }}</h1>
         @if (resumoSalvo(); as r) {
           <span class="hero-cod">Rev. {{ r.revisao }} · {{ formatarStatus(r.status) }}</span>
         } @else {
-          <span class="hero-cod">Novo rascunho</span>
+          <span class="hero-cod">Rascunho</span>
         }
         @if (sujo()) {
           <span class="hero-pill warn"><span class="status-dot warn"></span> Não salvo</span>
         } @else if (resumoSalvo()) {
           <span class="hero-pill ok"><span class="status-dot ok"></span> Salvo</span>
         }
-        @if (resultado()?.requerAprovacaoGlauco) {
-          <span class="hero-pill err">Requer Aprovação</span>
-        } @else if (resultado()) {
-          <span class="hero-pill ok">Pisos OK</span>
-        }
       </div>
-      <h1>{{ req.titulo?.trim() || req.razaoSocial?.trim() || 'Novo Orçamento' }}</h1>
-      <p class="hero-sub">
-        @if (req.razaoSocial?.trim()) {
+      @if (req.razaoSocial?.trim() || req.cnpj?.trim()) {
+        <p class="hero-sub">
           {{ req.razaoSocial }}
           @if (req.cnpj?.trim()) { · <span class="mono">{{ req.cnpj }}</span> }
           @if (req.anoReferencia) { · {{ req.anoReferencia }} }
           @if (resultado()?.resumoComercial?.setorNome; as setor) { · {{ setor }} }
-        } @else {
-          Serviços por hora, montagem de placas (AfixPrice) e logística de viagem.
-        }
-      </p>
+        </p>
+      }
     </div>
 
     <div class="hero-acoes">
@@ -71,33 +63,6 @@
       </button>
     </div>
   </div>
-
-  @if (resultado(); as resHero) {
-    <div class="hero-kpis">
-      <div class="hero-kpi destaque">
-        <span>Total Proposta P&amp;S</span>
-        <strong class="num">R$ {{ resHero.resumoComercial.totalProposta | number:'1.2-2' }}</strong>
-      </div>
-      <div class="hero-kpi">
-        <span>Serviços</span>
-        <strong class="num">R$ {{ resHero.resumoComercial.subtotalServicosArredondado | number:'1.2-2' }}</strong>
-      </div>
-      <div class="hero-kpi">
-        <span>Placas / Civil / Extras</span>
-        <strong class="num">R$ {{ resHero.resumoComercial.subtotalExtras | number:'1.2-2' }}</strong>
-      </div>
-      <div class="hero-kpi">
-        <span>@if (viagemResultado()) { Viagem ({{ unidadesViagem.length }} loc.) } @else { Equipe Campo }</span>
-        <strong class="num">
-          @if (viagemResultado(); as vrHero) {
-            R$ {{ vrHero.resumo.totalGeral | number:'1.2-2' }}
-          } @else {
-            {{ resHero.resumoCampoParaViagem.tecnicosCampo }} téc × {{ resHero.resumoCampoParaViagem.diasUteisCampo }}d
-          }
-        </strong>
-      </div>
-    </div>
-  }
 
   <div class="hero-progresso">
     <div class="hero-progresso-fill" [style.width.%]="progressoPercentual()"></div>
