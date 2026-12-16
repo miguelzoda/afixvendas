@@ -60,6 +60,8 @@ export class ComprasPage implements OnInit {
   readonly filtroOrigem = signal<OrigemLancamentoCompra | ''>('');
 
   exibirNovoProjeto = signal(false);
+  exibirLancamento = signal(false);
+  exibirConfigProjeto = signal(false);
   novoProjeto: CriarProjetoCompraRequest = this.criarProjetoPadrao();
 
   codigoProjetoEdit = '';
@@ -183,6 +185,7 @@ export class ComprasPage implements OnInit {
       this.lancamento = this.criarLancamentoPadrao(this.lancamento.categoria);
       this.lancamentoCategoria.set(this.lancamento.categoria);
       this.lancamentoValor.set(0);
+      this.exibirLancamento.set(false);
       this.feedback.set('Despesa lançada na caixinha.');
       this.snack.open('Despesa lançada na caixinha.', 'OK', { duration: 3000 });
       await this.carregarProjetos(id);
@@ -226,6 +229,43 @@ export class ComprasPage implements OnInit {
     } finally {
       this.sincronizando.set(false);
     }
+  }
+
+  selecionarFiltroStatus(status: StatusProjetoCompra | ''): void {
+    this.filtroStatus = status;
+    void this.carregarProjetos();
+  }
+
+  abrirLancamentoPara(cat?: CategoriaCompra): void {
+    if (cat) {
+      this.lancamento.categoria = cat;
+      this.lancamentoCategoria.set(cat);
+    }
+    this.exibirLancamento.set(true);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  iconeCategoria(cat: CategoriaCompra): string {
+    const mapa: Record<CategoriaCompra, string> = {
+      Aereo: 'flight',
+      Hospedagem: 'hotel',
+      VeiculoCombustivel: 'directions_car',
+      Alimentacao: 'restaurant',
+      PlacasInsumos: 'qr_code_2',
+      Outros: 'receipt_long',
+    };
+    return mapa[cat] ?? 'receipt_long';
+  }
+
+  corStatus(status: StatusProjetoCompra): string {
+    const mapa: Record<StatusProjetoCompra, string> = {
+      Aberto: 'ok',
+      EmExecucao: 'info',
+      Encerrado: 'idle',
+    };
+    return mapa[status] ?? 'idle';
   }
 
   formatarStatus(status: StatusProjetoCompra): string {

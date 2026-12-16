@@ -69,26 +69,26 @@ import {
             </button>
           </div>
 
-          <div class="form-grid-compact">
-            <mat-form-field appearance="outline"><mat-label>ADM / COM (fração)</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.admComPercentual" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Imp. PATRIMÔNIO</mat-label><input matInput type="number" step="0.0001" [(ngModel)]="c.impostoPatrimonio" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Imp. SOL. ADM.</mat-label><input matInput type="number" step="0.0001" [(ngModel)]="c.impostoSolAdm" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Teto Denominador V1</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.tetoDenominadorV1" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Piso INV (R$)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoInv" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Piso CTB (R$)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoCtb" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Piso INV+CTB (R$)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoInvCtb" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Piso AVAL (R$)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoAval" /></mat-form-field>
+          <div class="g12">
+            <mat-form-field appearance="outline" class="c-3"><mat-label>ADM / COM (fração)</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.admComPercentual" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Imp. PATRIMÔNIO</mat-label><input matInput type="number" step="0.0001" [(ngModel)]="c.impostoPatrimonio" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Imp. SOL. ADM.</mat-label><input matInput type="number" step="0.0001" [(ngModel)]="c.impostoSolAdm" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Teto Denominador V1</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.tetoDenominadorV1" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Piso INV (R$)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoInv" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Piso CTB (R$)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoCtb" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Piso INV+CTB (R$)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoInvCtb" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Piso AVAL (R$)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="c.pisoAval" /></mat-form-field>
           </div>
 
           <h3>Presets de Margem</h3>
-          <div class="form-grid-compact">
-            <mat-form-field appearance="outline"><mat-label>Emergencial</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemDesespero" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Mínimo</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemMinimo" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Padrão</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemPadrao" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Desejável</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemDesejavel" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Alta</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemAlta" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Excelente</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemExcelente" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Top</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemTop" /></mat-form-field>
+          <div class="g12">
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Emergencial</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemDesespero" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Mínimo</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemMinimo" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Padrão</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemPadrao" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-3"><mat-label>Desejável</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemDesejavel" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-4"><mat-label>Alta</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemAlta" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-4"><mat-label>Excelente</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemExcelente" /></mat-form-field>
+            <mat-form-field appearance="outline" class="c-4"><mat-label>Top</mat-label><input matInput type="number" step="0.01" [(ngModel)]="c.margemTop" /></mat-form-field>
           </div>
 
           <h3>Fator de Porte &amp; Equipe</h3>

@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { DecimalPipe } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -14,6 +15,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from '../../core/auth.service';
 import { ServicosService } from '../../core/servicos.service';
@@ -54,6 +57,8 @@ import {
   selector: 'app-servicos',
   imports: [
     FormsModule,
+    RouterLink,
+    CurrencyPipe,
     DecimalPipe,
     MatCardModule,
     MatTabsModule,
@@ -66,6 +71,8 @@ import {
     MatIconModule,
     MatTooltipModule,
     MatProgressBarModule,
+    MatMenuModule,
+    MatDividerModule,
     MapaViagemComponent,
     MontadorPlacasComponent,
   ],
@@ -81,6 +88,7 @@ export class ServicosPage implements OnInit {
   private readonly pdfSvc = inject(RelatorioViagemPdfService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly snack = inject(MatSnackBar);
   readonly auth = inject(AuthService);
 
@@ -88,6 +96,10 @@ export class ServicosPage implements OnInit {
   readonly referencias = signal<SnapshotReferenciasServicosDto | null>(null);
   readonly resultado = signal<CalculoServicosResponse | null>(null);
   readonly resumoSalvo = signal<OrcamentoServicoResumoDto | null>(null);
+  readonly recentes = signal<OrcamentoServicoResumoDto[]>([]);
+  readonly sujo = signal(false);
+  readonly mostrarPainelIa = signal(false);
+  readonly visitouPasso2 = signal(false);
 
   // Navegação guiada 4 passos
   abaAtiva = 0;
@@ -152,11 +164,30 @@ export class ServicosPage implements OnInit {
       const refs = await this.svc.referencias();
       this.referencias.set(refs);
       void this.carregarStatusCrm();
+      void this.carregarRecentes();
 
+      let primeiraCarga = true;
+      this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+        const id = params.get('id');
+        if (primeiraCarga) {
+          primeiraCarga = false;
+          void this.carregarRota(id, true);
+        } else if (id !== (this.resumoSalvo()?.id ?? null)) {
+          void this.carregarRota(id, false);
+        }
+      });
+    } catch {
+      this.erro.set('Não foi possível carregar os parâmetros iniciais de Serviços.');
+      this.carregando.set(false);
+    }
+  }
+
+  private async carregarRota(id: string | null, inicial: boolean): Promise<void> {
+    if (!inicial) this.carregando.set(true);
+    try {
       const qp = this.route.snapshot.queryParamMap;
       const abaSolicitada = this.resolverAbaQueryParam(qp.get('aba'));
 
-      const id = this.route.snapshot.paramMap.get('id');
       if (id) {
         const detalhe = await this.svc.obterOrcamento(id);
         this.resumoSalvo.set(detalhe.resumo);
@@ -174,13 +205,23 @@ export class ServicosPage implements OnInit {
           this.unidadesViagem = detalhe.request.viagem.unidades.map(u => ({ ...u }));
           this.agruparPolos = detalhe.request.viagem.agruparPolos;
           this.estrategiaFds = detalhe.request.viagem.estrategiaFds;
+        } else {
+          this.unidadesViagem = [];
         }
         this.viagemResultado.set(detalhe.viagemResponse ?? null);
+        this.sujo.set(false);
+        this.visitouPasso2.set(true);
+        this.viagemSuja = false;
         if (abaSolicitada !== null) {
           this.abaAtiva = abaSolicitada;
           await this.aoTrocarAba(this.abaAtiva);
         }
       } else {
+        this.resumoSalvo.set(null);
+        this.req = this.criarPadrao();
+        this.unidadesViagem = [];
+        this.viagemResultado.set(null);
+        this.visitouPasso2.set(false);
         const cliente = qp.get('cliente');
         const cnpj = qp.get('cnpj');
         const setor = Number(qp.get('setor'));
@@ -190,16 +231,54 @@ export class ServicosPage implements OnInit {
         if (Number.isFinite(setor) && setor >= 1 && setor <= 8) this.req.setorId = setor;
         if (Number.isFinite(ano) && ano > 2000) this.req.anoReferencia = ano;
         await this.recalcular();
+        this.sujo.set(Boolean(cliente || cnpj));
         if (abaSolicitada !== null) {
           this.abaAtiva = abaSolicitada;
           await this.aoTrocarAba(this.abaAtiva);
         }
       }
     } catch {
-      this.erro.set('Não foi possível carregar os parâmetros iniciais de Serviços.');
+      this.erro.set('Não foi possível carregar o orçamento.');
     } finally {
       this.carregando.set(false);
     }
+  }
+
+  async carregarRecentes(): Promise<void> {
+    try {
+      const lista = await this.svc.listarOrcamentos();
+      this.recentes.set(lista.slice(0, 6));
+    } catch {
+      // silencioso
+    }
+  }
+
+  abrirRecente(id: string): void {
+    if (id === this.resumoSalvo()?.id) return;
+    if (this.sujo() && !confirm('Existem alterações não salvas. Deseja abrir outro orçamento?')) return;
+    void this.router.navigate(['/servicos', id]);
+  }
+
+  passo1Concluido(): boolean {
+    return Boolean(this.req.razaoSocial?.trim() || this.req.titulo?.trim() || this.unidadesViagem.length > 0);
+  }
+
+  passo2Concluido(): boolean {
+    return (this.visitouPasso2() || Boolean(this.resumoSalvo())) &&
+      (this.req.qtdInventario + this.req.qtdContabil + this.req.qtdAvaliacao) > 0;
+  }
+
+  passo3Concluido(): boolean {
+    return Boolean(this.viagemResultado());
+  }
+
+  progressoPercentual(): number {
+    return (
+      (this.passo1Concluido() ? 25 : 0) +
+      (this.passo2Concluido() ? 25 : 0) +
+      (this.passo3Concluido() ? 25 : 0) +
+      (this.resumoSalvo() ? 25 : 0)
+    );
   }
 
   irParaAba(indice: number): void {
@@ -208,6 +287,7 @@ export class ServicosPage implements OnInit {
   }
 
   async aoTrocarAba(indice: number): Promise<void> {
+    if (indice >= 1) this.visitouPasso2.set(true);
     if (indice === 2 && this.unidadesViagem.length > 0 && (!this.viagemResultado() || this.viagemSuja)) {
       await this.calcularViagem();
     }
@@ -242,6 +322,7 @@ export class ServicosPage implements OnInit {
 
   agendarCalculo(): void {
     this.viagemSuja = true;
+    this.sujo.set(true);
     if (this.timerCalculo) clearTimeout(this.timerCalculo);
     this.timerCalculo = setTimeout(() => {
       void this.recalcular();
@@ -344,6 +425,7 @@ export class ServicosPage implements OnInit {
 
   // ---- Persistência & Fluxo ----
   novoOrcamento(): void {
+    if (this.sujo() && !confirm('Descartar alterações não salvas e iniciar um novo orçamento?')) return;
     this.resumoSalvo.set(null);
     this.req = this.criarPadrao();
     this.horasEditadasCount.set(0);
@@ -353,6 +435,7 @@ export class ServicosPage implements OnInit {
     this.avisoCnpj.set(null);
     this.feedback.set(null);
     this.erro.set(null);
+    this.sujo.set(false);
     this.abaAtiva = 0;
     void this.router.navigate(['/']);
     void this.recalcular();
@@ -375,6 +458,8 @@ export class ServicosPage implements OnInit {
         this.viagemResultado.set(detalhe.viagemResponse);
         this.viagemSuja = false;
       }
+      this.sujo.set(false);
+      void this.carregarRecentes();
       this.feedback.set(`Orçamento salvo (Rev. ${detalhe.resumo.revisao}) com snapshot congelado.`);
       this.snack.open(`Orçamento salvo (Rev. ${detalhe.resumo.revisao}).`, 'OK', { duration: 3000 });
       if (!id) {
@@ -507,6 +592,7 @@ export class ServicosPage implements OnInit {
       }
       this.unidadesViagem = res.unidades;
       this.viagemSuja = true;
+      this.sujo.set(true);
       this.sincronizarItensSeAtivo();
       await this.calcularViagem();
       const avisoRej = res.rejeitadas.length > 0 ? ` (${res.rejeitadas.length} linha(s) ignorada(s))` : '';
@@ -555,12 +641,14 @@ export class ServicosPage implements OnInit {
     this.novaUnidadeNome = '';
     this.buscaCidade.set([]);
     this.viagemSuja = true;
+    this.sujo.set(true);
     this.sincronizarItensSeAtivo();
     this.snack.open(`${m.nome}/${m.uf} adicionado ao projeto.`, 'OK', { duration: 2500 });
   }
 
   aoEditarUnidade(): void {
     this.viagemSuja = true;
+    this.sujo.set(true);
     this.sincronizarItensSeAtivo();
     if (this.abaAtiva === 2) {
       void this.calcularViagem();
@@ -570,6 +658,7 @@ export class ServicosPage implements OnInit {
   removerUnidadeViagem(idx: number): void {
     this.unidadesViagem = this.unidadesViagem.filter((_, i) => i !== idx);
     this.viagemSuja = true;
+    this.sujo.set(true);
     this.sincronizarItensSeAtivo();
     if (this.unidadesViagem.length === 0) {
       this.viagemResultado.set(null);

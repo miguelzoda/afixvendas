@@ -1,37 +1,66 @@
-<div class="cabecalho-pagina">
-  <div class="cabecalho-titulo">
-    <h1>Orçamento · Ativo Imobilizado</h1>
-    <div class="cabecalho-sub">
-      <span class="muted">Serviços por hora, montagem de placas &amp; logística de viagem</span>
+<div class="page-header">
+  <div>
+    <div class="page-eyebrow">
+      <span>Comercial · Ativo Imobilizado</span>
       @if (resumoSalvo(); as r) {
-        <span class="badge-rev">Rev. {{ r.revisao }}</span>
-        <span
-          class="badge-status"
-          [class.aprovado]="r.status === 'Aprovado'"
-          [class.pendente]="r.status === 'AguardandoAprovacao'"
-        >
-          {{ formatarStatus(r.status) }}
-        </span>
+        <span class="pill pill-neutro">Rev. {{ r.revisao }} · {{ formatarStatus(r.status) }}</span>
+      } @else {
+        <span class="pill pill-neutro">Novo rascunho</span>
+      }
+      @if (sujo()) {
+        <span class="pill pill-aviso"><span class="status-dot warn"></span> Não salvo</span>
+      } @else if (resumoSalvo()) {
+        <span class="pill pill-ok"><span class="status-dot ok"></span> Salvo</span>
       }
     </div>
+    <div class="page-title-row">
+      <h1>{{ req.titulo?.trim() || req.razaoSocial?.trim() || 'Novo Orçamento' }}</h1>
+    </div>
+    <p class="page-sub">Serviços por hora, montagem de placas (AfixPrice) e logística de viagem.</p>
   </div>
-  <div class="acoes-topo">
-    <button mat-stroked-button type="button" (click)="novoOrcamento()">
-      <mat-icon>add</mat-icon> Novo
+
+  <div class="page-actions">
+    <button mat-stroked-button type="button" [matMenuTriggerFor]="menuRecentes">
+      <mat-icon>history</mat-icon> Recentes <mat-icon iconPositionEnd>expand_more</mat-icon>
     </button>
+    <mat-menu #menuRecentes="matMenu">
+      @for (rec of recentes(); track rec.id) {
+        <button mat-menu-item type="button" (click)="abrirRecente(rec.id)">
+          <mat-icon>{{ rec.id === resumoSalvo()?.id ? 'check' : 'description' }}</mat-icon>
+          <span>
+            <strong>{{ rec.clienteNome || rec.titulo }}</strong>
+            <small class="menu-sub"> · {{ rec.anoReferencia }} · {{ rec.totalProposta | currency:'BRL' }}</small>
+          </span>
+        </button>
+      } @empty {
+        <button mat-menu-item type="button" disabled>Nenhum orçamento salvo ainda</button>
+      }
+      <mat-divider />
+      <button mat-menu-item type="button" (click)="novoOrcamento()">
+        <mat-icon>add</mat-icon> Novo orçamento
+      </button>
+      <a mat-menu-item routerLink="/historico">
+        <mat-icon>folder_open</mat-icon> Ver todos em Clientes &amp; Histórico
+      </a>
+    </mat-menu>
+
     @if (resumoSalvo()) {
       <button mat-stroked-button type="button" (click)="duplicarRevisao()" [disabled]="salvando()">
         <mat-icon>content_copy</mat-icon> Nova revisão
       </button>
     }
     <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="salvar()" [disabled]="salvando()">
-      <mat-icon>save</mat-icon> {{ salvando() ? 'Salvando...' : 'Salvar' }}
+      <mat-icon>save</mat-icon>
+      {{ salvando() ? 'Salvando...' : (resumoSalvo() ? 'Salvar alterações' : 'Salvar orçamento') }}
+      @if (sujo() && !salvando()) {
+        <span class="dirty-dot" aria-hidden="true"></span>
+      }
     </button>
   </div>
 </div>
 
 @if (carregando()) {
-  <mat-progress-bar mode="indeterminate" style="margin-bottom: 12px;" />
+  <mat-progress-bar mode="indeterminate" style="margin-bottom: 14px;" />
 }
 @if (erro()) {
   <div class="alerta erro" role="alert"><mat-icon>error</mat-icon><span>{{ erro() }}</span></div>
@@ -41,53 +70,70 @@
 }
 
 <div class="layout-duas-colunas">
-  <!-- COLUNA ESQUERDA: 4 PASSOS SEGMENTADOS -->
+  <!-- COLUNA ESQUERDA: STUDIO 4 PASSOS -->
   <div class="coluna-principal">
-    <div class="passos-barra" role="tablist" aria-label="Etapas do orçamento">
-      <button
-        type="button"
-        role="tab"
-        class="passo-btn"
-        [class.ativo]="abaAtiva === 0"
-        [attr.aria-selected]="abaAtiva === 0"
-        (click)="irParaAba(0)"
-      >
-        <span class="passo-num">1</span>
-        <span>Cliente &amp; Locais</span>
-      </button>
-      <button
-        type="button"
-        role="tab"
-        class="passo-btn"
-        [class.ativo]="abaAtiva === 1"
-        [attr.aria-selected]="abaAtiva === 1"
-        (click)="irParaAba(1)"
-      >
-        <span class="passo-num">2</span>
-        <span>Serviços &amp; Placas</span>
-      </button>
-      <button
-        type="button"
-        role="tab"
-        class="passo-btn"
-        [class.ativo]="abaAtiva === 2"
-        [attr.aria-selected]="abaAtiva === 2"
-        (click)="irParaAba(2)"
-      >
-        <span class="passo-num">3</span>
-        <span>Viagem &amp; Mapa</span>
-      </button>
-      <button
-        type="button"
-        role="tab"
-        class="passo-btn"
-        [class.ativo]="abaAtiva === 3"
-        [attr.aria-selected]="abaAtiva === 3"
-        (click)="irParaAba(3)"
-      >
-        <span class="passo-num">4</span>
-        <span>Resumo &amp; CRM</span>
-      </button>
+    <div class="stepper-studio">
+      <div class="passos-barra" role="tablist" aria-label="Etapas do orçamento">
+        <button
+          type="button"
+          role="tab"
+          class="passo-btn"
+          [class.ativo]="abaAtiva === 0"
+          [class.concluido]="passo1Concluido() && abaAtiva !== 0"
+          [attr.aria-selected]="abaAtiva === 0"
+          (click)="irParaAba(0)"
+        >
+          <span class="passo-num">
+            @if (passo1Concluido() && abaAtiva !== 0) { <mat-icon>check</mat-icon> } @else { 1 }
+          </span>
+          <span>Cliente &amp; Locais</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="passo-btn"
+          [class.ativo]="abaAtiva === 1"
+          [class.concluido]="passo2Concluido() && abaAtiva !== 1"
+          [attr.aria-selected]="abaAtiva === 1"
+          (click)="irParaAba(1)"
+        >
+          <span class="passo-num">
+            @if (passo2Concluido() && abaAtiva !== 1) { <mat-icon>check</mat-icon> } @else { 2 }
+          </span>
+          <span>Serviços &amp; Placas</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="passo-btn"
+          [class.ativo]="abaAtiva === 2"
+          [class.concluido]="passo3Concluido() && abaAtiva !== 2"
+          [attr.aria-selected]="abaAtiva === 2"
+          (click)="irParaAba(2)"
+        >
+          <span class="passo-num">
+            @if (passo3Concluido() && abaAtiva !== 2) { <mat-icon>check</mat-icon> } @else { 3 }
+          </span>
+          <span>Viagem &amp; Mapa</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="passo-btn"
+          [class.ativo]="abaAtiva === 3"
+          [class.concluido]="!!resumoSalvo() && abaAtiva !== 3"
+          [attr.aria-selected]="abaAtiva === 3"
+          (click)="irParaAba(3)"
+        >
+          <span class="passo-num">
+            @if (resumoSalvo() && abaAtiva !== 3) { <mat-icon>check</mat-icon> } @else { 4 }
+          </span>
+          <span>Resumo &amp; CRM</span>
+        </button>
+      </div>
+      <div class="stepper-progresso">
+        <div class="stepper-progresso-fill" [style.width.%]="progressoPercentual()"></div>
+      </div>
     </div>
 
     <!-- PASSO 1: CLIENTE & LOCAIS -->
@@ -96,13 +142,13 @@
         <mat-card class="card-pad">
           <div class="section-header">
             <div>
-              <h2>Dados do Cliente</h2>
-              <p class="muted">Informe o CNPJ para preencher automaticamente razão social e setor CNAE.</p>
+              <h2>Identificação do Cliente</h2>
+              <p class="muted">Consulte pelo CNPJ para preencher razão social e setor CNAE automaticamente.</p>
             </div>
           </div>
 
-          <div class="form-grid">
-            <mat-form-field>
+          <div class="g12">
+            <mat-form-field class="c-4">
               <mat-label>CNPJ</mat-label>
               <input matInput [(ngModel)]="req.cnpj" placeholder="00.000.000/0001-00" (keyup.enter)="consultarCnpj()" />
               <button mat-icon-button matSuffix type="button" (click)="consultarCnpj()" [disabled]="buscandoCnpj()" matTooltip="Consultar Receita">
@@ -110,12 +156,17 @@
               </button>
             </mat-form-field>
 
-            <mat-form-field>
+            <mat-form-field class="c-8">
               <mat-label>Razão Social / Cliente</mat-label>
               <input matInput [(ngModel)]="req.razaoSocial" (ngModelChange)="agendarCalculo()" />
             </mat-form-field>
 
-            <mat-form-field>
+            <mat-form-field class="c-5">
+              <mat-label>Título do projeto</mat-label>
+              <input matInput [(ngModel)]="req.titulo" placeholder="Ex.: Inventário Planta + Filiais" (ngModelChange)="sujo.set(true)" />
+            </mat-form-field>
+
+            <mat-form-field class="c-5">
               <mat-label>Setor (CNAE)</mat-label>
               <mat-select [(ngModel)]="req.setorId" (ngModelChange)="agendarCalculo()">
                 @for (s of setores; track s.id) {
@@ -124,14 +175,9 @@
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field>
-              <mat-label>Título do projeto</mat-label>
-              <input matInput [(ngModel)]="req.titulo" placeholder="Ex.: Inventário Planta + Filiais" />
-            </mat-form-field>
-
-            <mat-form-field>
-              <mat-label>Ano de referência</mat-label>
-              <input matInput type="number" min="2020" max="2035" [(ngModel)]="req.anoReferencia" />
+            <mat-form-field class="c-2">
+              <mat-label>Ano</mat-label>
+              <input matInput type="number" min="2020" max="2035" [(ngModel)]="req.anoReferencia" (ngModelChange)="sujo.set(true)" />
             </mat-form-field>
           </div>
 
@@ -144,10 +190,13 @@
           <div class="section-header">
             <div>
               <h2>Locais do Projeto (Cidades &amp; Filiais)</h2>
-              <p class="muted">Importe uma planilha, extraia com IA ou adicione cidades manualmente.</p>
+              <p class="muted">Adicione cidades manualmente, importe planilha ou extraia de um e-mail com IA.</p>
             </div>
             <div class="btn-group">
               <input #filePlanilha type="file" accept=".xlsx,.csv,.txt" hidden (change)="importarPlanilhaLocais($event)" />
+              <button mat-stroked-button type="button" (click)="mostrarPainelIa.set(!mostrarPainelIa())">
+                <mat-icon>auto_awesome</mat-icon> {{ mostrarPainelIa() ? 'Ocultar IA' : 'Extrair com IA' }}
+              </button>
               <button mat-stroked-button type="button" (click)="baixarModeloPlanilha()">
                 <mat-icon>download</mat-icon> Modelo .xlsx
               </button>
@@ -157,17 +206,10 @@
             </div>
           </div>
 
-          <mat-accordion style="display: block; margin-bottom: 14px;">
-            <mat-expansion-panel class="hig-card">
-              <mat-expansion-panel-header>
-                <mat-panel-title>
-                  <mat-icon style="margin-right: 8px; font-size: 18px; width: 18px; height: 18px; color: var(--navy-700, #002449);">auto_awesome</mat-icon>
-                  Extrair cliente e cidades de um texto/e-mail (IA)
-                </mat-panel-title>
-              </mat-expansion-panel-header>
-
-              <mat-form-field class="w-full" style="margin-top: 8px;">
-                <mat-label>Cole o texto ou e-mail do cliente</mat-label>
+          @if (mostrarPainelIa()) {
+            <div class="painel-ia-inline">
+              <mat-form-field class="w-full">
+                <mat-label>Cole o texto ou e-mail do cliente para extrair cliente e cidades</mat-label>
                 <textarea
                   matInput
                   rows="3"
@@ -249,20 +291,14 @@
                   </div>
                 </div>
               }
-            </mat-expansion-panel>
-          </mat-accordion>
+            </div>
+          }
 
-          <div class="form-grid">
-            <mat-form-field>
-              <mat-label>Nome da unidade (opc.)</mat-label>
-              <input matInput [(ngModel)]="novaUnidadeNome" placeholder="Ex.: CD Joinville" />
-            </mat-form-field>
-
-            <div class="campo-cidade-wrap">
+          <div class="g12">
+            <div class="campo-cidade-wrap c-6">
               <mat-form-field class="w-full">
                 <mat-label>Buscar cidade (IBGE)</mat-label>
-                <input matInput [(ngModel)]="termoCidade" (ngModelChange)="pesquisarMunicipio()" placeholder="Digite 2+ letras e selecione" />
-                <mat-hint>Selecione na lista para adicionar</mat-hint>
+                <input matInput [(ngModel)]="termoCidade" (ngModelChange)="pesquisarMunicipio()" placeholder="Digite 2+ letras e selecione para adicionar" />
               </mat-form-field>
 
               @if (buscaCidade().length > 0) {
@@ -277,8 +313,13 @@
               }
             </div>
 
-            <mat-form-field>
-              <mat-label>Itens estimados no local</mat-label>
+            <mat-form-field class="c-3">
+              <mat-label>Nome da unidade</mat-label>
+              <input matInput [(ngModel)]="novaUnidadeNome" placeholder="Ex.: CD Joinville" />
+            </mat-form-field>
+
+            <mat-form-field class="c-3">
+              <mat-label>Itens no local</mat-label>
               <input matInput type="number" min="1" [(ngModel)]="novaUnidadeItens" />
             </mat-form-field>
           </div>
@@ -365,7 +406,7 @@
             }
           </div>
 
-          <div class="grid-3">
+          <div class="grid-3 grid-frentes">
             <div class="bloco-frente" [class.inativo]="req.qtdInventario <= 0">
               <div class="frente-topo">
                 <span class="frente-titulo">Inventário Físico</span>
@@ -373,7 +414,7 @@
               </div>
               <p class="muted">Levantamento e emplaquetamento em campo.</p>
               @if (req.qtdInventario > 0) {
-                <mat-form-field class="w-full">
+                <mat-form-field>
                   <mat-label>Itens Físico</mat-label>
                   <input matInput type="number" min="0" [(ngModel)]="req.qtdInventario" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
@@ -387,7 +428,7 @@
               </div>
               <p class="muted">Cruzamento físico × base contábil e saneamento.</p>
               @if (req.qtdContabil > 0) {
-                <mat-form-field class="w-full">
+                <mat-form-field>
                   <mat-label>Itens Contábil</mat-label>
                   <input matInput type="number" min="0" [(ngModel)]="req.qtdContabil" (ngModelChange)="agendarCalculo()" />
                 </mat-form-field>
@@ -422,16 +463,16 @@
 
         <mat-card class="card-pad">
           <h2>Condições Comerciais</h2>
-          <div class="form-grid">
-            <mat-form-field>
+          <div class="g12" style="margin-top: 8px;">
+            <mat-form-field class="c-4">
               <mat-label>Faturamento</mat-label>
               <mat-select [(ngModel)]="req.empresaFaturamento" (ngModelChange)="agendarCalculo()">
-                <mat-option value="Patrimonio">Afix Patrimônio (17,60%)</mat-option>
-                <mat-option value="SolAdm">Soluções Adm. (13,84%)</mat-option>
+                <mat-option value="Patrimonio">Patrimônio (17,6%)</mat-option>
+                <mat-option value="SolAdm">Sol. Adm. (13,84%)</mat-option>
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field>
+            <mat-form-field class="c-4">
               <mat-label>Margem</mat-label>
               <mat-select [(ngModel)]="req.margemPreset" (ngModelChange)="agendarCalculo()">
                 <mat-option value="Desespero">Emergencial (8%)</mat-option>
@@ -445,14 +486,7 @@
               </mat-select>
             </mat-form-field>
 
-            @if (req.margemPreset === 'Personalizada') {
-              <mat-form-field>
-                <mat-label>Margem (decimal)</mat-label>
-                <input matInput type="number" step="0.01" min="0" max="0.8" [(ngModel)]="req.margemPersonalizada" (ngModelChange)="agendarCalculo()" />
-              </mat-form-field>
-            }
-
-            <mat-form-field>
+            <mat-form-field class="c-4">
               <mat-label>Trimestre</mat-label>
               <mat-select [(ngModel)]="req.trimestre" (ngModelChange)="agendarCalculo()">
                 <mat-option [value]="1">1º Trimestre (0%)</mat-option>
@@ -462,37 +496,44 @@
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field>
-              <mat-label>Prazo de pagamento</mat-label>
+            <mat-form-field class="c-3">
+              <mat-label>Prazo</mat-label>
               <mat-select [(ngModel)]="req.prazoPagamento" (ngModelChange)="agendarCalculo()">
-                <mat-option value="Ate30">Até 30 dias (0%)</mat-option>
-                <mat-option value="Ate60">Até 60 dias (+0,5%)</mat-option>
-                <mat-option value="Ate90">Até 90 dias (+1%)</mat-option>
-                <mat-option value="Mais120">Mais de 120 dias (+1,5%)</mat-option>
+                <mat-option value="Ate30">30d (0%)</mat-option>
+                <mat-option value="Ate60">60d (+0,5%)</mat-option>
+                <mat-option value="Ate90">90d (+1%)</mat-option>
+                <mat-option value="Mais120">120d+ (+1,5%)</mat-option>
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field>
-              <mat-label>Nível de serviço</mat-label>
+            <mat-form-field class="c-3">
+              <mat-label>Nível</mat-label>
               <mat-select [(ngModel)]="req.tipoServico" (ngModelChange)="agendarCalculo()">
                 <mat-option value="Padrao">Padrão (0%)</mat-option>
-                <mat-option value="Premium">Premium (+25%)</mat-option>
-                <mat-option value="LowCost">Low Cost (-5%)</mat-option>
+                <mat-option value="Premium">Premium +25%</mat-option>
+                <mat-option value="LowCost">Low Cost -5%</mat-option>
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field>
-              <mat-label>Despesas de viagem</mat-label>
+            <mat-form-field class="c-3">
+              <mat-label>Viagem</mat-label>
               <mat-select [(ngModel)]="req.regimeDespesasViagem" (ngModelChange)="agendarCalculo()">
-                <mat-option value="Reembolso">Reembolso / ND (0%)</mat-option>
-                <mat-option value="InclusasNaNf">Inclusas na NF</mat-option>
+                <mat-option value="Reembolso">Reembolso</mat-option>
+                <mat-option value="InclusasNaNf">Inclusas NF</mat-option>
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field>
+            <mat-form-field class="c-3">
               <mat-label>Desconto (%)</mat-label>
               <input matInput type="number" min="0" max="50" step="0.5" [(ngModel)]="req.descontoPercentual" (ngModelChange)="agendarCalculo()" />
             </mat-form-field>
+
+            @if (req.margemPreset === 'Personalizada') {
+              <mat-form-field class="c-4">
+                <mat-label>Margem personalizada (decimal)</mat-label>
+                <input matInput type="number" step="0.01" min="0" max="0.8" [(ngModel)]="req.margemPersonalizada" (ngModelChange)="agendarCalculo()" />
+              </mat-form-field>
+            }
           </div>
         </mat-card>
 
@@ -515,7 +556,7 @@
             </div>
             <div class="btn-group">
               <button mat-stroked-button type="button" (click)="adicionarCivil()"><mat-icon>home_work</mat-icon> + Civil</button>
-              <button mat-stroked-button type="button" (click)="adicionarAdicional()"><mat-icon>add</mat-icon> + Item</button>
+              <button mat-stroked-button type="button" (click)="adicionarAdicional()"><mat-icon>add</mat-icon> Item</button>
             </div>
           </div>
 
@@ -1097,7 +1138,14 @@
 
       @if (resultado(); as res) {
         <div class="resumo-total">
-          <small>Total Proposta P&amp;S</small>
+          <small>
+            Total Proposta P&amp;S
+            @if (unidadesViagem.length > 0) {
+              · {{ unidadesViagem.length }} local(is) · {{ totalItensUnidades() | number }} itens
+            } @else if (!resumoSalvo()) {
+              · Simulação padrão
+            }
+          </small>
           <strong class="num">R$ {{ res.resumoComercial.totalProposta | number:'1.2-2' }}</strong>
         </div>
 
@@ -1125,6 +1173,18 @@
             }
           </div>
         }
+
+        <div class="resumo-cta">
+          @if (abaAtiva < 3) {
+            <button mat-flat-button color="primary" type="button" class="btn-primario w-full" (click)="irParaAba(abaAtiva + 1)">
+              Continuar <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+            </button>
+          } @else {
+            <button mat-flat-button color="primary" type="button" class="btn-primario w-full" (click)="salvar()" [disabled]="salvando()">
+              <mat-icon>save</mat-icon> {{ salvando() ? 'Salvando...' : 'Salvar & Finalizar' }}
+            </button>
+          }
+        </div>
       }
     </mat-card>
   </aside>

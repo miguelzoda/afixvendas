@@ -76,7 +76,7 @@ const CODIGOS_PLAQUETA = new Set([
                 (click)="adicionarPlacaBase()"
               >
                 <mat-icon>add</mat-icon>
-                + Adicionar Placa
+                Adicionar Placa
               </button>
             </div>
           }
@@ -98,12 +98,12 @@ const CODIGOS_PLAQUETA = new Set([
           <table class="dados montador-tabela">
             <thead>
               <tr>
-                <th>Material / Item</th>
-                <th class="num">Preço Unit. (R$)</th>
-                <th>Margem / Markup</th>
-                <th class="centro">Quantidade</th>
+                <th>Material</th>
+                <th class="num">Unit. (R$)</th>
+                <th>Margem</th>
+                <th class="centro">Qtd.</th>
                 <th class="num">Subtotal</th>
-                <th class="centro"></th>
+                <th class="centro col-acao"></th>
               </tr>
             </thead>
             <tbody>
@@ -182,7 +182,7 @@ const CODIGOS_PLAQUETA = new Set([
                         (ngModelChange)="alterarPrecoUnitario($index, $event)"
                       />
                       @if (cat) {
-                        <small class="muted ref-d30">Ref. D30: R$ {{ cat.precoSugerido | number:'1.2-2' }}/{{ cat.unidade }}</small>
+                        <small class="muted ref-d30">Ref. R$ {{ cat.precoSugerido | number:'1.2-2' }}/{{ cat.unidade }}</small>
                       }
                       @if (abaixoCusto) {
                         <span class="pill pill-erro">Abaixo do custo base</span>
@@ -207,7 +207,7 @@ const CODIGOS_PLAQUETA = new Set([
 
                   <td class="col-qtd">
                     <div class="steppers">
-                      <button type="button" class="step-btn" (click)="ajustarQtd($index, -500)" title="-500">-500</button>
+                      <button type="button" class="step-btn step-500" (click)="ajustarQtd($index, -500)" title="-500">-500</button>
                       <button type="button" class="step-btn" (click)="ajustarQtd($index, -100)" title="-100">-100</button>
                       <input
                         class="inp-qtd num"
@@ -217,7 +217,7 @@ const CODIGOS_PLAQUETA = new Set([
                         (ngModelChange)="definirQtd($index, $event)"
                       />
                       <button type="button" class="step-btn" (click)="ajustarQtd($index, 100)" title="+100">+100</button>
-                      <button type="button" class="step-btn" (click)="ajustarQtd($index, 500)" title="+500">+500</button>
+                      <button type="button" class="step-btn step-500" (click)="ajustarQtd($index, 500)" title="+500">+500</button>
                     </div>
                   </td>
 
@@ -225,11 +225,12 @@ const CODIGOS_PLAQUETA = new Set([
                     <strong>R$ {{ subtotal | number:'1.2-2' }}</strong>
                   </td>
 
-                  <td class="centro">
+                  <td class="centro col-acao">
                     <button
                       mat-icon-button
                       color="warn"
                       type="button"
+                      class="btn-del-placa"
                       (click)="remover($index)"
                       aria-label="Remover item de placa"
                       matTooltip="Remover item"
@@ -349,7 +350,6 @@ const CODIGOS_PLAQUETA = new Set([
         vertical-align: middle;
       }
     }
-    .col-material { min-width: 210px; }
     .item-info {
       display: flex;
       flex-direction: column;
@@ -397,10 +397,12 @@ const CODIGOS_PLAQUETA = new Set([
       font-family: inherit;
       font-size: 0.82rem;
     }
-    .inp-nome { width: 100%; min-width: 180px; }
-    .inp-un { width: 52px; }
-    .inp-custo { width: 78px; }
-    .inp-preco { width: 88px; text-align: right; font-weight: 600; }
+    .inp-nome { width: 100%; min-width: 150px; }
+    .inp-un { width: 48px; }
+    .inp-custo { width: 72px; }
+    .inp-preco { width: 68px; text-align: right; font-weight: 600; }
+    .col-material { white-space: normal !important; min-width: 115px; }
+    .montador-tabela th, .montador-tabela td { padding: 8px 5px !important; }
     .preco-wrap {
       display: flex;
       flex-direction: column;
@@ -408,20 +410,23 @@ const CODIGOS_PLAQUETA = new Set([
       gap: 3px;
     }
     .ref-d30 { font-size: 0.7rem; white-space: nowrap; }
-    .col-margem { white-space: nowrap !important; }
+    .col-margem {
+      white-space: nowrap !important;
+      .pill { padding: 2px 7px; font-size: 0.72rem; }
+    }
     .steppers {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
     }
     .step-btn {
-      height: 30px;
-      padding: 0 7px;
+      height: 26px;
+      padding: 0 4px;
       border-radius: 6px;
       border: 1px solid var(--border-default, #b7c0ce);
       background: #ffffff;
       color: var(--text-secondary, #4c5770);
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       font-weight: 600;
       cursor: pointer;
       &:hover {
@@ -430,15 +435,36 @@ const CODIGOS_PLAQUETA = new Set([
       }
     }
     .inp-qtd {
-      width: 78px;
-      height: 30px;
+      width: 54px;
+      height: 26px;
+      padding: 2px 4px;
       text-align: center;
       font-weight: 700;
       border-color: var(--navy-500, #0b3a66);
     }
+    @media (max-width: 1360px) {
+      .step-500 { display: none; }
+      .col-material { min-width: 96px; }
+    }
+    .col-sub { white-space: nowrap !important; }
     .col-sub strong {
-      font-size: 0.92rem;
+      font-size: 0.86rem;
       color: var(--navy-700, #002449);
+      white-space: nowrap;
+    }
+    .col-acao {
+      width: 34px;
+      padding-left: 2px !important;
+      padding-right: 2px !important;
+    }
+    .btn-del-placa {
+      width: 30px !important;
+      height: 30px !important;
+      padding: 3px !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
     }
     .centro { text-align: center; }
     .montador-rodape {

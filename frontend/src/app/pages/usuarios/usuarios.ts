@@ -20,10 +20,13 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
     MatButtonModule, MatIconModule, MatSlideToggleModule, MatTooltipModule,
   ],
   template: `
-    <div class="section-header">
+    <div class="page-header">
       <div>
-        <h1>Usuários e Perfis</h1>
-        <p class="muted">Controle de acesso por perfil (Admin, Comercial e Compras).</p>
+        <div class="page-eyebrow">Administração · Acessos</div>
+        <div class="page-title-row">
+          <h1>Usuários e Perfis</h1>
+        </div>
+        <p class="page-sub">Controle de acesso por perfil (Admin, Comercial e Compras).</p>
       </div>
     </div>
 
@@ -37,23 +40,23 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
     <mat-card appearance="outlined" class="card-pad">
       <h2>Novo usuário</h2>
       <form (ngSubmit)="criar()">
-        <div class="form-grid-compact">
-          <mat-form-field appearance="outline">
+        <div class="g12" style="align-items: center;">
+          <mat-form-field appearance="outline" class="c-3">
             <mat-label>Nome</mat-label>
             <input matInput name="nome" [(ngModel)]="novoNome" required />
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" class="c-3">
             <mat-label>Usuário ou e-mail</mat-label>
             <input matInput type="text" name="email" [(ngModel)]="novoEmail" required />
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" class="c-2">
             <mat-label>Senha (mín. 8)</mat-label>
             <input matInput [type]="mostrarSenha() ? 'text' : 'password'" name="senha" [(ngModel)]="novaSenha" required />
             <button matSuffix mat-icon-button type="button" (click)="mostrarSenha.set(!mostrarSenha())" aria-label="Mostrar ou ocultar senha">
               <mat-icon>{{ mostrarSenha() ? 'visibility_off' : 'visibility' }}</mat-icon>
             </button>
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" class="c-2">
             <mat-label>Perfil</mat-label>
             <mat-select name="perfil" [(ngModel)]="novoPerfil">
               <mat-option value="Comercial">Comercial</mat-option>
@@ -61,10 +64,12 @@ import { AuthService, PerfilUsuario, UsuarioResumo } from '../../core/auth.servi
               <mat-option value="Admin">Admin</mat-option>
             </mat-select>
           </mat-form-field>
+          <div class="c-2">
+            <button mat-flat-button color="primary" type="submit" class="btn-primario w-full" [disabled]="salvando()">
+              <mat-icon>person_add</mat-icon> Criar
+            </button>
+          </div>
         </div>
-        <button mat-flat-button color="primary" type="submit" class="btn-primario" [disabled]="salvando()">
-          <mat-icon>person_add</mat-icon> Criar usuário
-        </button>
       </form>
     </mat-card>
 

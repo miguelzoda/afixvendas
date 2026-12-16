@@ -31,10 +31,13 @@ import { PainelGeminiDto, ResultadoTesteGeminiDto } from '../../core/ia-gemini.m
     MatTooltipModule,
   ],
   template: `
-    <div class="section-header">
+    <div class="page-header">
       <div>
-        <h1>Config. IA · Google Gemini</h1>
-        <p class="muted">Cotação online de viagem e extração de escopo com teto mensal.</p>
+        <div class="page-eyebrow">Administração · IA</div>
+        <div class="page-title-row">
+          <h1>Config. IA · Google Gemini</h1>
+        </div>
+        <p class="page-sub">Cotação online de viagem e extração de escopo com teto mensal.</p>
       </div>
     </div>
 

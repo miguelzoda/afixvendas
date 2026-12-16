@@ -61,10 +61,24 @@
   &.pendente { background: var(--state-warning-bg, #fdf3e1); color: var(--state-warning-fg, #8f5c09); }
 }
 
+.dirty-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan-500, #17d3ff);
+  display: inline-block;
+  margin-left: 2px;
+}
+
+.menu-sub {
+  color: var(--text-secondary, #4c5770);
+  font-size: 0.78rem;
+}
+
 .layout-duas-colunas {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 272px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  gap: 22px;
   align-items: start;
 }
 
@@ -73,53 +87,60 @@
 }
 
 .aba-corpo {
-  padding-top: 14px;
+  padding-top: 16px;
 }
 
-/* Segmented Step Bar */
+/* Goal-Gradient Stepper */
+.stepper-studio {
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  padding: 6px;
+  box-shadow: var(--shadow-sm);
+}
+
 .passos-barra {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  padding: 5px;
-  border-radius: var(--radius-md, 10px);
-  background: var(--surface-sunken, #e9edf2);
-  border: 1px solid var(--border-subtle, #d6dce5);
 }
 
 .passo-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 36px;
+  gap: 7px;
+  min-height: 38px;
   padding: 6px 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--text-secondary, #4c5770);
   font-family: var(--font-body);
-  font-size: 0.8rem;
+  font-size: 0.81rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease;
 
   &:hover {
     color: var(--text-primary, #131b2e);
-    background: rgba(255, 255, 255, 0.55);
+    background: var(--surface-app, #f5f7fa);
   }
 
   &.ativo {
-    background: #ffffff;
-    color: var(--navy-700, #002449);
-    box-shadow: var(--shadow-sm);
+    background: var(--navy-700, #002449);
+    color: #ffffff;
+  }
+
+  &.concluido {
+    color: var(--state-success-fg, #146b43);
   }
 }
 
 .passo-num {
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
   border-radius: 999px;
   background: rgba(0, 36, 73, 0.08);
   color: var(--navy-700, #002449);
@@ -129,17 +150,57 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  mat-icon { font-size: 14px; width: 14px; height: 14px; }
 }
 
 .passo-btn.ativo .passo-num {
-  background: var(--navy-700, #002449);
-  color: var(--cyan-500, #17d3ff);
+  background: var(--cyan-500, #17d3ff);
+  color: var(--navy-700, #002449);
+}
+
+.passo-btn.concluido .passo-num {
+  background: var(--state-success-bg, #e6f6ee);
+  color: var(--state-success-fg, #146b43);
+}
+
+.stepper-progresso {
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--surface-sunken, #e9edf2);
+  overflow: hidden;
+}
+
+.stepper-progresso-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--navy-700, #002449), var(--cyan-500, #17d3ff));
+  transition: width 0.25s ease;
+}
+
+.painel-ia-inline {
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface-app, #f5f7fa);
+  border: 1px solid var(--cyan-100, #d6f7ff);
+}
+
+.resumo-cta {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle, #d6dce5);
+}
+
+.grid-frentes {
+  align-items: stretch !important;
 }
 
 .bloco-frente {
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
   gap: 8px;
+  height: 100%;
   padding: 14px;
   border-radius: 10px;
   background: var(--surface-app, #f5f7fa);
@@ -147,6 +208,7 @@
   transition: opacity 0.15s ease, border-color 0.15s ease;
   &.inativo { opacity: 0.72; }
   &:not(.inativo) { border-color: var(--navy-100, #c7d3e0); }
+  mat-form-field { width: 100%; flex: 0 0 auto !important; }
 }
 
 .frente-topo {

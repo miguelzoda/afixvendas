@@ -51,12 +51,15 @@ interface GrupoCliente {
     MatProgressBarModule,
   ],
   template: `
-    <div class="section-header">
+    <div class="page-header">
       <div>
-        <h1>Clientes &amp; Histórico</h1>
-        <p class="muted">Cotações organizadas por cliente e ano, com vínculo direto à cotação de despesas.</p>
+        <div class="page-eyebrow">Comercial · Histórico</div>
+        <div class="page-title-row">
+          <h1>Clientes &amp; Histórico</h1>
+        </div>
+        <p class="page-sub">Cotações organizadas por cliente e ano, com vínculo direto à cotação de despesas.</p>
       </div>
-      <div class="btn-group">
+      <div class="page-actions">
         <a mat-flat-button color="primary" class="btn-primario link-limpo" routerLink="/">
           <mat-icon>add</mat-icon> Novo Orçamento
         </a>
@@ -67,8 +70,8 @@ interface GrupoCliente {
       <!-- ABA 1: ATIVO IMOBILIZADO -->
       <mat-tab label="Ativo Imobilizado">
         <div class="aba-corpo">
-          <div class="form-grid filtros-grid">
-            <mat-form-field appearance="outline">
+          <div class="g12" style="margin-bottom: 14px;">
+            <mat-form-field appearance="outline" class="c-6">
               <mat-label>Buscar cliente, CNPJ ou título</mat-label>
               <input matInput [ngModel]="buscaServicos()" (ngModelChange)="buscaServicos.set($event)" />
               @if (buscaServicos()) {
@@ -78,7 +81,7 @@ interface GrupoCliente {
               }
             </mat-form-field>
 
-            <mat-form-field appearance="outline">
+            <mat-form-field appearance="outline" class="c-3">
               <mat-label>Ano</mat-label>
               <mat-select [ngModel]="filtroAno()" (ngModelChange)="filtroAno.set($event)">
                 <mat-option [value]="0">Todos os anos</mat-option>
@@ -88,7 +91,7 @@ interface GrupoCliente {
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field appearance="outline">
+            <mat-form-field appearance="outline" class="c-3">
               <mat-label>Status</mat-label>
               <mat-select [ngModel]="filtroStatus()" (ngModelChange)="filtroStatus.set($event)">
                 <mat-option value="">Todos</mat-option>
@@ -312,19 +315,19 @@ interface GrupoCliente {
     }
     .tabela-historico th,
     .tabela-historico td {
-      padding: 7px 8px;
+      padding: 7px 6px !important;
       font-size: 12px;
     }
     .tabela-historico .col-titulo {
       white-space: normal;
-      min-width: 140px;
-      max-width: 210px;
+      min-width: 120px;
+      max-width: 185px;
       line-height: 1.3;
     }
     .tabela-historico .col-setor {
       white-space: normal;
-      min-width: 110px;
-      max-width: 155px;
+      min-width: 95px;
+      max-width: 135px;
       line-height: 1.3;
     }
     .btn-acao-tab {
