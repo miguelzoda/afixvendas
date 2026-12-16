@@ -3,7 +3,14 @@
 ## 1. Pré-requisitos no Servidor IIS
 1. **.NET 10 Hosting Bundle** (`net10.0`) instalado no Windows Server.
 2. **SQL Server** com banco dedicado `AFIX_VENDAS` criado.
-3. Certificado **HTTPS** válido no domínio público (ex.: `https://vendas.afixcode.com.br`), obrigatório para o conector MCP OAuth 2.1 no Claude e ChatGPT.
+3. **Site IIS dedicado na raiz `/`** (subdomínio próprio, ex.: `https://vendas.afixcode.com.br`) com certificado **HTTPS** válido. **Não publicar como subdiretório virtual** (ex.: `/afixvendas`), pois o frontend usa `<base href="/">`, rotas `/api/v1/*` e descoberta OAuth/MCP em `/.well-known/*`.
+4. **Regras de saída HTTPS (porta 443)** liberadas no firewall do servidor para os serviços externos consumidos pelo backend:
+   - `sistemas.afixcode.com.br` (API AfixCRM)
+   - `generativelanguage.googleapis.com` (Google Gemini IA)
+   - `brasilapi.com.br` (consulta CNPJ/CNAE)
+   - `viacep.com.br` (consulta CEP)
+   - `router.project-osrm.org` (rotas rodoviárias OSRM)
+   - `nominatim.openstreetmap.org` (geocodificação)
 
 ---
 
@@ -31,6 +38,11 @@ Copy-Item frontend\dist\frontend\browser\* backend\src\CalculoDespesas.Api\wwwro
 dotnet publish backend\src\CalculoDespesas.Api\CalculoDespesas.Api.csproj -c Release -o C:\inetpub\wwwroot\afixvendas
 ```
 *(O `.csproj` já exclui automaticamente `data/` e `appsettings.Development.json` da publicação `Release`.)*
+
+Para gerar o pacote completo pronto para envio à TI (`app/`, `sql/`, `config/`, `LEIA-ME-TI.md`, `MANIFEST.txt` e `.zip` em `publicado/`), execute na raiz do repositório:
+```powershell
+.\scripts\gerar-pacote-ti.ps1
+```
 
 ---
 
