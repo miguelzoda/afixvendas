@@ -14,6 +14,9 @@
   </div>
 
   <div class="hero-acoes">
+    <button mat-stroked-button type="button" class="btn-ghost-navy" (click)="abrirImportarVenda()">
+      <mat-icon>download_done</mat-icon> Importar Venda
+    </button>
     <button mat-stroked-button type="button" class="btn-ghost-navy" (click)="abrirNovoTecnico()">
       <mat-icon>person_add</mat-icon> Novo Técnico
     </button>
@@ -31,6 +34,76 @@
 }
 @if (feedback()) {
   <div class="alerta ok"><mat-icon>check_circle</mat-icon><span>{{ feedback() }}</span></div>
+}
+
+<!-- IMPORTAR VENDA FECHADA PARA LOGÍSTICA -->
+@if (exibirImportarVenda()) {
+  <mat-card appearance="outlined" class="card-pad drawer-cyan">
+    <div class="section-header">
+      <div>
+        <h2>Carregar Venda Fechada para Logística</h2>
+        <p class="muted">Importe projeto, cliente, cidades e duração para o cronograma operacional (sem alterar o orçamento comercial).</p>
+      </div>
+      <button mat-icon-button type="button" (click)="exibirImportarVenda.set(false)" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <div class="g12" style="margin-bottom: 16px;">
+      <mat-form-field appearance="outline" class="c-4">
+        <mat-label>Início previsto em campo</mat-label>
+        <input matInput type="date" [(ngModel)]="importInicio" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="c-4">
+        <mat-label>Sequência das unidades</mat-label>
+        <mat-select [(ngModel)]="importSequencial">
+          <mat-option [value]="true">Sequencial (uma cidade após a outra)</mat-option>
+          <mat-option [value]="false">Paralelo (todas iniciam na mesma data)</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    @if (carregandoVendas()) {
+      <mat-progress-bar mode="indeterminate" style="margin-bottom: 12px;" />
+    }
+
+    <div class="tabela-rolagem">
+      <table class="dados">
+        <thead>
+          <tr>
+            <th>Projeto / Cliente</th>
+            <th>Origem</th>
+            <th>Status</th>
+            <th class="num">Locais</th>
+            <th class="num">Total Proposta</th>
+            <th class="direita">Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of vendasDisponiveis(); track (v.orcamentoServicoId ?? v.projetoCompraId)) {
+            <tr>
+              <td>
+                <strong>{{ v.titulo }}</strong>
+                <div class="muted">{{ v.clienteNome }}@if (v.codigoProjeto) { · {{ v.codigoProjeto }} } · {{ v.anoReferencia }}</div>
+              </td>
+              <td><span class="pill pill-neutro">{{ v.origem }}</span></td>
+              <td><span class="pill pill-info">{{ v.status }}</span></td>
+              <td class="num">{{ v.unidadesViagem || 1 }}</td>
+              <td class="num">R$ {{ v.totalProposta | number:'1.2-2' }}</td>
+              <td class="direita">
+                @if (v.jaImportadaLogistica) {
+                  <span class="pill pill-ok" style="margin-right: 8px;">Já na Logística</span>
+                }
+                <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="importarVendaSelecionada(v)" [disabled]="salvando()">
+                  <mat-icon>download_done</mat-icon> {{ v.jaImportadaLogistica ? 'Reimportar' : 'Carregar na Logística' }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="muted">Nenhuma venda ou projeto de compras disponível ainda.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </mat-card>
 }
 
 <!-- FORMULÁRIO INLINE: NOVO / EDITAR TÉCNICO -->

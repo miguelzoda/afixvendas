@@ -355,11 +355,18 @@
         }
       </div>
 
-      @if (detalhe()?.resumo?.orcamentoServicoId; as orcId) {
-        <a mat-stroked-button [routerLink]="['/servicos', orcId]">
-          <mat-icon>description</mat-icon> Ver orçamento original
-        </a>
-      }
+      <div class="btn-group">
+        @if (detalhe()?.resumo; as detBar) {
+          <button mat-stroked-button type="button" (click)="enviarProjetoParaLogistica(detBar.id)" [disabled]="salvando()">
+            <mat-icon>hub</mat-icon> Enviar p/ Logística
+          </button>
+          @if (detBar.orcamentoServicoId; as orcId) {
+            <a mat-stroked-button [routerLink]="['/servicos', orcId]">
+              <mat-icon>description</mat-icon> Ver orçamento original
+            </a>
+          }
+        }
+      </div>
     </div>
 
     @if (detalhe(); as det) {

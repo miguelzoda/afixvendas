@@ -1,6 +1,10 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using CalculoDespesas.Domain.Compras;
 using CalculoDespesas.Domain.Geo;
 using CalculoDespesas.Domain.Operacoes;
+using CalculoDespesas.Domain.Servicos;
+using CalculoDespesas.Domain.Viagem;
 using CalculoDespesas.Infrastructure.Auth;
 using CalculoDespesas.Infrastructure.Compras;
 using CalculoDespesas.Infrastructure.Data;
@@ -690,6 +694,303 @@ public class LogisticaService(
                 r.CriadoPor,
                 r.CriadoEm);
         }).ToList();
+    }
+
+    private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public async Task<List<VendaDisponivelLogisticaDto>> ListarVendasDisponiveisAsync(CancellationToken ct)
+    {
+        var orcamentos = await db.OrcamentosServicos.AsNoTracking()
+            .OrderByDescending(o => o.AtualizadoEm)
+            .Take(60)
+            .ToListAsync(ct);
+
+        var projetosCompras = await db.ProjetosCompras.AsNoTracking()
+            .OrderByDescending(p => p.AtualizadoEm)
+            .Take(80)
+            .ToListAsync(ct);
+
+        var alocsExistentes = await db.AlocacoesLogistica.AsNoTracking()
+            .Select(a => new { a.OrcamentoOrigemId, a.ProjetoCompraId })
+            .ToListAsync(ct);
+
+        var orcsImportados = alocsExistentes
+            .Where(a => a.OrcamentoOrigemId.HasValue)
+            .Select(a => a.OrcamentoOrigemId!.Value)
+            .ToHashSet();
+        var comprasImportadas = alocsExistentes
+            .Where(a => a.ProjetoCompraId.HasValue)
+            .Select(a => a.ProjetoCompraId!.Value)
+            .ToHashSet();
+
+        var comprasPorOrc = projetosCompras
+            .Where(p => p.OrcamentoServicoId.HasValue)
+            .GroupBy(p => p.OrcamentoServicoId!.Value)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var lista = new List<VendaDisponivelLogisticaDto>();
+
+        var orcsOrdenados = orcamentos
+            .OrderByDescending(o => o.Status == StatusOrcamentoServico.Aprovado || o.Status == StatusOrcamentoServico.EnviadoCompras)
+            .ThenByDescending(o => o.AtualizadoEm);
+
+        foreach (var o in orcsOrdenados)
+        {
+            comprasPorOrc.TryGetValue(o.Id, out var pc);
+            bool jaImportada = orcsImportados.Contains(o.Id) || (pc is not null && comprasImportadas.Contains(pc.Id));
+
+            lista.Add(new VendaDisponivelLogisticaDto(
+                "Orcamento",
+                o.Id,
+                pc?.Id,
+                o.Titulo,
+                string.IsNullOrWhiteSpace(o.ClienteNome) ? o.Titulo : o.ClienteNome!,
+                o.ClienteCnpj,
+                pc?.CodigoProjeto,
+                o.Status.ToString(),
+                o.AnoReferencia,
+                o.UnidadesViagem,
+                o.TotalProposta,
+                o.TotalViagem,
+                jaImportada,
+                o.AtualizadoEm));
+        }
+
+        foreach (var p in projetosCompras.Where(p => !p.OrcamentoServicoId.HasValue))
+        {
+            lista.Add(new VendaDisponivelLogisticaDto(
+                "Compras",
+                null,
+                p.Id,
+                p.Titulo,
+                p.ClienteNome,
+                p.ClienteCnpj,
+                p.CodigoProjeto,
+                p.Status.ToString(),
+                p.CriadoEm.Year,
+                0,
+                p.BudgetAereo + p.BudgetHospedagem + p.BudgetVeiculoCombustivel +
+                p.BudgetAlimentacao + p.BudgetPlacasInsumos + p.BudgetOutros,
+                0m,
+                comprasImportadas.Contains(p.Id),
+                p.AtualizadoEm));
+        }
+
+        return lista;
+    }
+
+    public async Task<ResultadoImportacaoVendaLogisticaDto> ImportarVendaAsync(
+        ImportarVendaLogisticaRequest req,
+        string usuarioEmail,
+        string perfil,
+        CancellationToken ct)
+    {
+        if (!req.OrcamentoServicoId.HasValue && !req.ProjetoCompraId.HasValue)
+            throw new ValidacaoLogisticaException(["Informe um Orçamento ou Projeto de Compras para importar."]);
+
+        var inicioBase = AjustarParaDiaUtil((req.DataInicioPrevista ?? ProximaSegunda()).Date);
+        var criadas = new List<AlocacaoLogistica>();
+
+        Guid? orcId = req.OrcamentoServicoId;
+        Guid? projetoCompraId = req.ProjetoCompraId;
+        string? codigoProjeto = null;
+
+        if (!orcId.HasValue && projetoCompraId.HasValue)
+        {
+            var pc = await db.ProjetosCompras.AsNoTracking().FirstOrDefaultAsync(p => p.Id == projetoCompraId.Value, ct)
+                ?? throw new ValidacaoLogisticaException(["Projeto de Compras não encontrado."]);
+            codigoProjeto = pc.CodigoProjeto;
+            if (pc.OrcamentoServicoId.HasValue)
+            {
+                orcId = pc.OrcamentoServicoId;
+            }
+            else
+            {
+                var mun = BaseIbgeOffline.Buscar("São Paulo", "SP");
+                var fim = AvancarDiasUteis(inicioBase, 5);
+                var aloc = new AlocacaoLogistica
+                {
+                    ProjetoCompraId = pc.Id,
+                    CodigoProjeto = pc.CodigoProjeto,
+                    TituloProjeto = pc.Titulo,
+                    ClienteNome = pc.ClienteNome,
+                    Atividade = "Operação de Campo",
+                    Cidade = mun?.Nome ?? "São Paulo",
+                    Uf = mun?.Uf ?? "SP",
+                    Lat = mun?.Lat,
+                    Lon = mun?.Lon,
+                    DataInicio = inicioBase.ToUniversalTime(),
+                    DataFim = fim.ToUniversalTime(),
+                    Status = StatusAlocacaoLogistica.Planejado,
+                    Observacoes = "Importado da Central de Compras.",
+                    CriadoPor = usuarioEmail,
+                    CriadoEm = DateTime.UtcNow,
+                    AtualizadoEm = DateTime.UtcNow,
+                };
+                db.AlocacoesLogistica.Add(aloc);
+                criadas.Add(aloc);
+            }
+        }
+
+        if (orcId.HasValue)
+        {
+            var orc = await db.OrcamentosServicos.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orcId.Value, ct)
+                ?? throw new ValidacaoLogisticaException(["Orçamento comercial não encontrado."]);
+
+            if (!projetoCompraId.HasValue)
+            {
+                var pcVinc = await db.ProjetosCompras.AsNoTracking()
+                    .FirstOrDefaultAsync(p => p.OrcamentoServicoId == orc.Id, ct);
+                if (pcVinc is not null)
+                {
+                    projetoCompraId = pcVinc.Id;
+                    codigoProjeto = pcVinc.CodigoProjeto;
+                }
+            }
+            else if (codigoProjeto is null)
+            {
+                codigoProjeto = await db.ProjetosCompras.AsNoTracking()
+                    .Where(p => p.Id == projetoCompraId.Value)
+                    .Select(p => p.CodigoProjeto)
+                    .FirstOrDefaultAsync(ct);
+            }
+
+            var calcReq = !string.IsNullOrWhiteSpace(orc.RequestJson)
+                ? JsonSerializer.Deserialize<CalculoServicosRequest>(orc.RequestJson, JsonOpts)
+                : null;
+            var calcResp = !string.IsNullOrWhiteSpace(orc.ResponseJson)
+                ? JsonSerializer.Deserialize<CalculoServicosResponse>(orc.ResponseJson, JsonOpts)
+                : null;
+            var viagemResp = !string.IsNullOrWhiteSpace(orc.ViagemResponseJson)
+                ? JsonSerializer.Deserialize<CalculoViagemV2Response>(orc.ViagemResponseJson, JsonOpts)
+                : null;
+
+            string atividade = InferirAtividade(calcReq);
+            string cliente = string.IsNullOrWhiteSpace(orc.ClienteNome)
+                ? (calcReq?.RazaoSocial ?? orc.Titulo)
+                : orc.ClienteNome!;
+
+            if (viagemResp is not null && viagemResp.Unidades.Count > 0)
+            {
+                var cursor = inicioBase;
+                foreach (var u in viagemResp.Unidades)
+                {
+                    int dias = Math.Max(1, u.DiasUteis);
+                    var iniUn = req.ModoSequencial ? cursor : inicioBase;
+                    var fimUn = AvancarDiasUteis(iniUn, dias);
+                    var mun = BaseIbgeOffline.Buscar(u.Cidade, u.Uf);
+
+                    var aloc = new AlocacaoLogistica
+                    {
+                        OrcamentoOrigemId = orc.Id,
+                        ProjetoCompraId = projetoCompraId,
+                        CodigoProjeto = codigoProjeto,
+                        TituloProjeto = viagemResp.Unidades.Count > 1 ? $"{orc.Titulo} · {u.Nome}" : orc.Titulo,
+                        ClienteNome = cliente,
+                        Atividade = atividade,
+                        Cidade = mun?.Nome ?? u.Cidade,
+                        Uf = mun?.Uf ?? u.Uf,
+                        Lat = mun?.Lat,
+                        Lon = mun?.Lon,
+                        DataInicio = iniUn.ToUniversalTime(),
+                        DataFim = fimUn.ToUniversalTime(),
+                        Status = StatusAlocacaoLogistica.Planejado,
+                        Observacoes = $"Importado da venda Rev.{orc.Revisao} ({u.Tecnicos} téc. · {dias}d úteis).",
+                        CriadoPor = usuarioEmail,
+                        CriadoEm = DateTime.UtcNow,
+                        AtualizadoEm = DateTime.UtcNow,
+                    };
+                    db.AlocacoesLogistica.Add(aloc);
+                    criadas.Add(aloc);
+                    cursor = AjustarParaDiaUtil(fimUn.AddDays(1));
+                }
+            }
+            else
+            {
+                int diasCampo = Math.Max(1, calcResp?.ResumoCampoParaViagem.DiasUteisCampo ?? 5);
+                var fim = AvancarDiasUteis(inicioBase, diasCampo);
+                var mun = BaseIbgeOffline.Buscar("São Paulo", "SP");
+                var aloc = new AlocacaoLogistica
+                {
+                    OrcamentoOrigemId = orc.Id,
+                    ProjetoCompraId = projetoCompraId,
+                    CodigoProjeto = codigoProjeto,
+                    TituloProjeto = orc.Titulo,
+                    ClienteNome = cliente,
+                    Atividade = atividade,
+                    Cidade = mun?.Nome ?? "São Paulo",
+                    Uf = mun?.Uf ?? "SP",
+                    Lat = mun?.Lat,
+                    Lon = mun?.Lon,
+                    DataInicio = inicioBase.ToUniversalTime(),
+                    DataFim = fim.ToUniversalTime(),
+                    Status = StatusAlocacaoLogistica.Planejado,
+                    Observacoes = $"Importado da venda Rev.{orc.Revisao} ({diasCampo}d úteis).",
+                    CriadoPor = usuarioEmail,
+                    CriadoEm = DateTime.UtcNow,
+                    AtualizadoEm = DateTime.UtcNow,
+                };
+                db.AlocacoesLogistica.Add(aloc);
+                criadas.Add(aloc);
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+
+        await auditoria.RegistrarAsync(
+            usuarioEmail,
+            perfil,
+            "ImportarVendaLogistica",
+            "AlocacaoLogistica",
+            new { OrcamentoId = orcId, ProjetoCompraId = projetoCompraId, AlocacoesCriadas = criadas.Count },
+            ct);
+
+        var dtos = await MapAlocacoesAsync(criadas, ct);
+        return new ResultadoImportacaoVendaLogisticaDto(
+            dtos.Count,
+            $"{dtos.Count} alocação(ões) carregada(s) na Logística com sucesso.",
+            dtos);
+    }
+
+    private static string InferirAtividade(CalculoServicosRequest? req)
+    {
+        if (req is null) return "Inventário Físico";
+        var frentes = new List<string>();
+        if (req.QtdInventario > 0) frentes.Add("Inventário Físico");
+        if (req.QtdContabil > 0) frentes.Add("Conciliação Contábil");
+        if (req.QtdAvaliacao > 0) frentes.Add("Avaliação");
+        return frentes.Count > 0 ? string.Join(" + ", frentes) : "Operação de Campo";
+    }
+
+    private static DateTime ProximaSegunda()
+    {
+        var hoje = DateTime.UtcNow.Date;
+        int delta = ((int)DayOfWeek.Monday - (int)hoje.DayOfWeek + 7) % 7;
+        return hoje.AddDays(delta);
+    }
+
+    private static DateTime AjustarParaDiaUtil(DateTime d)
+    {
+        var cursor = d.Date;
+        while (cursor.DayOfWeek == DayOfWeek.Saturday || cursor.DayOfWeek == DayOfWeek.Sunday)
+            cursor = cursor.AddDays(1);
+        return cursor;
+    }
+
+    private static DateTime AvancarDiasUteis(DateTime inicio, int diasUteis)
+    {
+        int alvo = Math.Max(1, diasUteis);
+        var cursor = AjustarParaDiaUtil(inicio);
+        int cont = 1;
+        while (cont < alvo)
+        {
+            cursor = AjustarParaDiaUtil(cursor.AddDays(1));
+            cont++;
+        }
+        return cursor;
     }
 
     private static DateTime InicioDaSemana(DateTime d)

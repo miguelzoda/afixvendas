@@ -1,5 +1,9 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using CalculoDespesas.Domain.Compras;
 using CalculoDespesas.Domain.Operacoes;
+using CalculoDespesas.Domain.Servicos;
+using CalculoDespesas.Domain.Viagem;
 using CalculoDespesas.Infrastructure.Auth;
 using CalculoDespesas.Infrastructure.Compras;
 using CalculoDespesas.Infrastructure.Data;
@@ -132,6 +136,70 @@ public class LogisticaTests : IDisposable
         var proj = await db.ProjetosCompras.FirstOrDefaultAsync(p => p.Id == enviada.ProjetoCompraId);
         Assert.NotNull(proj);
         Assert.Equal(2400m, proj!.BudgetAereo);
+    }
+
+    [Fact]
+    public async Task Importar_venda_fechada_cria_alocacoes_independentes_por_cidade_e_vincula_compras()
+    {
+        using var db = CriarDb();
+        var aud = new AuditoriaService(db);
+        var comp = new ComprasService(db, new FakeIntegracaoApp(), aud);
+        var svc = new LogisticaService(db, comp, aud);
+
+        var jsonOpts = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() },
+        };
+
+        var viagemResp = new CalculoViagemV2Response(
+            new ResumoCategoriasViagemDto(1000m, 500m, 0m, 400m, 0m, 190m, 2090m, 0m, 0m, 2090m),
+            [
+                new UnidadeViagemV2Resultado(0, "Planta Campinas", "Campinas", "SP", "Interior", 2000, 2, 4, 4, 3, 1, 1, 95, "VCP", "Viracopos", 18,
+                    ModalViagemV2.CarroBase, "Independente", null, 600m, 300m, 0m, 200m, 0m, 0m, 110m, 1210m, 0m, 1210m, null, 2, []),
+                new UnidadeViagemV2Resultado(1, "CD Curitiba", "Curitiba", "PR", "Sul", 1500, 2, 3, 3, 2, 1, 1, 410, "CWB", "Afonso Pena", 16,
+                    ModalViagemV2.AviaoCarro, "Independente", null, 400m, 200m, 200m, 0m, 0m, 0m, 80m, 880m, 0m, 880m, null, 2, []),
+            ],
+            new MapaViagemDto("São Paulo", -23.6455, -46.6436, 120, [], [], []));
+
+        var orc = new OrcamentoServico
+        {
+            Titulo = "Inventário Multi-Filiais",
+            ClienteNome = "Indústria Modelo S.A.",
+            Status = StatusOrcamentoServico.Aprovado,
+            TotalProposta = 58000m,
+            TotalViagem = 2090m,
+            UnidadesViagem = 2,
+            CriadoPor = "v@afix.com",
+            RequestJson = JsonSerializer.Serialize(new CalculoServicosRequest { QtdInventario = 3500, QtdContabil = 3500 }, jsonOpts),
+            ResponseJson = "{}",
+            ViagemResponseJson = JsonSerializer.Serialize(viagemResp, jsonOpts),
+        };
+        db.OrcamentosServicos.Add(orc);
+        await db.SaveChangesAsync();
+
+        var pc = await comp.CriarProjetoAsync(new CriarProjetoCompraRequest(
+            orc.Titulo, "Indústria Modelo S.A.", null, "OS-777", orc.Id, null,
+            0m, 1000m, 400m, 500m, 0m, 190m), "c@afix.com", "Compras", CancellationToken.None);
+
+        var res = await svc.ImportarVendaAsync(
+            new ImportarVendaLogisticaRequest(orc.Id, null, new DateTime(2026, 12, 21), true),
+            "op@afix.com",
+            "Admin",
+            CancellationToken.None);
+
+        Assert.Equal(2, res.AlocacoesCriadas);
+        Assert.All(res.Alocacoes, a =>
+        {
+            Assert.Equal(pc.Resumo.Id, a.ProjetoCompraId);
+            Assert.Equal("OS-777", a.CodigoProjeto);
+            Assert.Equal("Inventário Físico + Conciliação Contábil", a.Atividade);
+            Assert.NotNull(a.Lat);
+            Assert.NotNull(a.Lon);
+        });
+
+        var vendas = await svc.ListarVendasDisponiveisAsync(CancellationToken.None);
+        var item = vendas.Single(v => v.OrcamentoServicoId == orc.Id);
+        Assert.True(item.JaImportadaLogistica);
     }
 
     public void Dispose()

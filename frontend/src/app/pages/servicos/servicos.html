@@ -1119,6 +1119,9 @@
               <button mat-stroked-button type="button" (click)="enviarParaCompras()" [disabled]="enviandoCompras() || salvando()">
                 <mat-icon>shopping_bag</mat-icon> {{ enviandoCompras() ? 'Enviando…' : 'Enviar para Compras' }}
               </button>
+              <button mat-stroked-button type="button" (click)="enviarParaLogistica()" [disabled]="enviandoLogistica() || salvando()">
+                <mat-icon>hub</mat-icon> {{ enviandoLogistica() ? 'Enviando…' : 'Enviar p/ Logística' }}
+              </button>
               @if (resumoSalvo(); as sal) {
                 @if (sal.status === 'Rascunho') {
                   <button mat-stroked-button type="button" (click)="solicitarAprovacao()">

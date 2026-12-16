@@ -41,6 +41,7 @@ public class TecnicoLogistica
 public class AlocacaoLogistica
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid? OrcamentoOrigemId { get; set; }
     public Guid? ProjetoCompraId { get; set; }
     public string? CodigoProjeto { get; set; }
     public string TituloProjeto { get; set; } = "";

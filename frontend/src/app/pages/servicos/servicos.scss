@@ -109,7 +109,7 @@
 .layout-duas-colunas {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 304px;
-  gap: 26px;
+  gap: 28px;
   align-items: start;
 }
 
@@ -127,7 +127,7 @@
   border-radius: 14px;
   border: 1px solid rgba(15, 23, 42, 0.08);
   padding: 6px;
-  margin-bottom: 22px;
+  margin-bottom: 26px;
   box-shadow: var(--shadow-sm);
 }
 
@@ -225,16 +225,16 @@
 
 .grid-frentes {
   align-items: stretch !important;
-  gap: 18px !important;
+  gap: 20px !important;
 }
 
 .bloco-frente {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 14px;
   height: 100%;
-  padding: 18px;
+  padding: 20px;
   border-radius: 12px;
   background: var(--surface-app, #f5f7fa);
   border: 1px solid var(--border-subtle, #d6dce5);

@@ -83,7 +83,7 @@ h3 { font-size: 0.85rem; font-weight: 600; margin: 12px 0 8px; color: var(--gray
   border-radius: 16px !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
   box-shadow: 0 1px 3px rgba(0, 36, 73, 0.04), 0 1px 2px rgba(0, 36, 73, 0.02) !important;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 
 .mat-mdc-card-title {
@@ -98,7 +98,7 @@ h3 { font-size: 0.85rem; font-weight: 600; margin: 12px 0 8px; color: var(--gray
 }
 
 .card-pad {
-  padding: 26px 28px !important;
+  padding: 28px 30px !important;
 }
 
 /* Unified Page Header across all screens */
@@ -327,15 +327,15 @@ a[mat-stroked-button] {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 22px;
 }
 
 .btn-group,
 .acoes-extras {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
   align-items: center;
 }
@@ -350,7 +350,7 @@ a[mat-stroked-button] {
 .g12 {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 20px 22px;
+  gap: 22px 24px;
   align-items: start;
 }
 .g12 > * { min-width: 0; }
@@ -395,17 +395,17 @@ a[mat-stroked-button] {
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 18px 20px;
+  gap: 20px 22px;
   align-items: start;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .form-grid-compact {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 18px 20px;
+  gap: 20px 22px;
   align-items: start;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .form-grid > mat-form-field,
@@ -417,9 +417,9 @@ a[mat-stroked-button] {
   min-width: 0;
 }
 
-.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; align-items: start; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 20px; align-items: start; }
-.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px 20px; align-items: start; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 22px; align-items: start; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 22px; align-items: start; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 22px; align-items: start; }
 
 @media (max-width: 960px) {
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

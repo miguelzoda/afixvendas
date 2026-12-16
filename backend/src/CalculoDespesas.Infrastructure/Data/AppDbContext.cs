@@ -587,7 +587,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             "Especialidade TEXT NOT NULL, BaseCidade TEXT NOT NULL, BaseUf TEXT NOT NULL, Ativo INTEGER NOT NULL, CustoDiarioEstimado REAL NOT NULL, " +
             "Observacoes TEXT NULL, CriadoEm TEXT NOT NULL, AtualizadoEm TEXT NOT NULL);");
         await Database.ExecuteSqlRawAsync(
-            "CREATE TABLE IF NOT EXISTS AlocacoesLogistica (Id TEXT NOT NULL PRIMARY KEY, ProjetoCompraId TEXT NULL, CodigoProjeto TEXT NULL, " +
+            "CREATE TABLE IF NOT EXISTS AlocacoesLogistica (Id TEXT NOT NULL PRIMARY KEY, OrcamentoOrigemId TEXT NULL, ProjetoCompraId TEXT NULL, CodigoProjeto TEXT NULL, " +
             "TituloProjeto TEXT NOT NULL, ClienteNome TEXT NOT NULL, Atividade TEXT NOT NULL, Cidade TEXT NOT NULL, Uf TEXT NOT NULL, " +
             "Lat REAL NULL, Lon REAL NULL, DataInicio TEXT NOT NULL, DataFim TEXT NOT NULL, Status TEXT NOT NULL, Observacoes TEXT NULL, " +
             "CriadoPor TEXT NOT NULL, CriadoEm TEXT NOT NULL, AtualizadoEm TEXT NOT NULL);");
@@ -652,6 +652,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             if (!colunasOrc.Contains(nameof(OrcamentoServico.ViagemResponseJson)))
                 await Database.ExecuteSqlRawAsync("ALTER TABLE OrcamentosServicos ADD COLUMN ViagemResponseJson TEXT NULL;");
         }
+
+        var colunasAlocLog = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var cmd = Database.GetDbConnection().CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA table_info('AlocacoesLogistica')";
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync()) colunasAlocLog.Add(r.GetString(1));
+        }
+        if (colunasAlocLog.Count > 0 && !colunasAlocLog.Contains(nameof(AlocacaoLogistica.OrcamentoOrigemId)))
+            await Database.ExecuteSqlRawAsync("ALTER TABLE AlocacoesLogistica ADD COLUMN OrcamentoOrigemId TEXT NULL;");
     }
 
     private static readonly HashSet<string> CodigosPlacasLegado = new(StringComparer.OrdinalIgnoreCase)

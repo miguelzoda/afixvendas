@@ -1,5 +1,6 @@
 CREATE TABLE [AlocacoesLogistica] (
     [Id] uniqueidentifier NOT NULL,
+    [OrcamentoOrigemId] uniqueidentifier NULL,
     [ProjetoCompraId] uniqueidentifier NULL,
     [CodigoProjeto] nvarchar(60) NULL,
     [TituloProjeto] nvarchar(200) NOT NULL,

@@ -33,26 +33,28 @@ const CODIGOS_PLAQUETA = new Set([
         </div>
 
         <div class="montador-controles">
-          <button
-            mat-stroked-button
-            type="button"
-            class="btn-sync"
-            (click)="sincronizarComInventario()"
-            matTooltip="Sincroniza plaquetas com o volume de Inventário Físico e calcula cola 3M VHB (1 tubo a cada 500 un)"
-          >
-            <mat-icon>bolt</mat-icon>
-            Sincronizar c/ Inventário ({{ qtdInventario() | number }} un)
-          </button>
+          <div class="btn-group">
+            <button
+              mat-stroked-button
+              type="button"
+              class="btn-sync"
+              (click)="sincronizarComInventario()"
+              matTooltip="Sincroniza plaquetas com o volume de Inventário Físico e calcula cola 3M VHB (1 tubo a cada 500 un)"
+            >
+              <mat-icon>bolt</mat-icon>
+              Sincronizar c/ Inventário ({{ qtdInventario() | number }} un)
+            </button>
 
-          <button
-            mat-stroked-button
-            type="button"
-            (click)="adicionarPersonalizado()"
-            matTooltip="Adicionar placa ou etiqueta sob medida com descrição, unidade e custo próprios"
-          >
-            <mat-icon>tune</mat-icon>
-            + Item Personalizado
-          </button>
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="adicionarPersonalizado()"
+              matTooltip="Adicionar placa ou etiqueta sob medida com descrição, unidade e custo próprios"
+            >
+              <mat-icon>tune</mat-icon>
+              + Item Personalizado
+            </button>
+          </div>
 
           @if (materiaisDisponiveis().length > 0) {
             <div class="seletor-add">
@@ -272,14 +274,13 @@ const CODIGOS_PLAQUETA = new Set([
     .montador-wrap {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 20px;
     }
     .montador-topo {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
     }
     .montador-titulo {
       display: flex;
@@ -307,8 +308,12 @@ const CODIGOS_PLAQUETA = new Set([
     .montador-controles {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 12px 18px;
       align-items: center;
+      width: 100%;
+      padding-top: 12px;
+      border-top: 1px solid rgba(15, 23, 42, 0.06);
     }
     .btn-sync {
       background: var(--cyan-50, #eefcff) !important;
@@ -318,20 +323,27 @@ const CODIGOS_PLAQUETA = new Set([
     .seletor-add {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 10px;
       align-items: center;
     }
     .sel-material {
-      height: 38px;
+      height: 34px;
       min-width: 240px;
       max-width: 340px;
-      padding: 0 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border-default, #b7c0ce);
-      background: #ffffff;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(15, 23, 42, 0.09);
+      background: #f4f6fa;
       color: var(--text-primary, #131b2e);
       font-family: inherit;
       font-size: 0.82rem;
+      transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+      &:focus {
+        outline: none;
+        background: #ffffff;
+        border-color: var(--navy-500, #0b3a66);
+        box-shadow: 0 0 0 3px rgba(23, 211, 255, 0.22);
+      }
     }
     .montador-vazio {
       display: flex;
@@ -389,13 +401,20 @@ const CODIGOS_PLAQUETA = new Set([
       color: var(--text-secondary, #4c5770);
     }
     .inp-nome, .inp-un, .inp-custo, .inp-preco, .inp-qtd {
-      padding: 5px 8px;
-      border-radius: 7px;
-      border: 1px solid var(--border-default, #b7c0ce);
-      background: #ffffff;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.09);
+      background: #f4f6fa;
       color: var(--text-primary, #131b2e);
       font-family: inherit;
       font-size: 0.82rem;
+      transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+      &:focus {
+        outline: none;
+        background: #ffffff;
+        border-color: var(--navy-500, #0b3a66);
+        box-shadow: 0 0 0 3px rgba(23, 211, 255, 0.22);
+      }
     }
     .inp-nome { width: 100%; min-width: 150px; }
     .inp-un { width: 48px; }

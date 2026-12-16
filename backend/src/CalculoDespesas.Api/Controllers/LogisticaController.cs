@@ -172,6 +172,26 @@ public class LogisticaController(LogisticaService logistica) : ControllerBase
     public async Task<IActionResult> ExcluirRequisicao(Guid id, CancellationToken ct) =>
         await logistica.ExcluirRequisicaoAsync(id, ct) ? NoContent() : NotFound();
 
+    [HttpGet("vendas-disponiveis")]
+    public Task<List<VendaDisponivelLogisticaDto>> ListarVendasDisponiveis(CancellationToken ct) =>
+        logistica.ListarVendasDisponiveisAsync(ct);
+
+    [HttpPost("importar-venda")]
+    public async Task<ActionResult<ResultadoImportacaoVendaLogisticaDto>> ImportarVenda(
+        [FromBody] ImportarVendaLogisticaRequest req,
+        CancellationToken ct)
+    {
+        try
+        {
+            var res = await logistica.ImportarVendaAsync(req, EmailUsuario(), PerfilUsuario(), ct);
+            return Ok(res);
+        }
+        catch (ValidacaoLogisticaException ex)
+        {
+            return BadRequest(new { erro = ex.Message, detalhes = ex.Erros });
+        }
+    }
+
     private string EmailUsuario() => User.FindFirstValue(ClaimTypes.Email) ?? "sistema";
     private string PerfilUsuario() => User.FindFirstValue(ClaimTypes.Role) ?? "Comercial";
 }

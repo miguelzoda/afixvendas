@@ -24,6 +24,7 @@ import { ViagemV2Service } from '../../core/viagem-v2.service';
 import { IaGeminiService } from '../../core/ia-gemini.service';
 import { CotacaoCidadeIaResultado, EscopoExtraidoIaResponse } from '../../core/ia-gemini.models';
 import { ComprasService } from '../../core/compras.service';
+import { LogisticaService } from '../../core/logistica.service';
 import { CrmService } from '../../core/crm.service';
 import {
   CrmEmpresaDto,
@@ -91,6 +92,7 @@ export class ServicosPage implements OnInit {
   private readonly viagemSvc = inject(ViagemV2Service);
   private readonly geminiSvc = inject(IaGeminiService);
   private readonly comprasSvc = inject(ComprasService);
+  private readonly logisticaSvc = inject(LogisticaService);
   private readonly crmSvc = inject(CrmService);
   private readonly pdfSvc = inject(RelatorioViagemPdfService);
   private readonly route = inject(ActivatedRoute);
@@ -133,8 +135,9 @@ export class ServicosPage implements OnInit {
   readonly cotacoesIaPorChave = signal<Record<string, CotacaoCidadeIaResultado>>({});
   readonly resumoCotacaoIa = signal<string | null>(null);
 
-  // Compras + AfixCRM
+  // Compras + Logística + AfixCRM
   readonly enviandoCompras = signal(false);
+  readonly enviandoLogistica = signal(false);
   readonly crmStatus = signal<StatusCrmPublicoDto | null>(null);
   readonly crmEmpresas = signal<CrmEmpresaDto[]>([]);
   readonly crmNegocios = signal<CrmNegocioDto[]>([]);
@@ -924,6 +927,35 @@ export class ServicosPage implements OnInit {
       this.snack.open(msg, 'Fechar', { duration: 4500 });
     } finally {
       this.enviandoCompras.set(false);
+    }
+  }
+
+  async enviarParaLogistica(): Promise<void> {
+    this.erro.set(null);
+    this.feedback.set(null);
+    this.enviandoLogistica.set(true);
+    try {
+      let orcId = this.resumoSalvo()?.id ?? null;
+      if (!orcId) {
+        const salvo = await this.salvar();
+        orcId = salvo?.id ?? null;
+      }
+      if (!orcId) return;
+      const res = await this.logisticaSvc.importarVenda({
+        orcamentoServicoId: orcId,
+        modoSequencial: true,
+      });
+      this.feedback.set(res.mensagem);
+      const ref = this.snack.open(res.mensagem, 'Abrir Logística', { duration: 5000 });
+      ref.onAction().subscribe(() => {
+        void this.router.navigate(['/logistica']);
+      });
+    } catch (e: unknown) {
+      const msg = this.extrairErro(e, 'Erro ao enviar venda para Logística.');
+      this.erro.set(msg);
+      this.snack.open(msg, 'Fechar', { duration: 4500 });
+    } finally {
+      this.enviandoLogistica.set(false);
     }
   }
 

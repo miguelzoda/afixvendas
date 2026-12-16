@@ -27,6 +27,7 @@ import {
   StatusAlocacaoLogistica,
   StatusRequisicaoLogistica,
   TecnicoCapacidadeDto,
+  VendaDisponivelLogisticaDto,
 } from '../../core/logistica.models';
 
 export interface BarraGanttLogistica {
@@ -110,6 +111,13 @@ export class LogisticaPage implements OnInit {
   // Solicitação para Compras
   readonly exibirFormRequisicao = signal(false);
   formRequisicao: CriarRequisicaoLogisticaRequest = this.requisicaoPadrao();
+
+  // Importar Venda Fechada
+  readonly exibirImportarVenda = signal(false);
+  readonly carregandoVendas = signal(false);
+  readonly vendasDisponiveis = signal<VendaDisponivelLogisticaDto[]>([]);
+  importInicio = '';
+  importSequencial = true;
 
   readonly tecnicosEmCampoIds = computed(() => {
     const ids = new Set<string>();
@@ -244,6 +252,7 @@ export class LogisticaPage implements OnInit {
     this.formTecnico = this.tecnicoPadrao();
     this.exibirFormTecnico.set(true);
     this.exibirFormAlocacao.set(false);
+    this.exibirImportarVenda.set(false);
   }
 
   editarTecnico(t: TecnicoCapacidadeDto): void {
@@ -260,6 +269,7 @@ export class LogisticaPage implements OnInit {
     };
     this.exibirFormTecnico.set(true);
     this.exibirFormAlocacao.set(false);
+    this.exibirImportarVenda.set(false);
   }
 
   async salvarTecnico(): Promise<void> {
@@ -302,6 +312,54 @@ export class LogisticaPage implements OnInit {
     this.buscaCidade.set([]);
     this.exibirFormAlocacao.set(true);
     this.exibirFormTecnico.set(false);
+    this.exibirImportarVenda.set(false);
+  }
+
+  async abrirImportarVenda(): Promise<void> {
+    this.exibirFormTecnico.set(false);
+    this.exibirFormAlocacao.set(false);
+    const abrindo = !this.exibirImportarVenda();
+    this.exibirImportarVenda.set(abrindo);
+    if (!abrindo) return;
+
+    if (!this.importInicio) {
+      const hoje = new Date();
+      const dow = hoje.getDay();
+      const delta = dow === 1 ? 0 : dow === 0 ? 1 : 8 - dow;
+      const seg = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + delta);
+      this.importInicio = `${seg.getFullYear()}-${String(seg.getMonth() + 1).padStart(2, '0')}-${String(seg.getDate()).padStart(2, '0')}`;
+    }
+
+    this.carregandoVendas.set(true);
+    try {
+      this.vendasDisponiveis.set(await this.svc.listarVendasDisponiveis());
+    } catch (e: unknown) {
+      this.erro.set(mensagemErro(e));
+    } finally {
+      this.carregandoVendas.set(false);
+    }
+  }
+
+  async importarVendaSelecionada(v: VendaDisponivelLogisticaDto): Promise<void> {
+    this.erro.set(null);
+    this.salvando.set(true);
+    try {
+      const res = await this.svc.importarVenda({
+        orcamentoServicoId: v.orcamentoServicoId ?? null,
+        projetoCompraId: v.projetoCompraId ?? null,
+        dataInicioPrevista: this.importInicio || null,
+        modoSequencial: this.importSequencial,
+      });
+      this.feedback.set(res.mensagem);
+      this.snack.open(res.mensagem, 'OK', { duration: 3500 });
+      this.exibirImportarVenda.set(false);
+      this.abaAtiva.set('cronograma');
+      await this.recarregarTudo();
+    } catch (e: unknown) {
+      this.erro.set(mensagemErro(e));
+    } finally {
+      this.salvando.set(false);
+    }
   }
 
   editarAlocacao(a: AlocacaoLogisticaDto): void {
@@ -324,6 +382,7 @@ export class LogisticaPage implements OnInit {
     this.buscaCidade.set([]);
     this.exibirFormAlocacao.set(true);
     this.exibirFormTecnico.set(false);
+    this.exibirImportarVenda.set(false);
   }
 
   async pesquisarCidade(): Promise<void> {

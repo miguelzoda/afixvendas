@@ -166,3 +166,30 @@ public record DashboardLogisticaDto(
     List<UfResumoDto> PorUf,
     List<PinoMapaLogisticaDto> PinosMapa,
     List<ConflitoAgendaDto> Conflitos);
+
+public record VendaDisponivelLogisticaDto(
+    string Origem,
+    Guid? OrcamentoServicoId,
+    Guid? ProjetoCompraId,
+    string Titulo,
+    string ClienteNome,
+    string? ClienteCnpj,
+    string? CodigoProjeto,
+    string Status,
+    int AnoReferencia,
+    int UnidadesViagem,
+    decimal TotalProposta,
+    decimal TotalViagem,
+    bool JaImportadaLogistica,
+    DateTime AtualizadoEm);
+
+public record ImportarVendaLogisticaRequest(
+    Guid? OrcamentoServicoId,
+    Guid? ProjetoCompraId,
+    DateTime? DataInicioPrevista,
+    bool ModoSequencial = true);
+
+public record ResultadoImportacaoVendaLogisticaDto(
+    int AlocacoesCriadas,
+    string Mensagem,
+    List<AlocacaoLogisticaDto> Alocacoes);

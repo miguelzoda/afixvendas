@@ -177,3 +177,33 @@ export interface DashboardLogisticaDto {
   pinosMapa: PinoMapaLogisticaDto[];
   conflitos: ConflitoAgendaDto[];
 }
+
+export interface VendaDisponivelLogisticaDto {
+  origem: 'Orcamento' | 'Compras' | string;
+  orcamentoServicoId?: string | null;
+  projetoCompraId?: string | null;
+  titulo: string;
+  clienteNome: string;
+  clienteCnpj?: string | null;
+  codigoProjeto?: string | null;
+  status: string;
+  anoReferencia: number;
+  unidadesViagem: number;
+  totalProposta: number;
+  totalViagem: number;
+  jaImportadaLogistica: boolean;
+  atualizadoEm: string;
+}
+
+export interface ImportarVendaLogisticaRequest {
+  orcamentoServicoId?: string | null;
+  projetoCompraId?: string | null;
+  dataInicioPrevista?: string | null;
+  modoSequencial?: boolean;
+}
+
+export interface ResultadoImportacaoVendaLogisticaDto {
+  alocacoesCriadas: number;
+  mensagem: string;
+  alocacoes: AlocacaoLogisticaDto[];
+}

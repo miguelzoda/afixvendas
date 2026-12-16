@@ -5,13 +5,16 @@ import {
   AlocacaoLogisticaDto,
   CriarRequisicaoLogisticaRequest,
   DashboardLogisticaDto,
+  ImportarVendaLogisticaRequest,
   MoverAlocacaoLogisticaRequest,
   RequisicaoCompraLogisticaDto,
+  ResultadoImportacaoVendaLogisticaDto,
   SalvarAlocacaoLogisticaRequest,
   SalvarTecnicoLogisticaRequest,
   StatusAlocacaoLogistica,
   StatusRequisicaoLogistica,
   TecnicoCapacidadeDto,
+  VendaDisponivelLogisticaDto,
 } from './logistica.models';
 
 @Injectable({ providedIn: 'root' })
@@ -106,5 +109,13 @@ export class LogisticaService {
 
   excluirRequisicao(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.base}/requisicoes/${id}`));
+  }
+
+  listarVendasDisponiveis(): Promise<VendaDisponivelLogisticaDto[]> {
+    return firstValueFrom(this.http.get<VendaDisponivelLogisticaDto[]>(`${this.base}/vendas-disponiveis`));
+  }
+
+  importarVenda(req: ImportarVendaLogisticaRequest): Promise<ResultadoImportacaoVendaLogisticaDto> {
+    return firstValueFrom(this.http.post<ResultadoImportacaoVendaLogisticaDto>(`${this.base}/importar-venda`, req));
   }
 }

@@ -333,6 +333,23 @@ export class ComprasPage implements OnInit {
     this.abrirProjetoEmCompras(r.projetoCompraId);
   }
 
+  async enviarProjetoParaLogistica(projetoId: string): Promise<void> {
+    this.erro.set(null);
+    this.salvando.set(true);
+    try {
+      const res = await this.logisticaSvc.importarVenda({
+        projetoCompraId: projetoId,
+        modoSequencial: true,
+      });
+      this.feedback.set(res.mensagem);
+      this.snack.open(res.mensagem, 'OK', { duration: 3500 });
+    } catch (e: unknown) {
+      this.erro.set(mensagemErro(e));
+    } finally {
+      this.salvando.set(false);
+    }
+  }
+
   async carregarProjetos(selecionarId?: string): Promise<void> {
     this.carregando.set(true);
     this.erro.set(null);
