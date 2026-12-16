@@ -257,6 +257,30 @@ CREATE TABLE [ParametrosRegionais] (
 GO
 
 
+CREATE TABLE [ParametrosViagemV2] (
+    [Id] int NOT NULL,
+    [BaseCidade] nvarchar(120) NOT NULL,
+    [BaseUf] nvarchar(4) NOT NULL,
+    [BaseLat] float NOT NULL,
+    [BaseLon] float NOT NULL,
+    [PassageirosPorCarro] int NOT NULL,
+    [RaioBateVoltaKm] int NOT NULL,
+    [RaioCarroBaseKm] int NOT NULL,
+    [RaioPoloKm] int NOT NULL,
+    [AlimentacaoBateVolta] decimal(18,4) NOT NULL,
+    [AlimentacaoPernoite] decimal(18,4) NOT NULL,
+    [CustoKmTaxaUnica] decimal(18,4) NOT NULL,
+    [LocomocaoDiariaSemCarro] decimal(18,4) NOT NULL,
+    [TarifaOnibusKm] decimal(18,4) NOT NULL,
+    [PercentualOutros] decimal(18,4) NOT NULL,
+    [HorasTrocaLocal] decimal(18,4) NOT NULL,
+    [CustoTrocaLocalSemCarro] decimal(18,4) NOT NULL,
+    [AtualizadoEm] datetime2 NOT NULL,
+    CONSTRAINT [PK_ParametrosViagemV2] PRIMARY KEY ([Id])
+);
+GO
+
+
 CREATE TABLE [PesquisasCache] (
     [Id] int NOT NULL IDENTITY,
     [Chave] nvarchar(250) NOT NULL,

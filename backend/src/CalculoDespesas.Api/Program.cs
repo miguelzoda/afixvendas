@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using CalculoDespesas.Domain.Seguranca;
 using CalculoDespesas.Domain.Servicos;
+using CalculoDespesas.Domain.Viagem;
 using CalculoDespesas.Infrastructure;
 using CalculoDespesas.Infrastructure.Auth;
 using CalculoDespesas.Infrastructure.Data;
@@ -108,6 +109,7 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
     {
         ValidacaoException v => (400, new { erro = "Dados inválidos", detalhes = v.Erros }),
         ValidacaoServicosException vs => (400, new { erro = "Dados inválidos", detalhes = vs.Erros }),
+        ValidacaoViagemV2Exception vv => (400, new { erro = "Dados inválidos", detalhes = vv.Erros }),
         CalculoDespesas.Domain.Inventario.ValidacaoInventarioException vi => (400, new { erro = "Dados inválidos", detalhes = vi.Erros }),
         InvalidOperationException io => (400, new { erro = io.Message, detalhes = new List<string>() }),
         _ => (500, new { erro = "Erro interno: " + ex?.Message, detalhes = new List<string>() }),

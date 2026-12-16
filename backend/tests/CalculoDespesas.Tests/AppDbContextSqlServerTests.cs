@@ -33,6 +33,7 @@ public class AppDbContextSqlServerTests
         Assert.Equal(1, await db.ParametrosComerciaisServicos.CountAsync());
         Assert.Equal(9, await db.CatalogoPlacas.CountAsync());
         Assert.Equal(10, await db.CatalogoCivil.CountAsync());
+        Assert.Equal(1, await db.ParametrosViagemV2.CountAsync());
         var admin = await db.Usuarios.SingleAsync();
         Assert.Equal(PerfilUsuario.Admin, admin.Perfil);
         Assert.Equal("admin@afixcode.com.br", admin.Email);
@@ -65,6 +66,7 @@ public class AppDbContextSqlServerTests
         Assert.Contains("CREATE TABLE [CatalogoPlacas]", ddl);
         Assert.Contains("CREATE TABLE [CatalogoCivil]", ddl);
         Assert.Contains("CREATE TABLE [OrcamentosServicos]", ddl);
+        Assert.Contains("CREATE TABLE [ParametrosViagemV2]", ddl);
         Assert.Contains("decimal(18,4)", ddl);
         Assert.DoesNotContain("AUTOINCREMENT", ddl, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("PRAGMA", ddl, StringComparison.OrdinalIgnoreCase);

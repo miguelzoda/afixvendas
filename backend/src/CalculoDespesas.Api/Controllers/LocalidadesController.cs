@@ -1,9 +1,21 @@
 using CalculoDespesas.Domain;
+using CalculoDespesas.Domain.Geo;
 using CalculoDespesas.Infrastructure.Localidade;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CalculoDespesas.Api.Controllers;
+
+public record MunicipioBuscaDto(
+    int Ibge,
+    string Nome,
+    string Uf,
+    double Lat,
+    double Lon,
+    bool Capital,
+    string AeroportoIata,
+    string AeroportoNome,
+    decimal KmAeroporto);
 
 [ApiController]
 [Authorize(Roles = "Admin,Comercial")]
@@ -15,6 +27,20 @@ public class LocalidadesController(LocalidadeService servico) : ControllerBase
 
     [HttpGet("ufs/{uf}/municipios")]
     public Task<List<string>> Municipios(string uf, CancellationToken ct) => servico.MunicipiosAsync(uf, ct);
+
+    [HttpGet("buscar")]
+    public List<MunicipioBuscaDto> Buscar([FromQuery] string? termo, [FromQuery] string? uf, [FromQuery] int limite = 20)
+    {
+        return BaseIbgeOffline.Pesquisar(termo, uf, limite)
+            .Select(m =>
+            {
+                var aero = CatalogoAeroportosBrasil.MaisProximo(m.Lat, m.Lon);
+                return new MunicipioBuscaDto(
+                    m.Ibge, m.Nome, m.Uf, m.Lat, m.Lon, m.Cap,
+                    aero.Aeroporto.Iata, aero.Aeroporto.Nome, aero.KmEstradaEstimado);
+            })
+            .ToList();
+    }
 
     [HttpGet("cep/{cep}")]
     public async Task<ActionResult<EnderecoCep>> Cep(string cep, CancellationToken ct) =>

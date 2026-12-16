@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using CalculoDespesas.Domain;
+using CalculoDespesas.Domain.Geo;
 using CalculoDespesas.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -43,7 +44,11 @@ public class DistanciaService(HttpClient http, AppDbContext db, ILogger<Distanci
         }
         catch (Exception ex)
         {
-            log.LogWarning(ex, "Falha ao calcular distância {Origem}/{UfO} → {Destino}/{UfD}", cidadeOrigem, ufOrigem, cidadeDestino, ufDestino);
+            log.LogWarning(ex, "Falha OSRM {Origem}/{UfO} → {Destino}/{UfD}; usando estimativa Haversine", cidadeOrigem, ufOrigem, cidadeDestino, ufDestino);
+            var a = BaseIbgeOffline.Buscar(cidadeOrigem, ufOrigem);
+            var b = BaseIbgeOffline.Buscar(cidadeDestino, ufDestino);
+            if (a is not null && b is not null)
+                return Logistica.KmEstrada(new Coordenada(a.Lat, a.Lon), new Coordenada(b.Lat, b.Lon));
             return null;
         }
     }
@@ -61,9 +66,11 @@ public class DistanciaService(HttpClient http, AppDbContext db, ILogger<Distanci
 
     public static string ChaveCidade(string cidade, string uf) => $"{Localidades.Normalizar(cidade)}|{uf.ToUpperInvariant()}";
 
-    /// <summary>Coordenadas da cidade (banco ou Nominatim, 1 consulta/s); null se não encontrada ou em falha.</summary>
+    /// <summary>Coordenadas da cidade (base IBGE offline -> banco -> Nominatim); null se não encontrada.</summary>
     public async Task<Coordenada?> CoordenadaAsync(string cidade, string uf, CancellationToken ct)
     {
+        if (BaseIbgeOffline.Buscar(cidade, uf) is { } ibge)
+            return new Coordenada(ibge.Lat, ibge.Lon);
         try { return await GeocodificarAsync(cidade, uf, ct) is { } x ? new Coordenada(x.lat, x.lon) : null; }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -74,6 +81,9 @@ public class DistanciaService(HttpClient http, AppDbContext db, ILogger<Distanci
 
     private async Task<(double lat, double lon)?> GeocodificarAsync(string cidade, string uf, CancellationToken ct)
     {
+        if (BaseIbgeOffline.Buscar(cidade, uf) is { } ibge)
+            return (ibge.Lat, ibge.Lon);
+
         var chave = $"geo|{Localidades.Normalizar(cidade)}|{uf.ToUpperInvariant()}";
         var cache = await db.PesquisasCache.AsNoTracking().FirstOrDefaultAsync(p => p.Chave == chave, ct);
         if (cache is not null && cache.Json.Split(';') is [var la, var lo])

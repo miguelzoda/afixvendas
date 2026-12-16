@@ -15,6 +15,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../../core/auth.service';
 import { ServicosService } from '../../core/servicos.service';
+import { ViagemV2Service } from '../../core/viagem-v2.service';
+import { RelatorioViagemPdfService } from '../../core/relatorio-viagem-pdf.service';
+import { MapaViagemComponent } from '../../shared/mapa-viagem';
+import {
+  CalculoViagemV2Request,
+  CalculoViagemV2Response,
+  EstrategiaFds,
+  MunicipioBuscaDto,
+  UnidadeViagemV2Input,
+} from '../../core/viagem-v2.models';
 import {
   CalculoServicosRequest,
   CalculoServicosResponse,
@@ -42,12 +52,15 @@ import {
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
+    MapaViagemComponent,
   ],
   templateUrl: './servicos.html',
   styleUrl: './servicos.scss',
 })
 export class ServicosPage implements OnInit {
   private readonly svc = inject(ServicosService);
+  private readonly viagemSvc = inject(ViagemV2Service);
+  private readonly pdfSvc = inject(RelatorioViagemPdfService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
@@ -56,6 +69,29 @@ export class ServicosPage implements OnInit {
   readonly referencias = signal<SnapshotReferenciasServicosDto | null>(null);
   readonly resultado = signal<CalculoServicosResponse | null>(null);
   readonly resumoSalvo = signal<OrcamentoServicoResumoDto | null>(null);
+
+  // Viagem V2 + IBGE + Mapa
+  readonly viagemResultado = signal<CalculoViagemV2Response | null>(null);
+  readonly calculandoViagem = signal(false);
+  readonly buscaCidade = signal<MunicipioBuscaDto[]>([]);
+  termoCidade = '';
+  novaUnidadeNome = '';
+  novaUnidadeItens = 1000;
+  agruparPolos = true;
+  estrategiaFds: EstrategiaFds = 'AutomaticoMaisBarato';
+  unidadesViagem: UnidadeViagemV2Input[] = [
+    {
+      nome: 'Matriz (Exemplo)',
+      cidade: 'Campinas',
+      uf: 'SP',
+      qtdeItens: 2500,
+      qtdeTecnicos: null,
+      produtividadeOverride: null,
+      modalOverride: 'Automatico',
+      distanciaKmOverride: null,
+      qtdeLocais: 1,
+    },
+  ];
 
   readonly carregando = signal(false);
   readonly buscandoCnpj = signal(false);
@@ -300,6 +336,104 @@ export class ServicosPage implements OnInit {
       this.copiadoCrm.set(true);
       setTimeout(() => this.copiadoCrm.set(false), 2200);
     });
+  }
+
+  async pesquisarMunicipio(): Promise<void> {
+    if (this.termoCidade.trim().length < 2) {
+      this.buscaCidade.set([]);
+      return;
+    }
+    try {
+      this.buscaCidade.set(await this.viagemSvc.buscarMunicipios(this.termoCidade.trim()));
+    } catch {
+      this.buscaCidade.set([]);
+    }
+  }
+
+  adicionarUnidadeDeBusca(m: MunicipioBuscaDto): void {
+    this.unidadesViagem = [
+      ...this.unidadesViagem,
+      {
+        nome: this.novaUnidadeNome.trim() || `${m.nome}/${m.uf}`,
+        cidade: m.nome,
+        uf: m.uf,
+        qtdeItens: Math.max(1, this.novaUnidadeItens || 1000),
+        qtdeTecnicos: null,
+        produtividadeOverride: null,
+        modalOverride: 'Automatico',
+        distanciaKmOverride: null,
+        qtdeLocais: 1,
+      },
+    ];
+    this.termoCidade = '';
+    this.novaUnidadeNome = '';
+    this.buscaCidade.set([]);
+    void this.calcularViagem();
+  }
+
+  removerUnidadeViagem(idx: number): void {
+    this.unidadesViagem = this.unidadesViagem.filter((_, i) => i !== idx);
+    if (this.unidadesViagem.length > 0) void this.calcularViagem();
+    else this.viagemResultado.set(null);
+  }
+
+  aplicarEquipeOtima(idx: number, tecnicosRecomendados: number): void {
+    this.unidadesViagem = this.unidadesViagem.map((u, i) =>
+      i === idx ? { ...u, qtdeTecnicos: tecnicosRecomendados } : u,
+    );
+    void this.calcularViagem();
+  }
+
+  async calcularViagem(): Promise<void> {
+    if (this.unidadesViagem.length === 0) {
+      this.viagemResultado.set(null);
+      return;
+    }
+    this.calculandoViagem.set(true);
+    try {
+      const vReq = this.montarViagemRequest();
+      this.viagemResultado.set(await this.viagemSvc.calcular(vReq));
+    } catch (e: unknown) {
+      this.erro.set(this.extrairErro(e, 'Erro ao calcular despesas de viagem.'));
+    } finally {
+      this.calculandoViagem.set(false);
+    }
+  }
+
+  baixarRelatorioViagemPdf(): void {
+    const resp = this.viagemResultado();
+    if (!resp) return;
+    this.pdfSvc.gerar(this.montarViagemRequest(), resp);
+  }
+
+  async baixarRelatorioViagemExcel(): Promise<void> {
+    try {
+      const blob = await this.viagemSvc.exportarExcel(this.montarViagemRequest());
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(this.req.razaoSocial || 'estimativa-viagem').replace(/[^\w\-]+/g, '_')}-viagem.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      this.erro.set('Falha ao exportar relatório de viagem em Excel.');
+    }
+  }
+
+  private montarViagemRequest(): CalculoViagemV2Request {
+    const campo = this.resultado()?.resumoCampoParaViagem;
+    return {
+      titulo: this.req.titulo,
+      clienteNome: this.req.razaoSocial,
+      clienteCnpj: this.req.cnpj,
+      produtividadePadrao: Math.round(campo?.produtividadeInvEfetiva || 145),
+      custoMoDiarioTecnico: campo?.custoMoDiarioMedioCampo && campo.custoMoDiarioMedioCampo > 0 ? campo.custoMoDiarioMedioCampo : 320,
+      empresaFaturamento: this.req.empresaFaturamento,
+      regimeFiscal: this.req.regimeDespesasViagem,
+      agruparPolos: this.agruparPolos,
+      estrategiaFds: this.estrategiaFds,
+      unidades: this.unidadesViagem,
+    };
   }
 
   private criarPadrao(): CalculoServicosRequest {

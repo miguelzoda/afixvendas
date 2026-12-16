@@ -392,8 +392,161 @@
         </div>
       </mat-tab>
 
-      <!-- ABA 3: PROPOSTA ITENS P&S & RAIO-X -->
-      <mat-tab label="3. Proposta (Itens P&S)">
+      <!-- ABA 3: UNIDADES, VIAGEM & MAPA -->
+      <mat-tab label="3. Unidades, Viagem &amp; Mapa">
+        <div class="aba-corpo">
+          <mat-card class="card-pad">
+            <div class="topo-equipe">
+              <div>
+                <h2>Unidades &amp; Logística (Base SP · Raio 120 km)</h2>
+                <p class="muted">Busca instantânea nas 5.571 cidades IBGE + aeroporto mais próximo + polos 40 km.</p>
+              </div>
+              <button mat-flat-button color="primary" type="button" class="btn-primario" (click)="calcularViagem()" [disabled]="calculandoViagem()">
+                <mat-icon>calculate</mat-icon> {{ calculandoViagem() ? 'Calculando...' : 'Calcular Viagem' }}
+              </button>
+            </div>
+
+            <div class="linha">
+              <mat-form-field appearance="outline">
+                <mat-label>Nome da unidade</mat-label>
+                <input matInput [(ngModel)]="novaUnidadeNome" placeholder="Ex.: CD Joinville" />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Buscar Cidade (IBGE)</mat-label>
+                <input matInput [(ngModel)]="termoCidade" (ngModelChange)="pesquisarMunicipio()" placeholder="Digite ao menos 2 letras..." />
+              </mat-form-field>
+              <mat-form-field appearance="outline" style="max-width: 140px;">
+                <mat-label>Itens</mat-label>
+                <input matInput type="number" min="1" [(ngModel)]="novaUnidadeItens" />
+              </mat-form-field>
+            </div>
+
+            @if (buscaCidade().length > 0) {
+              <div class="lista-ibge">
+                @for (m of buscaCidade(); track m.ibge) {
+                  <button type="button" class="ibge-item" (click)="adicionarUnidadeDeBusca(m)">
+                    <strong>{{ m.nome }}/{{ m.uf }}</strong>
+                    <span>Aeroporto {{ m.aeroportoIata }} ({{ m.kmAeroporto }} km)</span>
+                  </button>
+                }
+              </div>
+            }
+
+            <div class="linha" style="margin-top: 8px; align-items: center;">
+              <mat-slide-toggle [(ngModel)]="agruparPolos" (ngModelChange)="calcularViagem()">Agrupar polos (40 km)</mat-slide-toggle>
+              <mat-form-field appearance="outline" style="max-width: 240px;">
+                <mat-label>Finais de semana (FDS)</mat-label>
+                <mat-select [(ngModel)]="estrategiaFds" (ngModelChange)="calcularViagem()">
+                  <mat-option value="AutomaticoMaisBarato">Automático (menor custo)</mat-option>
+                  <mat-option value="SempreFicar">Sempre ficar no destino</mat-option>
+                  <mat-option value="SempreVoltar">Sempre voltar p/ base</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <div class="tabela-rolagem">
+              <table class="dados">
+                <thead>
+                  <tr>
+                    <th>Unidade</th>
+                    <th>Cidade/UF</th>
+                    <th class="num">Itens</th>
+                    <th class="num">Téc.</th>
+                    <th>Modal (Override)</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (u of unidadesViagem; track $index) {
+                    <tr>
+                      <td><input class="inp-txt" [(ngModel)]="u.nome" /></td>
+                      <td>{{ u.cidade }}/{{ u.uf }}</td>
+                      <td class="num"><input class="input-hora num" type="number" min="1" [(ngModel)]="u.qtdeItens" (ngModelChange)="calcularViagem()" /></td>
+                      <td class="num"><input class="input-hora num" type="number" min="1" [(ngModel)]="u.qtdeTecnicos" placeholder="Auto" (ngModelChange)="calcularViagem()" /></td>
+                      <td>
+                        <select class="inp-txt" [(ngModel)]="u.modalOverride" (ngModelChange)="calcularViagem()">
+                          <option value="Automatico">Automático</option>
+                          <option value="BateVoltaCarro">Bate-volta (≤120km)</option>
+                          <option value="CarroBase">Carro da base</option>
+                          <option value="AviaoCarro">Avião + Carro</option>
+                          <option value="AviaoSemCarro">Avião s/ Carro</option>
+                          <option value="Onibus">Ônibus</option>
+                        </select>
+                      </td>
+                      <td>
+                        <button mat-icon-button color="warn" type="button" (click)="removerUnidadeViagem($index)" aria-label="Remover unidade">
+                          <mat-icon>delete</mat-icon>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </mat-card>
+
+          @if (viagemResultado(); as vr) {
+            <mat-card class="card-pad">
+              <div class="topo-equipe">
+                <h2>Resultado Viagem &amp; Otimizador (MO Real)</h2>
+                <div class="acoes-extras">
+                  <button mat-stroked-button type="button" (click)="baixarRelatorioViagemPdf()"><mat-icon>picture_as_pdf</mat-icon> Relatório PDF</button>
+                  <button mat-stroked-button type="button" (click)="baixarRelatorioViagemExcel()"><mat-icon>table_view</mat-icon> Relatório Excel</button>
+                </div>
+              </div>
+
+              <div class="tabela-rolagem">
+                <table class="dados">
+                  <thead>
+                    <tr>
+                      <th>Unidade</th>
+                      <th>Dist.</th>
+                      <th>Aerop.</th>
+                      <th>Modal</th>
+                      <th>Polo</th>
+                      <th>FDS</th>
+                      <th class="num">Total Viagem</th>
+                      <th>Equipe Ótima</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (ru of vr.unidades; track ru.indice) {
+                      <tr>
+                        <td>{{ ru.nome }}</td>
+                        <td class="num">{{ ru.distanciaBaseKm }} km</td>
+                        <td>{{ ru.aeroportoIata }}</td>
+                        <td>{{ ru.modalEfetivo }}</td>
+                        <td>{{ ru.papelPolo === 'Satelite' ? 'Satélite (' + ru.poloSedeNome + ')' : ru.papelPolo }}</td>
+                        <td>
+                          @if (ru.comparativoFds; as fds) {
+                            <span class="tag-edit">{{ fds.opcaoEscolhida }} (econ. R$ {{ fds.economiaFds | number:'1.0-0' }})</span>
+                          } @else { — }
+                        </td>
+                        <td class="num"><strong>R$ {{ ru.total | number:'1.2-2' }}</strong></td>
+                        <td>
+                          @if (ru.papelPolo !== 'Satelite' && ru.tecnicosRecomendados !== ru.tecnicos) {
+                            <button mat-stroked-button type="button" (click)="aplicarEquipeOtima(ru.indice, ru.tecnicosRecomendados)">
+                              Usar {{ ru.tecnicosRecomendados }} téc.
+                            </button>
+                          } @else {
+                            <span class="muted">{{ ru.tecnicos }} téc. (ótimo)</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <h3 style="margin-top: 16px;">Mapa Logístico (Visualização)</h3>
+              <app-mapa-viagem [mapa]="vr.mapa" />
+            </mat-card>
+          }
+        </div>
+      </mat-tab>
+
+      <!-- ABA 4: PROPOSTA ITENS P&S & RAIO-X -->
+      <mat-tab label="4. Proposta (Itens P&amp;S)">
         @if (resultado(); as res) {
           <div class="aba-corpo">
             <mat-card class="card-pad">
@@ -506,6 +659,9 @@
         <div class="resumo-linhas">
           <div><span>Serviços</span><strong class="num">R$ {{ res.resumoComercial.subtotalServicosArredondado | number:'1.2-2' }}</strong></div>
           <div><span>Placas / Civil / Extras</span><strong class="num">R$ {{ res.resumoComercial.subtotalExtras | number:'1.2-2' }}</strong></div>
+          @if (viagemResultado(); as vr) {
+            <div><span>Viagem ({{ req.regimeDespesasViagem === 'Reembolso' ? 'ND 0%' : 'NF' }})</span><strong class="num">R$ {{ vr.resumo.totalGeral | number:'1.2-2' }}</strong></div>
+          }
           <div><span>Campo (p/ Viagem)</span><strong class="num">{{ res.resumoCampoParaViagem.tecnicosCampo }} téc × {{ res.resumoCampoParaViagem.diasUteisCampo }}d</strong></div>
           <div><span>Margem Base</span><strong class="num">{{ res.resumoComercial.margemBase * 100 | number:'1.1-1' }}%</strong></div>
         </div>

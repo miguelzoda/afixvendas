@@ -3,6 +3,7 @@ using System.Text.Json;
 using CalculoDespesas.Domain;
 using CalculoDespesas.Domain.Seguranca;
 using CalculoDespesas.Domain.Servicos;
+using CalculoDespesas.Domain.Viagem;
 using CalculoDespesas.Infrastructure.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -132,6 +133,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ItemCatalogoPlaca> CatalogoPlacas => Set<ItemCatalogoPlaca>();
     public DbSet<ItemCatalogoCivil> CatalogoCivil => Set<ItemCatalogoCivil>();
     public DbSet<OrcamentoServico> OrcamentosServicos => Set<OrcamentoServico>();
+    public DbSet<ParametrosViagemV2> ParametrosViagemV2 => Set<ParametrosViagemV2>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -218,6 +220,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
 
         b.Entity<ParametrosComerciaisServicos>(e => e.Property(p => p.Id).ValueGeneratedNever());
+        b.Entity<ParametrosViagemV2>(e =>
+        {
+            e.Property(p => p.Id).ValueGeneratedNever();
+            e.Property(p => p.BaseCidade).HasMaxLength(120);
+            e.Property(p => p.BaseUf).HasMaxLength(4);
+        });
 
         b.Entity<ItemCatalogoPlaca>(e =>
         {
@@ -353,6 +361,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             CatalogoCivil.AddRange(ServicosSeedData.Civil());
             await SaveChangesAsync();
         }
+        if (!await ParametrosViagemV2.AnyAsync())
+        {
+            ParametrosViagemV2.Add(new ParametrosViagemV2 { Id = 1, AtualizadoEm = DateTime.UtcNow });
+            await SaveChangesAsync();
+        }
     }
 
     /// <summary>Adiciona colunas/tabelas em bancos SQLite criados por versões anteriores.</summary>
@@ -417,6 +430,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             "TotalServicos REAL NOT NULL, TotalExtras REAL NOT NULL, TotalProposta REAL NOT NULL, RequerAprovacao INTEGER NOT NULL, " +
             "AprovadoPor TEXT NULL, AprovadoEm TEXT NULL, CriadoPor TEXT NOT NULL, CriadoEm TEXT NOT NULL, AtualizadoEm TEXT NOT NULL, " +
             "RequestJson TEXT NOT NULL, ResponseJson TEXT NOT NULL, SnapshotParametrosJson TEXT NOT NULL);");
+        await Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS ParametrosViagemV2 (Id INTEGER NOT NULL PRIMARY KEY, BaseCidade TEXT NOT NULL, BaseUf TEXT NOT NULL, " +
+            "BaseLat REAL NOT NULL, BaseLon REAL NOT NULL, PassageirosPorCarro INTEGER NOT NULL, RaioBateVoltaKm INTEGER NOT NULL, " +
+            "RaioCarroBaseKm INTEGER NOT NULL, RaioPoloKm INTEGER NOT NULL, AlimentacaoBateVolta REAL NOT NULL, AlimentacaoPernoite REAL NOT NULL, " +
+            "CustoKmTaxaUnica REAL NOT NULL, LocomocaoDiariaSemCarro REAL NOT NULL, TarifaOnibusKm REAL NOT NULL, PercentualOutros REAL NOT NULL, " +
+            "HorasTrocaLocal REAL NOT NULL, CustoTrocaLocalSemCarro REAL NOT NULL, AtualizadoEm TEXT NOT NULL);");
 
         if (colunas.Count > 0 && !colunas.Contains(nameof(Domain.ParametrosGerais.CustoKmCarro)))
             await Database.ExecuteSqlRawAsync(

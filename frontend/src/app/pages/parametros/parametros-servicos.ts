@@ -9,6 +9,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ServicosService } from '../../core/servicos.service';
+import { ViagemV2Service } from '../../core/viagem-v2.service';
+import { ParametrosViagemV2Dto } from '../../core/viagem-v2.models';
 import {
   CargoMdoDto,
   ItemCatalogoCivilDto,
@@ -216,6 +218,34 @@ import {
           </div>
         </mat-card>
       </mat-tab>
+      <!-- 5. VIAGEM V2 -->
+      <mat-tab label="Regras de Viagem (V2)">
+        @if (viagem(); as v) {
+          <mat-card class="card-pad">
+            <div class="topo-sec">
+              <h2>Regras Oficiais de Viagem (AfixVendas)</h2>
+              <button mat-flat-button color="primary" type="button" (click)="salvarViagem()">
+                <mat-icon>save</mat-icon> Salvar Viagem
+              </button>
+            </div>
+            <div class="linha">
+              <mat-form-field appearance="outline"><mat-label>Base Cidade</mat-label><input matInput [(ngModel)]="v.baseCidade" /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Base UF</mat-label><input matInput [(ngModel)]="v.baseUf" /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Pax / Carro</mat-label><input matInput type="number" [(ngModel)]="v.passageirosPorCarro" /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Raio Bate-Volta (km)</mat-label><input matInput type="number" [(ngModel)]="v.raioBateVoltaKm" /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Raio Carro Base (km)</mat-label><input matInput type="number" [(ngModel)]="v.raioCarroBaseKm" /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Raio Polos (km)</mat-label><input matInput type="number" [(ngModel)]="v.raioPoloKm" /></mat-form-field>
+            </div>
+            <div class="linha">
+              <mat-form-field appearance="outline"><mat-label>Alim. Bate-Volta (R$)</mat-label><input matInput type="number" [(ngModel)]="v.alimentacaoBateVolta" /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Alim. Pernoite (R$)</mat-label><input matInput type="number" [(ngModel)]="v.alimentacaoPernoite" /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Taxa Única Km (Comb+Pedágio)</mat-label><input matInput type="number" step="0.05" [(ngModel)]="v.custoKmTaxaUnica" /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>Locomoção s/ Carro (R$/dia)</mat-label><input matInput type="number" [(ngModel)]="v.locomocaoDiariaSemCarro" /></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>% Outros (fração)</mat-label><input matInput type="number" step="0.01" [(ngModel)]="v.percentualOutros" /></mat-form-field>
+            </div>
+          </mat-card>
+        }
+      </mat-tab>
     </mat-tab-group>
   `,
   styles: [`
@@ -226,10 +256,12 @@ import {
 })
 export class ParametrosServicosTab implements OnInit {
   private readonly svc = inject(ServicosService);
+  private readonly viagemSvc = inject(ViagemV2Service);
 
   readonly setores = SETORES_AFIXCODE;
   readonly setorFiltro = signal(6);
   readonly comercial = signal<ParametrosComerciaisServicosDto | null>(null);
+  readonly viagem = signal<ParametrosViagemV2Dto | null>(null);
   readonly cargos = signal<CargoMdoDto[]>([]);
   readonly matrizes = signal<MatrizSetorPorteDto[]>([]);
   readonly placas = signal<ItemCatalogoPlacaDto[]>([]);
@@ -247,12 +279,13 @@ export class ParametrosServicosTab implements OnInit {
 
   async carregar(): Promise<void> {
     try {
-      const refs = await this.svc.referencias();
+      const [refs, v] = await Promise.all([this.svc.referencias(), this.viagemSvc.obterParametros()]);
       this.comercial.set(refs.comercial);
       this.cargos.set(refs.cargos);
       this.matrizes.set(refs.matrizes);
       this.placas.set(refs.placas);
       this.civil.set(refs.civil);
+      this.viagem.set(v);
     } catch {
       this.erro.set('Erro ao carregar parâmetros de Serviços.');
     }
@@ -317,6 +350,20 @@ export class ParametrosServicosTab implements OnInit {
       this.msg.set(`Imóvel "${atualizado.nome}" atualizado.`);
     } catch {
       this.erro.set('Falha ao atualizar tabela civil.');
+    }
+  }
+
+  async salvarViagem(): Promise<void> {
+    const v = this.viagem();
+    if (!v) return;
+    this.msg.set(null);
+    this.erro.set(null);
+    try {
+      const ok = await this.viagemSvc.atualizarParametros(v);
+      this.viagem.set(ok);
+      this.msg.set('Regras de viagem atualizadas.');
+    } catch {
+      this.erro.set('Falha ao salvar regras de viagem.');
     }
   }
 }
